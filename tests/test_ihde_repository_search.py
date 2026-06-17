@@ -1,4 +1,9 @@
+import copy
+import json
+import shutil
+import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 
 from islamic_history_engine.models import SourceFamily
@@ -8,9 +13,33 @@ from islamic_history_engine.repository import load_corpus
 FIXTURE_ROOT = Path("data/badr")
 
 
+def _read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _write_json(path: Path, rows):
+    path.write_text(json.dumps(rows), encoding="utf-8")
+
+
+def _read_jsonl(path: Path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def _write_jsonl(path: Path, rows):
+    path.write_text("".join(f"{json.dumps(row)}\n" for row in rows), encoding="utf-8")
+
+
 class RepositoryLoadingTests(unittest.TestCase):
+    @contextmanager
+    def copied_fixture_root(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "badr"
+            shutil.copytree(FIXTURE_ROOT, root)
+            yield root
+
     def test_load_corpus_reads_sources_witnesses_passages_and_assertions(self):
-        corpus = load_corpus(FIXTURE_ROOT)
+        with self.copied_fixture_root() as root:
+            corpus = load_corpus(root)
 
         self.assertEqual(3, len(corpus.source_works))
         self.assertEqual(3, len(corpus.witnesses))
@@ -19,9 +48,93 @@ class RepositoryLoadingTests(unittest.TestCase):
         self.assertIn("claim:badr-muslim-count-313", corpus.claims)
 
     def test_source_family_enum_is_preserved(self):
-        corpus = load_corpus(FIXTURE_ROOT)
+        with self.copied_fixture_root() as root:
+            corpus = load_corpus(root)
 
         self.assertEqual(SourceFamily.CLASSICAL_MUSLIM, corpus.source_works["work:ibn-ishaq-sira"].family)
+
+    def test_missing_witness_source_work_reference_is_rejected(self):
+        with self.copied_fixture_root() as root:
+            path = root / "witnesses.json"
+            rows = _read_json(path)
+            rows[0]["source_work_id"] = "work:missing-source"
+            _write_json(path, rows)
+
+            with self.assertRaisesRegex(ValueError, "missing source work"):
+                load_corpus(root)
+
+    def test_missing_passage_witness_reference_is_rejected(self):
+        with self.copied_fixture_root() as root:
+            path = root / "passages.jsonl"
+            rows = _read_jsonl(path)
+            rows[0]["witness_id"] = "wit:missing-witness"
+            _write_jsonl(path, rows)
+
+            with self.assertRaisesRegex(ValueError, "missing witness"):
+                load_corpus(root)
+
+    def test_missing_assertion_passage_reference_is_rejected(self):
+        with self.copied_fixture_root() as root:
+            path = root / "assertions.jsonl"
+            rows = _read_jsonl(path)
+            rows[0]["passage_id"] = "passage:missing-passage"
+            _write_jsonl(path, rows)
+
+            with self.assertRaisesRegex(ValueError, "missing passage"):
+                load_corpus(root)
+
+    def test_duplicate_ids_are_rejected(self):
+        cases = [
+            ("source_works.json", _read_json, _write_json, "work:ibn-ishaq-sira"),
+            ("witnesses.json", _read_json, _write_json, "wit:ibn-ishaq-sira-en-sample"),
+            ("passages.jsonl", _read_jsonl, _write_jsonl, "passage:ibn-ishaq-badr-count"),
+            ("assertions.jsonl", _read_jsonl, _write_jsonl, "assertion:ibn-ishaq-count-313"),
+        ]
+        for file_name, reader, writer, duplicate_id in cases:
+            with self.subTest(file_name=file_name):
+                with self.copied_fixture_root() as root:
+                    path = root / file_name
+                    rows = reader(path)
+                    rows.append(copy.deepcopy(rows[0]))
+                    writer(path, rows)
+
+                    with self.assertRaises(ValueError) as context:
+                        load_corpus(root)
+
+                message = str(context.exception)
+                self.assertIn("duplicate", message)
+                self.assertIn(duplicate_id, message)
+
+    def test_conflicting_duplicate_claim_is_rejected(self):
+        with self.copied_fixture_root() as root:
+            path = root / "assertions.jsonl"
+            rows = _read_jsonl(path)
+            duplicate = copy.deepcopy(rows[0])
+            duplicate["id"] = "assertion:conflicting-claim"
+            duplicate["claim"]["text"] = "A conflicting claim with the same ID."
+            rows.append(duplicate)
+            _write_jsonl(path, rows)
+
+            with self.assertRaises(ValueError) as context:
+                load_corpus(root)
+
+        message = str(context.exception)
+        self.assertIn("conflicting claim", message)
+        self.assertIn("claim:badr-muslim-count-313", message)
+
+    def test_identical_duplicate_claim_is_allowed(self):
+        with self.copied_fixture_root() as root:
+            path = root / "assertions.jsonl"
+            rows = _read_jsonl(path)
+            duplicate = copy.deepcopy(rows[0])
+            duplicate["id"] = "assertion:second-identical-claim"
+            rows.append(duplicate)
+            _write_jsonl(path, rows)
+
+            corpus = load_corpus(root)
+
+        self.assertEqual(4, len(corpus.claims))
+        self.assertIn("assertion:second-identical-claim", corpus.assertions)
 
 
 if __name__ == "__main__":

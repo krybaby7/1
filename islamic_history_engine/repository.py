@@ -44,10 +44,26 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def _insert_unique(target: dict[str, Any], item_id: str, item: Any, label: str) -> None:
+    if item_id in target:
+        raise ValueError(f"duplicate {label} id {item_id}")
+    target[item_id] = item
+
+
+def _insert_claim(claims: dict[str, Claim], claim: Claim) -> None:
+    existing = claims.get(claim.id)
+    if existing is None:
+        claims[claim.id] = claim
+        return
+    if existing != claim:
+        raise ValueError(f"conflicting claim {claim.id}")
+
+
 def load_corpus(root: Path | str) -> Corpus:
     root_path = Path(root)
-    source_works = {
-        row["id"]: SourceWork(
+    source_works: dict[str, SourceWork] = {}
+    for row in _read_json(root_path / "source_works.json"):
+        source_work = SourceWork(
             id=row["id"],
             title=row["title"],
             author=row["author"],
@@ -57,10 +73,11 @@ def load_corpus(root: Path | str) -> Corpus:
             family=SourceFamily(row["family"]),
             metadata=row.get("metadata", {}),
         )
-        for row in _read_json(root_path / "source_works.json")
-    }
-    witnesses = {
-        row["id"]: Witness(
+        _insert_unique(source_works, source_work.id, source_work, "source work")
+
+    witnesses: dict[str, Witness] = {}
+    for row in _read_json(root_path / "witnesses.json"):
+        witness = Witness(
             id=row["id"],
             source_work_id=row["source_work_id"],
             label=row["label"],
@@ -68,10 +85,11 @@ def load_corpus(root: Path | str) -> Corpus:
             version=row.get("version", ""),
             metadata=row.get("metadata", {}),
         )
-        for row in _read_json(root_path / "witnesses.json")
-    }
-    passages = {
-        row["id"]: Passage(
+        _insert_unique(witnesses, witness.id, witness, "witness")
+
+    passages: dict[str, Passage] = {}
+    for row in _read_jsonl(root_path / "passages.jsonl"):
+        passage = Passage(
             id=row["id"],
             witness_id=row["witness_id"],
             text=row["text"],
@@ -79,8 +97,8 @@ def load_corpus(root: Path | str) -> Corpus:
             normalized_text=row.get("normalized_text", ""),
             metadata=row.get("metadata", {}),
         )
-        for row in _read_jsonl(root_path / "passages.jsonl")
-    }
+        _insert_unique(passages, passage.id, passage, "passage")
+
     claims: dict[str, Claim] = {}
     assertions: dict[str, Assertion] = {}
     for row in _read_jsonl(root_path / "assertions.jsonl"):
@@ -93,8 +111,8 @@ def load_corpus(root: Path | str) -> Corpus:
             object_ids=list(claim_row.get("object_ids", [])),
             qualifiers=claim_row.get("qualifiers", {}),
         )
-        claims[claim.id] = claim
-        assertions[row["id"]] = Assertion(
+        _insert_claim(claims, claim)
+        assertion = Assertion(
             id=row["id"],
             passage_id=row["passage_id"],
             claim_id=claim.id,
@@ -104,6 +122,7 @@ def load_corpus(root: Path | str) -> Corpus:
             review_status=ReviewStatus(row["review_status"]),
             notes=row.get("notes", ""),
         )
+        _insert_unique(assertions, assertion.id, assertion, "assertion")
     _validate_references(source_works, witnesses, passages, claims, assertions)
     return Corpus(source_works, witnesses, passages, claims, assertions)
 
