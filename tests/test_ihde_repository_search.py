@@ -8,6 +8,7 @@ from pathlib import Path
 
 from islamic_history_engine.models import SourceFamily
 from islamic_history_engine.repository import load_corpus
+from islamic_history_engine.search import SearchEngine
 
 
 FIXTURE_ROOT = Path("data/badr")
@@ -135,6 +136,26 @@ class RepositoryLoadingTests(unittest.TestCase):
 
         self.assertEqual(4, len(corpus.claims))
         self.assertIn("assertion:second-identical-claim", corpus.assertions)
+
+
+class SearchEngineTests(unittest.TestCase):
+    def test_search_returns_relevant_badr_count_passage(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        engine = SearchEngine(corpus)
+
+        results = engine.search("Muslim force count at Badr", limit=2)
+
+        self.assertGreaterEqual(len(results), 1)
+        self.assertIn("passage:ibn-ishaq-badr-count", [result.passage.id for result in results])
+        self.assertGreater(results[0].score, 0)
+
+    def test_search_can_filter_by_source_family(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        engine = SearchEngine(corpus)
+
+        results = engine.search("participant counts vary", source_families={SourceFamily.MODERN_ACADEMIC})
+
+        self.assertEqual(["passage:modern-badr-variant"], [result.passage.id for result in results])
 
 
 if __name__ == "__main__":
