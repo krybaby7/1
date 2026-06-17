@@ -135,6 +135,32 @@ class StableIdTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertTrue(first.startswith("claim:"))
         self.assertLessEqual(len(first), 24)
+        self.assertRegex(first, r"^claim:[0-9a-f]{16}$")
+
+    def test_stable_id_supports_custom_digest_length(self):
+        self.assertRegex(stable_id("claim", "x", length=8), r"^claim:[0-9a-f]{8}$")
+
+    def test_stable_id_changes_when_parts_change(self):
+        first = stable_id("claim", "Badr participant count", "313")
+        second = stable_id("claim", "Badr participant count", "314")
+
+        self.assertNotEqual(first, second)
+
+    def test_stable_id_rejects_invalid_namespaces(self):
+        for namespace in ("", "Claim", "1claim", "claim.space", "claim space"):
+            with self.subTest(namespace=namespace):
+                with self.assertRaises(ValueError):
+                    stable_id(namespace, "x")
+
+    def test_stable_id_rejects_invalid_lengths(self):
+        for length in (0, -1, 41, True, "8"):
+            with self.subTest(length=length):
+                try:
+                    stable_id("claim", "x", length=length)
+                except Exception as exc:
+                    self.assertIsInstance(exc, ValueError)
+                else:
+                    self.fail("ValueError not raised")
 
 
 if __name__ == "__main__":
