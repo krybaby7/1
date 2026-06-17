@@ -1,0 +1,13 @@
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+.superpowers/
+.worktrees/
+worktrees/
+
+node_modules/
+
+quran-json/
+quran-json/benchmark/providers.local.json
+quran-json/benchmark/runs/
