@@ -157,6 +157,61 @@ class SearchEngineTests(unittest.TestCase):
 
         self.assertEqual(["passage:modern-badr-variant"], [result.passage.id for result in results])
 
+    def test_search_returns_empty_for_empty_query(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        engine = SearchEngine(corpus)
+
+        self.assertEqual([], engine.search(""))
+
+    def test_search_returns_empty_for_stopword_only_query(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        engine = SearchEngine(corpus)
+
+        for query in ["this", "What does this corpus say?"]:
+            with self.subTest(query=query):
+                self.assertEqual([], engine.search(query))
+
+    def test_search_with_empty_source_family_filter_returns_no_results(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        engine = SearchEngine(corpus)
+
+        self.assertEqual([], engine.search("Badr", source_families=set()))
+
+    def test_search_respects_non_positive_limits(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        engine = SearchEngine(corpus)
+
+        for limit in [0, -1]:
+            with self.subTest(limit=limit):
+                self.assertEqual([], engine.search("Badr", limit=limit))
+
+    def test_search_matches_plural_variants(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        engine = SearchEngine(corpus)
+
+        results = engine.search("participant count")
+
+        self.assertIn("passage:modern-badr-variant", [result.passage.id for result in results])
+
+    def test_search_order_is_deterministic_for_ties(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        engine = SearchEngine(corpus)
+
+        first_ids = [result.passage.id for result in engine.search("Badr")]
+        second_ids = [result.passage.id for result in engine.search("Badr")]
+
+        self.assertEqual(first_ids, second_ids)
+        self.assertEqual(sorted(first_ids), first_ids)
+
+    def test_search_handles_non_string_topic_metadata(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        corpus.passages["passage:ibn-ishaq-badr-count"].metadata["topic"] = 313
+        engine = SearchEngine(corpus)
+
+        results = engine.search("Badr")
+
+        self.assertGreaterEqual(len(results), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

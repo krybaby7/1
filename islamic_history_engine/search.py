@@ -30,6 +30,8 @@ class SearchEngine:
         limit: int = 5,
         source_families: set[SourceFamily] | None = None,
     ) -> list[SearchResult]:
+        if limit <= 0:
+            return []
         query_terms = _tokens(query)
         if not query_terms:
             return []
@@ -37,9 +39,9 @@ class SearchEngine:
         for passage in self.corpus.passages.values():
             witness = self.corpus.witnesses[passage.witness_id]
             source_work = self.corpus.source_works[witness.source_work_id]
-            if source_families and source_work.family not in source_families:
+            if source_families is not None and source_work.family not in source_families:
                 continue
-            passage_terms = _tokens(" ".join([passage.text, passage.metadata.get("topic", "")]))
+            passage_terms = _tokens(" ".join([passage.text, str(passage.metadata.get("topic", ""))]))
             matched = tuple(sorted(query_terms & passage_terms))
             if not matched:
                 continue
@@ -72,11 +74,16 @@ def _tokens(text: str) -> set[str]:
         "to",
         "what",
     }
-    return {
-        _normalize_token(token)
-        for token in TOKEN_RE.findall(text)
-        if _normalize_token(token) not in stopwords
-    }
+    terms = set()
+    for token in TOKEN_RE.findall(text):
+        lowered = token.lower()
+        if lowered in stopwords:
+            continue
+        normalized = _normalize_token(lowered)
+        if normalized in stopwords:
+            continue
+        terms.add(normalized)
+    return terms
 
 
 def _normalize_token(token: str) -> str:
