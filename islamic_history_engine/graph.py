@@ -2,8 +2,30 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .models import Assertion, Claim, Hypothesis, Passage, ReviewStatus, SourceWork, VariantCluster, Witness
+from .models import (
+    Assertion,
+    AssertionType,
+    Claim,
+    Hypothesis,
+    Passage,
+    ReviewStatus,
+    SourceWork,
+    VariantCluster,
+    Witness,
+)
 from .repository import Corpus
+
+
+SUPPORT_ASSERTION_TYPES = {
+    AssertionType.SUPPORTS,
+    AssertionType.QUOTES,
+    AssertionType.TRANSMITS,
+    AssertionType.REPEATS,
+}
+COUNTER_ASSERTION_TYPES = {
+    AssertionType.DENIES,
+    AssertionType.OMITS,
+}
 
 
 @dataclass(frozen=True)
@@ -24,7 +46,10 @@ class ResearchGraph:
 
     def evidence_for_claim(self, claim_id: str) -> list[EvidenceRecord]:
         records: list[EvidenceRecord] = []
-        for assertion in self._assertions_by_claim.get(claim_id, []):
+        for assertion in sorted(
+            self._assertions_by_claim.get(claim_id, []),
+            key=lambda item: item.id,
+        ):
             claim = self.corpus.claims[assertion.claim_id]
             passage = self.corpus.passages[assertion.passage_id]
             witness = self.corpus.witnesses[passage.witness_id]
@@ -33,11 +58,14 @@ class ResearchGraph:
         return records
 
     def claims_for_subject_predicate(self, subject_id: str, predicate: str) -> list[Claim]:
-        return [
-            claim
-            for claim in self.corpus.claims.values()
-            if subject_id in claim.subject_ids and claim.predicate == predicate
-        ]
+        return sorted(
+            [
+                claim
+                for claim in self.corpus.claims.values()
+                if subject_id in claim.subject_ids and claim.predicate == predicate
+            ],
+            key=lambda claim: claim.id,
+        )
 
     def variant_cluster_for_predicate(self, subject_id: str, predicate: str) -> VariantCluster:
         claims = self.claims_for_subject_predicate(subject_id, predicate)
@@ -49,16 +77,30 @@ class ResearchGraph:
         )
 
     def hypothesize_motif_relationship(self, subject_id: str, motif_id: str) -> Hypothesis:
-        matching_assertions: list[Assertion] = []
+        evidence_assertion_ids: list[str] = []
+        counter_evidence_assertion_ids: list[str] = []
         for claim in self.corpus.claims.values():
             if subject_id in claim.subject_ids and motif_id in claim.object_ids:
-                matching_assertions.extend(self._assertions_by_claim.get(claim.id, []))
-        confidence = min(0.75, 0.25 + 0.15 * len(matching_assertions))
+                for assertion in self._assertions_by_claim.get(claim.id, []):
+                    if assertion.assertion_type in SUPPORT_ASSERTION_TYPES:
+                        evidence_assertion_ids.append(assertion.id)
+                    elif assertion.assertion_type in COUNTER_ASSERTION_TYPES:
+                        counter_evidence_assertion_ids.append(assertion.id)
+        evidence_assertion_ids = sorted(evidence_assertion_ids)
+        counter_evidence_assertion_ids = sorted(counter_evidence_assertion_ids)
+        confidence = min(0.75, 0.25 + 0.15 * len(evidence_assertion_ids))
+        text = f"Candidate relationship: {subject_id} may be associated with {motif_id} in the loaded source set."
+        if not evidence_assertion_ids:
+            confidence = 0.0
+            text = (
+                f"No supporting evidence: no candidate relationship between {subject_id} "
+                f"and {motif_id} in the loaded source set."
+            )
         return Hypothesis(
             id=f"hypothesis:{subject_id}:{motif_id}",
-            text=f"Candidate relationship: {subject_id} may be associated with {motif_id} in the loaded source set.",
-            evidence_assertion_ids=[assertion.id for assertion in matching_assertions],
-            counter_evidence_assertion_ids=[],
+            text=text,
+            evidence_assertion_ids=evidence_assertion_ids,
+            counter_evidence_assertion_ids=counter_evidence_assertion_ids,
             confidence=confidence,
             open_questions=[
                 "Does the motif appear in earlier source families or only in later summaries?",
