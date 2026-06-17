@@ -6,6 +6,7 @@ from islamic_history_engine.models import (
     Claim,
     Entity,
     EntityType,
+    Hypothesis,
     Passage,
     ReviewStatus,
     SourceFamily,
@@ -69,6 +70,60 @@ class DomainModelTests(unittest.TestCase):
 
         self.assertIn("محمد", entity.aliases)
         self.assertEqual(EntityType.PERSON, entity.entity_type)
+
+    def test_assertion_confidence_accepts_boundary_values(self):
+        for confidence in (0.0, 1.0):
+            with self.subTest(confidence=confidence):
+                assertion = Assertion(
+                    id=f"assertion:boundary:{confidence}",
+                    passage_id="passage:1",
+                    claim_id="claim:1",
+                    assertion_type=AssertionType.SUPPORTS,
+                    confidence=confidence,
+                    extraction_method="seeded-human",
+                    review_status=ReviewStatus.REVIEWED,
+                )
+
+                self.assertEqual(confidence, assertion.confidence)
+
+    def test_assertion_confidence_rejects_values_outside_unit_interval(self):
+        for confidence in (-0.01, 1.01):
+            with self.subTest(confidence=confidence):
+                with self.assertRaises(ValueError):
+                    Assertion(
+                        id=f"assertion:invalid:{confidence}",
+                        passage_id="passage:1",
+                        claim_id="claim:1",
+                        assertion_type=AssertionType.SUPPORTS,
+                        confidence=confidence,
+                        extraction_method="seeded-human",
+                        review_status=ReviewStatus.REVIEWED,
+                    )
+
+    def test_hypothesis_confidence_accepts_boundary_values(self):
+        for confidence in (0.0, 1.0):
+            with self.subTest(confidence=confidence):
+                hypothesis = Hypothesis(
+                    id=f"hypothesis:boundary:{confidence}",
+                    text="A bounded confidence hypothesis.",
+                    evidence_assertion_ids=["assertion:1"],
+                    confidence=confidence,
+                    review_status=ReviewStatus.REVIEWED,
+                )
+
+                self.assertEqual(confidence, hypothesis.confidence)
+
+    def test_hypothesis_confidence_rejects_values_outside_unit_interval(self):
+        for confidence in (-0.01, 1.01):
+            with self.subTest(confidence=confidence):
+                with self.assertRaises(ValueError):
+                    Hypothesis(
+                        id=f"hypothesis:invalid:{confidence}",
+                        text="An invalid confidence hypothesis.",
+                        evidence_assertion_ids=["assertion:1"],
+                        confidence=confidence,
+                        review_status=ReviewStatus.REVIEWED,
+                    )
 
 
 if __name__ == "__main__":

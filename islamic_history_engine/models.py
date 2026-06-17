@@ -1,3 +1,9 @@
+"""Domain models for the Islamic History Discovery Engine MVP.
+
+Dataclasses are frozen to prevent top-level field reassignment. Nested list and
+dict fields remain mutable by design for JSON-first MVP loader ergonomics.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
