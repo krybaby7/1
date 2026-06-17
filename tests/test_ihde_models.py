@@ -13,6 +13,7 @@ from islamic_history_engine.models import (
     SourceWork,
     Witness,
 )
+from islamic_history_engine.ids import stable_id
 
 
 class DomainModelTests(unittest.TestCase):
@@ -124,6 +125,16 @@ class DomainModelTests(unittest.TestCase):
                         confidence=confidence,
                         review_status=ReviewStatus.REVIEWED,
                     )
+
+
+class StableIdTests(unittest.TestCase):
+    def test_stable_id_is_deterministic_and_namespaced(self):
+        first = stable_id("claim", "Badr participant count", "313")
+        second = stable_id("claim", "Badr participant count", "313")
+
+        self.assertEqual(first, second)
+        self.assertTrue(first.startswith("claim:"))
+        self.assertLessEqual(len(first), 24)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "work:ibn-ishaq-sira",
+    "title": "Sirat Rasul Allah",
+    "author": "Ibn Ishaq / Ibn Hisham recension",
+    "author_date": "2nd-3rd century AH",
+    "language": "ar",
+    "genre": "sira",
+    "family": "classical_muslim",
+    "metadata": {
+      "sample_role": "early sira witness",
+      "note": "MVP fixture uses short paraphrased sample text for system testing."
+    }
+  },
+  {
+    "id": "work:al-waqidi-maghazi",
+    "title": "Kitab al-Maghazi",
+    "author": "al-Waqidi",
+    "author_date": "207 AH / 823 CE",
+    "language": "ar",
+    "genre": "maghazi",
+    "family": "classical_muslim",
+    "metadata": {
+      "sample_role": "maghazi narrative witness",
+      "note": "MVP fixture uses short paraphrased sample text for system testing."
+    }
+  },
+  {
+    "id": "work:modern-academic-badr",
+    "title": "Modern Academic Summary Of Badr",
+    "author": "Sample Academic Author",
+    "author_date": "21st century CE",
+    "language": "en",
+    "genre": "academic_summary",
+    "family": "modern_academic",
+    "metadata": {
+      "sample_role": "modern comparative witness",
+      "note": "Synthetic fixture used to test source-family comparison."
+    }
+  }
+]

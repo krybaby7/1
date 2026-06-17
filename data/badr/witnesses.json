@@ -1,0 +1,32 @@
+[
+  {
+    "id": "wit:ibn-ishaq-sira-en-sample",
+    "source_work_id": "work:ibn-ishaq-sira",
+    "label": "English sample witness",
+    "language": "en",
+    "version": "mvp-sample",
+    "metadata": {
+      "rights": "synthetic paraphrase for testing"
+    }
+  },
+  {
+    "id": "wit:al-waqidi-maghazi-en-sample",
+    "source_work_id": "work:al-waqidi-maghazi",
+    "label": "English sample witness",
+    "language": "en",
+    "version": "mvp-sample",
+    "metadata": {
+      "rights": "synthetic paraphrase for testing"
+    }
+  },
+  {
+    "id": "wit:modern-academic-badr-en-sample",
+    "source_work_id": "work:modern-academic-badr",
+    "label": "English synthetic academic witness",
+    "language": "en",
+    "version": "mvp-sample",
+    "metadata": {
+      "rights": "synthetic fixture"
+    }
+  }
+]
