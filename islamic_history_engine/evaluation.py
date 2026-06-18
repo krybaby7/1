@@ -6,7 +6,14 @@ from .agent import ResearchAgent
 from .repository import Corpus
 
 
-def build_smoke_report(corpus: Corpus) -> dict[str, Any]:
+DEFAULT_OUT_OF_CORPUS_QUESTION = "What does this corpus say about the conquest of Andalusia?"
+
+
+def build_smoke_report(
+    corpus: Corpus,
+    *,
+    out_of_corpus_question: str = DEFAULT_OUT_OF_CORPUS_QUESTION,
+) -> dict[str, Any]:
     assertions_have_passages = sum(
         1 for assertion in corpus.assertions.values() if assertion.passage_id in corpus.passages
     )
@@ -14,7 +21,7 @@ def build_smoke_report(corpus: Corpus) -> dict[str, Any]:
         1 for assertion in corpus.assertions.values() if assertion.claim_id in corpus.claims
     )
     agent = ResearchAgent.from_corpus(corpus)
-    refusal = agent.answer("What does this corpus say about the conquest of Andalusia?")
+    refusal = agent.answer(out_of_corpus_question)
     refuses = refusal.output_type == "insufficient_evidence"
     overall = (
         "pass"
