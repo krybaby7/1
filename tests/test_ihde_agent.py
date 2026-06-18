@@ -1,7 +1,9 @@
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from islamic_history_engine.agent import AgentMode, ResearchAgent, classify_query
+from islamic_history_engine.models import Assertion, AssertionType, Claim, ReviewStatus
 from islamic_history_engine.repository import load_corpus
 
 
@@ -68,6 +70,55 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
         self.assertEqual([], response.claim_ids)
         self.assertEqual([], response.evidence_passage_ids)
+
+    def test_compare_mode_refuses_broad_badr_comparison(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Compare Muslim accounts of Badr")
+
+        self.assertEqual(AgentMode.COMPARE, response.mode)
+        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_answer_mode_refuses_when_retrieved_passage_claims_are_off_topic(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What do sources say about the wells at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+
+    def test_answer_mode_uses_only_support_like_assertions_for_grounding(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        claim = Claim(
+            id="claim:badr-wells-mentioned",
+            text="A source mentions wells at Badr.",
+            subject_ids=["event:badr"],
+            predicate="mentions_location_feature",
+            object_ids=["place:badr_wells"],
+        )
+        assertion = Assertion(
+            id="assertion:waqidi-wells-mention",
+            passage_id="passage:waqidi-badr-count",
+            claim_id=claim.id,
+            assertion_type=AssertionType.MENTIONS,
+            confidence=0.8,
+            extraction_method="test",
+            review_status=ReviewStatus.REVIEWED,
+        )
+        agent = ResearchAgent.from_corpus(
+            replace(
+                corpus,
+                claims={**corpus.claims, claim.id: claim},
+                assertions={**corpus.assertions, assertion.id: assertion},
+            )
+        )
+
+        claim_ids = agent._claim_ids_for_passages(["passage:waqidi-badr-count"])
+
+        self.assertNotIn("claim:badr-wells-mentioned", claim_ids)
 
     def test_discovery_mode_refuses_unsupported_discovery(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))

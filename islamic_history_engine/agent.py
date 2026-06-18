@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 
-from .graph import ResearchGraph
+from .graph import SUPPORT_ASSERTION_TYPES, ResearchGraph
 from .models import Claim
 from .repository import Corpus
 from .search import SearchEngine, SearchResult
@@ -15,6 +15,7 @@ TOKEN_RE = re.compile(r"[\w']+", re.UNICODE)
 ANSWER_CONTEXT_TOKENS = {
     "a",
     "about",
+    "account",
     "an",
     "and",
     "around",
@@ -53,14 +54,10 @@ COMPARE_TOKENS = {
     "vary",
 }
 COUNT_TOPIC_TOKENS = {
-    "army",
     "count",
-    "force",
-    "muslim",
     "number",
     "participant",
     "size",
-    "troop",
 }
 DISCOVERY_COMMAND_TOKENS = {"discover"}
 DISCOVERY_CONTEXT_TOKENS = {"motif", "pattern", "relationship"}
@@ -134,6 +131,7 @@ class ResearchAgent:
                 assertion.claim_id
                 for assertion in self.corpus.assertions.values()
                 if assertion.passage_id in passage_id_set
+                and assertion.assertion_type in SUPPORT_ASSERTION_TYPES
             }
         )
 
@@ -215,12 +213,11 @@ def _focus_claims_on_query_terms(query: str, claim_ids: list[str], corpus: Corpu
     specific_terms = _specific_query_terms(query)
     if not specific_terms:
         return claim_ids
-    focused = [
+    return [
         claim_id
         for claim_id in claim_ids
         if specific_terms & _claim_terms(corpus.claims[claim_id])
     ]
-    return focused or claim_ids
 
 
 def _summary_for_claims(claim_ids: list[str], corpus: Corpus) -> str:
@@ -280,7 +277,10 @@ def _has_discovery_intent(query: str) -> bool:
 
 def _is_badr_count_query(query: str) -> bool:
     tokens = set(_tokens(query))
-    return "badr" in tokens and bool(tokens & COUNT_TOPIC_TOKENS)
+    return "badr" in tokens and (
+        bool(tokens & COUNT_TOPIC_TOKENS)
+        or _has_token_phrase(query, ["how", "many"])
+    )
 
 
 def _is_badr_angelic_support_query(query: str) -> bool:
@@ -293,6 +293,15 @@ def _is_badr_angelic_support_query(query: str) -> bool:
 
 def _tokens(text: str) -> list[str]:
     return [_normalize_token(token.lower()) for token in TOKEN_RE.findall(text)]
+
+
+def _has_token_phrase(text: str, phrase: list[str]) -> bool:
+    tokens = _tokens(text)
+    phrase_length = len(phrase)
+    return any(
+        tokens[index : index + phrase_length] == phrase
+        for index in range(len(tokens) - phrase_length + 1)
+    )
 
 
 def _normalize_token(token: str) -> str:
