@@ -28,6 +28,7 @@ ANSWER_CONTEXT_TOKENS = {
     "do",
     "does",
     "did",
+    "different",
     "evidence",
     "for",
     "how",
@@ -167,10 +168,10 @@ class ResearchAgent:
         if not _is_badr_count_query(query):
             return AgentResponse(
                 mode=AgentMode.COMPARE,
-                output_type="unsupported_query",
+                output_type="insufficient_evidence",
                 summary=(
-                    "Unsupported comparison: the loaded agent only handles Badr "
-                    "participant-count comparison queries."
+                    "Insufficient evidence in the loaded corpus to compare this "
+                    "query; only Badr participant-count comparison evidence is available."
                 ),
             )
         cluster = self.graph.variant_cluster_for_predicate("event:badr", "reports_participant_count")
@@ -180,14 +181,11 @@ class ResearchAgent:
                 output_type="insufficient_evidence",
                 summary="Insufficient evidence to map participant-count disagreement for Badr.",
             )
-        evidence_passage_ids: list[str] = []
-        for claim_id in cluster.claim_ids:
-            evidence_passage_ids.extend(record.passage.id for record in self.graph.evidence_for_claim(claim_id))
         return AgentResponse(
             mode=AgentMode.COMPARE,
             output_type="disagreement_map",
             summary="Disagreement map first: the loaded corpus contains participant-count variants for Badr. Ranking is withheld until criteria are selected.",
-            evidence_passage_ids=sorted(set(evidence_passage_ids)),
+            evidence_passage_ids=self._evidence_passage_ids_for_claims(cluster.claim_ids),
             claim_ids=cluster.claim_ids,
             disagreement_first=True,
         )
@@ -196,10 +194,10 @@ class ResearchAgent:
         if not _is_badr_angelic_support_query(query):
             return AgentResponse(
                 mode=AgentMode.DISCOVERY,
-                output_type="unsupported_query",
+                output_type="insufficient_evidence",
                 summary=(
-                    "Unsupported discovery query: the loaded agent only handles "
-                    "Badr angelic-support motif discovery."
+                    "Insufficient evidence in the loaded corpus for this discovery "
+                    "query; only Badr angelic-support motif evidence is available."
                 ),
             )
         hypothesis = self.graph.hypothesize_motif_relationship("event:badr", "motif:angelic_support")
@@ -217,6 +215,15 @@ class ResearchAgent:
                 self.corpus.assertions[assertion_id].passage_id
                 for assertion_id in hypothesis.evidence_assertion_ids
             ],
+            claim_ids=sorted(
+                {
+                    self.corpus.assertions[assertion_id].claim_id
+                    for assertion_id in (
+                        hypothesis.evidence_assertion_ids
+                        + hypothesis.counter_evidence_assertion_ids
+                    )
+                }
+            ),
             hypothesis_ids=[hypothesis.id],
         )
 
@@ -224,6 +231,8 @@ class ResearchAgent:
 def classify_query(query: str) -> AgentMode:
     if _has_discovery_intent(query):
         return AgentMode.DISCOVERY
+    if _is_badr_angelic_support_query(query) and _has_direct_evidence_intent(query):
+        return AgentMode.ANSWER
     if _has_compare_intent(query) or _has_participant_count_comparison_phrase(query):
         return AgentMode.COMPARE
     return AgentMode.ANSWER
@@ -291,6 +300,16 @@ def _claim_terms(claim: Claim) -> set[str]:
 
 def _has_compare_intent(query: str) -> bool:
     return bool(set(_tokens(query)) & COMPARE_TOKENS)
+
+
+def _has_direct_evidence_intent(query: str) -> bool:
+    tokens = set(_tokens(query))
+    if "compare" in tokens:
+        return False
+    has_question = bool(tokens & {"what", "which"})
+    has_source_term = bool(tokens & {"account", "report", "source"})
+    has_evidence_action = bool(tokens & {"mention", "say"})
+    return has_question and has_source_term and has_evidence_action
 
 
 def _has_participant_count_comparison_phrase(query: str) -> bool:

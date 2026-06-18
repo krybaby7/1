@@ -81,6 +81,32 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
         self.assertIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
 
+    def test_compare_mode_uses_only_support_like_assertions_for_evidence(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        assertion = Assertion(
+            id="assertion:test-count-mention-on-modern-passage",
+            passage_id="passage:modern-badr-variant",
+            claim_id="claim:badr-muslim-count-313",
+            assertion_type=AssertionType.MENTIONS,
+            confidence=0.7,
+            extraction_method="test",
+            review_status=ReviewStatus.REVIEWED,
+        )
+        agent = ResearchAgent.from_corpus(
+            replace(
+                corpus,
+                assertions={**corpus.assertions, assertion.id: assertion},
+            )
+        )
+
+        response = agent.answer("Compare the participant count reports for Badr")
+
+        self.assertEqual(AgentMode.COMPARE, response.mode)
+        self.assertEqual("disagreement_map", response.output_type)
+        self.assertIn("passage:ibn-ishaq-badr-count", response.evidence_passage_ids)
+        self.assertIn("passage:waqidi-badr-count", response.evidence_passage_ids)
+        self.assertNotIn("passage:modern-badr-variant", response.evidence_passage_ids)
+
     def test_discovery_mode_returns_hypothesis_not_conclusion(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
@@ -89,6 +115,7 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual(AgentMode.DISCOVERY, response.mode)
         self.assertEqual("hypothesis", response.output_type)
         self.assertIn("Candidate relationship", response.summary)
+        self.assertIn("claim:badr-angelic-support-motif", response.claim_ids)
 
     def test_agent_refuses_when_no_evidence_is_found(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -112,13 +139,23 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertNotIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
         self.assertIn("angelic support", response.summary)
 
+    def test_answer_mode_handles_different_reports_for_angelic_support(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What different reports mention angelic support at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertEqual(["claim:badr-angelic-support-motif"], response.claim_ids)
+        self.assertEqual(["passage:modern-badr-variant"], response.evidence_passage_ids)
+
     def test_compare_mode_refuses_unsupported_comparison(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
         response = agent.answer("Compare trade reports for Mecca")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
-        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual("insufficient_evidence", response.output_type)
         self.assertEqual([], response.claim_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
@@ -128,7 +165,7 @@ class ResearchAgentTests(unittest.TestCase):
         response = agent.answer("Compare Muslim accounts of Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
-        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual("insufficient_evidence", response.output_type)
         self.assertEqual([], response.claim_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
@@ -138,7 +175,7 @@ class ResearchAgentTests(unittest.TestCase):
         response = agent.answer("Compare the number of angels at Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
-        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual("insufficient_evidence", response.output_type)
         self.assertEqual([], response.claim_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
@@ -196,7 +233,7 @@ class ResearchAgentTests(unittest.TestCase):
         response = agent.answer("Discover relationships around trade at Mecca")
 
         self.assertEqual(AgentMode.DISCOVERY, response.mode)
-        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual("insufficient_evidence", response.output_type)
         self.assertEqual([], response.hypothesis_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
@@ -206,7 +243,7 @@ class ResearchAgentTests(unittest.TestCase):
         response = agent.answer("Discover the number of angels at Badr")
 
         self.assertEqual(AgentMode.DISCOVERY, response.mode)
-        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual("insufficient_evidence", response.output_type)
         self.assertEqual([], response.hypothesis_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
@@ -216,7 +253,7 @@ class ResearchAgentTests(unittest.TestCase):
         response = agent.answer("Discover patterns in the number of angels at Badr")
 
         self.assertEqual(AgentMode.DISCOVERY, response.mode)
-        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual("insufficient_evidence", response.output_type)
         self.assertEqual([], response.hypothesis_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
@@ -226,7 +263,7 @@ class ResearchAgentTests(unittest.TestCase):
         response = agent.answer("Discover relationships around the number of angels at Badr")
 
         self.assertEqual(AgentMode.DISCOVERY, response.mode)
-        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual("insufficient_evidence", response.output_type)
         self.assertEqual([], response.hypothesis_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
