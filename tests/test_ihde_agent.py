@@ -2,7 +2,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from islamic_history_engine.agent import AgentMode, ResearchAgent, classify_query
+from islamic_history_engine.agent import AgentMode, AgentResponse, ResearchAgent, classify_query
 from islamic_history_engine.models import Assertion, AssertionType, Claim, ReviewStatus
 from islamic_history_engine.render import render_response
 from islamic_history_engine.repository import load_corpus
@@ -346,6 +346,101 @@ class RenderResponseTests(unittest.TestCase):
 
         self.assertIn("## Candidate Hypothesis", markdown)
         self.assertIn("not a conclusion", markdown.lower())
+
+    def test_rendered_unsupported_compare_response_uses_insufficient_evidence_heading(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+        response = agent.answer("Compare trade reports for Mecca")
+
+        markdown = render_response(response, agent.corpus)
+
+        self.assertIn("## Insufficient Evidence", markdown)
+        self.assertNotIn("## Disagreement First", markdown)
+
+    def test_rendered_unsupported_discovery_response_uses_insufficient_evidence_heading(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+        response = agent.answer("Discover relationships around trade at Mecca")
+
+        markdown = render_response(response, agent.corpus)
+
+        self.assertIn("## Insufficient Evidence", markdown)
+        self.assertNotIn("## Candidate Hypothesis", markdown)
+        self.assertNotIn("not a conclusion", markdown.lower())
+
+    def test_render_missing_claim_id_raises_helpful_error(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        response = AgentResponse(
+            mode=AgentMode.COMPARE,
+            output_type="disagreement_map",
+            summary="Synthetic stale response.",
+            claim_ids=["claim:missing"],
+        )
+
+        with self.assertRaisesRegex(ValueError, "missing claim in corpus: claim:missing"):
+            render_response(response, corpus)
+
+    def test_render_missing_passage_id_raises_helpful_error(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        response = AgentResponse(
+            mode=AgentMode.ANSWER,
+            output_type="grounded_answer",
+            summary="Synthetic stale response.",
+            evidence_passage_ids=["passage:missing"],
+        )
+
+        with self.assertRaisesRegex(ValueError, "missing passage in corpus: passage:missing"):
+            render_response(response, corpus)
+
+    def test_rendered_multiline_passage_text_stays_under_passage_item(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        passage = corpus.passages["passage:ibn-ishaq-badr-count"]
+        corpus = replace(
+            corpus,
+            passages={
+                **corpus.passages,
+                passage.id: replace(
+                    passage,
+                    text="line one\n## accidental heading\n- list item",
+                ),
+            },
+        )
+        response = AgentResponse(
+            mode=AgentMode.ANSWER,
+            output_type="grounded_answer",
+            summary="Synthetic response.",
+            evidence_passage_ids=[passage.id],
+        )
+
+        markdown = render_response(response, corpus)
+
+        self.assertIn("    line one", markdown)
+        self.assertIn("    ## accidental heading", markdown)
+        self.assertIn("    - list item", markdown)
+        self.assertNotIn("\n## accidental heading", markdown)
+        self.assertNotIn("\n- list item", markdown)
+
+    def test_rendered_claims_and_hypotheses_preserve_response_order(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        response = AgentResponse(
+            mode=AgentMode.DISCOVERY,
+            output_type="hypothesis",
+            summary="Synthetic response.",
+            claim_ids=[
+                "claim:badr-muslim-count-rounded-larger",
+                "claim:badr-muslim-count-313",
+            ],
+            hypothesis_ids=["hypothesis:z", "hypothesis:a"],
+        )
+
+        markdown = render_response(response, corpus)
+
+        self.assertLess(
+            markdown.index("hypothesis:z"),
+            markdown.index("hypothesis:a"),
+        )
+        self.assertLess(
+            markdown.index("claim:badr-muslim-count-rounded-larger"),
+            markdown.index("claim:badr-muslim-count-313"),
+        )
 
 
 if __name__ == "__main__":
