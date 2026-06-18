@@ -4,6 +4,7 @@ from pathlib import Path
 
 from islamic_history_engine.agent import AgentMode, ResearchAgent, classify_query
 from islamic_history_engine.models import Assertion, AssertionType, Claim, ReviewStatus
+from islamic_history_engine.render import render_response
 from islamic_history_engine.repository import load_corpus
 
 
@@ -323,6 +324,28 @@ class ResearchAgentTests(unittest.TestCase):
             AgentMode.COMPARE,
             classify_query("How do Badr participant counts differ?"),
         )
+
+
+class RenderResponseTests(unittest.TestCase):
+    def test_rendered_compare_response_has_evidence_and_disagreement_sections(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+        response = agent.answer("Compare the participant count reports for Badr")
+
+        markdown = render_response(response, agent.corpus)
+
+        self.assertIn("## Disagreement First", markdown)
+        self.assertIn("## Evidence", markdown)
+        self.assertIn("passage:ibn-ishaq-badr-count", markdown)
+        self.assertIn("claim:badr-muslim-count-rounded-larger", markdown)
+
+    def test_rendered_discovery_response_labels_hypothesis(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+        response = agent.answer("Discover relationships around angelic support at Badr")
+
+        markdown = render_response(response, agent.corpus)
+
+        self.assertIn("## Candidate Hypothesis", markdown)
+        self.assertIn("not a conclusion", markdown.lower())
 
 
 if __name__ == "__main__":
