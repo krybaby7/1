@@ -50,6 +50,27 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
         self.assertIn("Muslim force", response.summary)
 
+    def test_answer_mode_refuses_ambiguous_count_at_badr(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What count do sources report at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+        self.assertNotIn("claim:badr-angelic-support-motif", response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_answer_mode_refuses_ambiguous_number_at_badr(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What is the number at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
     def test_compare_mode_maps_disagreement_before_ranking(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
@@ -85,8 +106,8 @@ class ResearchAgentTests(unittest.TestCase):
 
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("grounded_answer", response.output_type)
-        self.assertIn("passage:modern-badr-variant", response.evidence_passage_ids)
-        self.assertIn("claim:badr-angelic-support-motif", response.claim_ids)
+        self.assertEqual(["passage:modern-badr-variant"], response.evidence_passage_ids)
+        self.assertEqual(["claim:badr-angelic-support-motif"], response.claim_ids)
         self.assertNotIn("claim:badr-muslim-count-313", response.claim_ids)
         self.assertNotIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
         self.assertIn("angelic support", response.summary)

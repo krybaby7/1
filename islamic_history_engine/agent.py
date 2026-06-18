@@ -138,7 +138,7 @@ class ResearchAgent:
             mode=AgentMode.ANSWER,
             output_type="grounded_answer",
             summary=_summary_for_claims(claim_ids, self.corpus),
-            evidence_passage_ids=passage_ids,
+            evidence_passage_ids=self._evidence_passage_ids_for_claims(claim_ids),
             claim_ids=claim_ids,
         )
 
@@ -150,6 +150,16 @@ class ResearchAgent:
                 for assertion in self.corpus.assertions.values()
                 if assertion.passage_id in passage_id_set
                 and assertion.assertion_type in SUPPORT_ASSERTION_TYPES
+            }
+        )
+
+    def _evidence_passage_ids_for_claims(self, claim_ids: list[str]) -> list[str]:
+        return sorted(
+            {
+                record.passage.id
+                for claim_id in claim_ids
+                for record in self.graph.evidence_for_claim(claim_id)
+                if record.assertion.assertion_type in SUPPORT_ASSERTION_TYPES
             }
         )
 
@@ -231,6 +241,8 @@ def _focus_claims_on_query_terms(query: str, claim_ids: list[str], corpus: Corpu
     specific_terms = _specific_query_terms(query)
     if not specific_terms:
         return claim_ids
+    if _is_ambiguous_metric_query(specific_terms):
+        return []
     required_topic_terms = specific_terms - GENERIC_METRIC_TOKENS
     if required_topic_terms:
         return [
@@ -243,6 +255,13 @@ def _focus_claims_on_query_terms(query: str, claim_ids: list[str], corpus: Corpu
         for claim_id in claim_ids
         if specific_terms & _claim_terms(corpus.claims[claim_id])
     ]
+
+
+def _is_ambiguous_metric_query(specific_terms: set[str]) -> bool:
+    if not specific_terms & GENERIC_METRIC_TOKENS:
+        return False
+    topic_terms = specific_terms - GENERIC_METRIC_TOKENS - {"badr"}
+    return not topic_terms
 
 
 def _summary_for_claims(claim_ids: list[str], corpus: Corpus) -> str:
