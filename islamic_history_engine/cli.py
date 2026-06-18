@@ -27,7 +27,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    corpus = load_corpus(Path(args.corpus))
+    corpus_path = Path(args.corpus)
+    try:
+        corpus = load_corpus(corpus_path)
+    except (OSError, ValueError) as exc:
+        print(f"failed to load corpus {args.corpus}: {exc}", file=sys.stderr)
+        return 1
 
     if args.command == "summary":
         print(f"Source works: {len(corpus.source_works)}")
