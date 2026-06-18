@@ -211,10 +211,15 @@ class ResearchAgent:
             mode=AgentMode.DISCOVERY,
             output_type="hypothesis",
             summary=hypothesis.text,
-            evidence_passage_ids=[
-                self.corpus.assertions[assertion_id].passage_id
-                for assertion_id in hypothesis.evidence_assertion_ids
-            ],
+            evidence_passage_ids=sorted(
+                {
+                    self.corpus.assertions[assertion_id].passage_id
+                    for assertion_id in (
+                        hypothesis.evidence_assertion_ids
+                        + hypothesis.counter_evidence_assertion_ids
+                    )
+                }
+            ),
             claim_ids=sorted(
                 {
                     self.corpus.assertions[assertion_id].claim_id
@@ -284,18 +289,21 @@ def _specific_query_terms(query: str) -> set[str]:
 
 def _claim_terms(claim: Claim) -> set[str]:
     return set(
-        _tokens(
-            " ".join(
-                [
-                    getattr(claim, "text"),
-                    getattr(claim, "predicate"),
-                    " ".join(getattr(claim, "subject_ids")),
-                    " ".join(getattr(claim, "object_ids")),
-                    " ".join(str(value) for value in getattr(claim, "qualifiers").values()),
-                ]
-            )
-        )
+        token
+        for value in [
+            getattr(claim, "id"),
+            getattr(claim, "text"),
+            getattr(claim, "predicate"),
+            *getattr(claim, "subject_ids"),
+            *getattr(claim, "object_ids"),
+            *(str(value) for value in getattr(claim, "qualifiers").values()),
+        ]
+        for token in _claim_field_tokens(value)
     )
+
+
+def _claim_field_tokens(value: str) -> list[str]:
+    return _tokens(value.replace(":", " ").replace("_", " "))
 
 
 def _has_compare_intent(query: str) -> bool:

@@ -117,6 +117,41 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("Candidate relationship", response.summary)
         self.assertIn("claim:badr-angelic-support-motif", response.claim_ids)
 
+    def test_discovery_mode_includes_counter_evidence_passages(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        denial_claim = Claim(
+            id="claim:badr-angelic-support-denial",
+            text="A source denies angelic support at Badr.",
+            subject_ids=["event:badr"],
+            predicate="has_motif",
+            object_ids=["motif:angelic_support"],
+        )
+        denial_assertion = Assertion(
+            id="assertion:denies-angelic-motif",
+            passage_id="passage:waqidi-badr-count",
+            claim_id=denial_claim.id,
+            assertion_type=AssertionType.DENIES,
+            confidence=0.71,
+            extraction_method="test",
+            review_status=ReviewStatus.REVIEWED,
+        )
+        agent = ResearchAgent.from_corpus(
+            replace(
+                corpus,
+                claims={**corpus.claims, denial_claim.id: denial_claim},
+                assertions={**corpus.assertions, denial_assertion.id: denial_assertion},
+            )
+        )
+
+        response = agent.answer("Discover relationships around angelic support at Badr")
+
+        self.assertEqual(AgentMode.DISCOVERY, response.mode)
+        self.assertEqual("hypothesis", response.output_type)
+        self.assertIn("claim:badr-angelic-support-motif", response.claim_ids)
+        self.assertIn("claim:badr-angelic-support-denial", response.claim_ids)
+        self.assertIn("passage:modern-badr-variant", response.evidence_passage_ids)
+        self.assertIn("passage:waqidi-badr-count", response.evidence_passage_ids)
+
     def test_agent_refuses_when_no_evidence_is_found(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
@@ -148,6 +183,16 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual("grounded_answer", response.output_type)
         self.assertEqual(["claim:badr-angelic-support-motif"], response.claim_ids)
         self.assertEqual(["passage:modern-badr-variant"], response.evidence_passage_ids)
+
+    def test_answer_mode_includes_concrete_participant_count_claims(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What participant counts are reported at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
+        self.assertIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
 
     def test_compare_mode_refuses_unsupported_comparison(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
