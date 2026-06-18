@@ -81,10 +81,29 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual([], response.claim_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
+    def test_compare_mode_refuses_angel_number_comparison(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Compare the number of angels at Badr")
+
+        self.assertEqual(AgentMode.COMPARE, response.mode)
+        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
     def test_answer_mode_refuses_when_retrieved_passage_claims_are_off_topic(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
         response = agent.answer("What do sources say about the wells at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+
+    def test_answer_mode_refuses_count_of_wells(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What is the count of wells at Badr?")
 
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("insufficient_evidence", response.output_type)
@@ -124,6 +143,16 @@ class ResearchAgentTests(unittest.TestCase):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
         response = agent.answer("Discover relationships around trade at Mecca")
+
+        self.assertEqual(AgentMode.DISCOVERY, response.mode)
+        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual([], response.hypothesis_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_discovery_mode_refuses_angel_number_query(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Discover the number of angels at Badr")
 
         self.assertEqual(AgentMode.DISCOVERY, response.mode)
         self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})

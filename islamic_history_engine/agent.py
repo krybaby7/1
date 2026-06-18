@@ -27,6 +27,7 @@ ANSWER_CONTEXT_TOKENS = {
     "did",
     "evidence",
     "for",
+    "how",
     "in",
     "mecca",
     "mention",
@@ -53,15 +54,23 @@ COMPARE_TOKENS = {
     "variant",
     "vary",
 }
-COUNT_TOPIC_TOKENS = {
+GENERIC_METRIC_TOKENS = {"count", "number", "size", "many"}
+PARTICIPANT_COUNT_SIGNAL_TOKENS = {
     "count",
     "number",
-    "participant",
     "size",
+}
+PARTICIPANT_SIDE_TOKENS = {
+    "army",
+    "force",
+    "muslim",
+    "participant",
+    "troop",
 }
 DISCOVERY_COMMAND_TOKENS = {"discover"}
 DISCOVERY_CONTEXT_TOKENS = {"motif", "pattern", "relationship"}
-ANGELIC_SUPPORT_TOKENS = {"angel", "angelic", "motif", "support"}
+ANGELIC_SUBJECT_TOKENS = {"angel", "angelic"}
+ANGELIC_SUPPORT_CONTEXT_TOKENS = {"motif", "pattern", "relationship", "support"}
 
 
 class AgentMode(str, Enum):
@@ -213,6 +222,13 @@ def _focus_claims_on_query_terms(query: str, claim_ids: list[str], corpus: Corpu
     specific_terms = _specific_query_terms(query)
     if not specific_terms:
         return claim_ids
+    required_topic_terms = specific_terms - GENERIC_METRIC_TOKENS
+    if required_topic_terms:
+        return [
+            claim_id
+            for claim_id in claim_ids
+            if required_topic_terms <= _claim_terms(corpus.claims[claim_id])
+        ]
     return [
         claim_id
         for claim_id in claim_ids
@@ -277,17 +293,18 @@ def _has_discovery_intent(query: str) -> bool:
 
 def _is_badr_count_query(query: str) -> bool:
     tokens = set(_tokens(query))
-    return "badr" in tokens and (
-        bool(tokens & COUNT_TOPIC_TOKENS)
-        or _has_token_phrase(query, ["how", "many"])
+    has_count_signal = bool(tokens & PARTICIPANT_COUNT_SIGNAL_TOKENS) or _has_token_phrase(
+        query, ["how", "many"]
     )
+    has_participant_side = bool(tokens & PARTICIPANT_SIDE_TOKENS)
+    return "badr" in tokens and has_count_signal and has_participant_side
 
 
 def _is_badr_angelic_support_query(query: str) -> bool:
     tokens = set(_tokens(query))
     has_badr = "badr" in tokens
-    has_angelic = bool(tokens & {"angel", "angelic"})
-    has_support_context = bool(tokens & ANGELIC_SUPPORT_TOKENS)
+    has_angelic = bool(tokens & ANGELIC_SUBJECT_TOKENS)
+    has_support_context = bool(tokens & ANGELIC_SUPPORT_CONTEXT_TOKENS)
     return has_badr and has_angelic and has_support_context
 
 
