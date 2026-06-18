@@ -20,6 +20,36 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("passage:ibn-ishaq-badr-count", response.evidence_passage_ids)
         self.assertIn("Muslim force", response.summary)
 
+    def test_answer_mode_refuses_mecca_force_count(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What do sources say about the Muslim force count at Mecca?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_answer_mode_refuses_mecca_angelic_support(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What do sources say about angelic support at Mecca?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_answer_mode_accepts_supported_is_phrasing(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What is the Muslim force count at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
+        self.assertIn("Muslim force", response.summary)
+
     def test_compare_mode_maps_disagreement_before_ranking(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
@@ -153,6 +183,26 @@ class ResearchAgentTests(unittest.TestCase):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
         response = agent.answer("Discover the number of angels at Badr")
+
+        self.assertEqual(AgentMode.DISCOVERY, response.mode)
+        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual([], response.hypothesis_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_discovery_mode_refuses_angel_number_pattern_query(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Discover patterns in the number of angels at Badr")
+
+        self.assertEqual(AgentMode.DISCOVERY, response.mode)
+        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual([], response.hypothesis_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_discovery_mode_refuses_angel_number_relationship_query(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Discover relationships around the number of angels at Badr")
 
         self.assertEqual(AgentMode.DISCOVERY, response.mode)
         self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})

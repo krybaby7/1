@@ -18,9 +18,12 @@ ANSWER_CONTEXT_TOKENS = {
     "account",
     "an",
     "and",
+    "are",
     "around",
     "at",
-    "badr",
+    "be",
+    "been",
+    "being",
     "corpus",
     "do",
     "does",
@@ -29,16 +32,22 @@ ANSWER_CONTEXT_TOKENS = {
     "for",
     "how",
     "in",
-    "mecca",
+    "is",
     "mention",
+    "mentioned",
+    "mentions",
     "of",
     "on",
     "report",
+    "reported",
+    "reports",
     "say",
     "source",
     "the",
     "this",
     "to",
+    "was",
+    "were",
     "what",
 }
 COMPARE_TOKENS = {
@@ -70,7 +79,7 @@ PARTICIPANT_SIDE_TOKENS = {
 DISCOVERY_COMMAND_TOKENS = {"discover"}
 DISCOVERY_CONTEXT_TOKENS = {"motif", "pattern", "relationship"}
 ANGELIC_SUBJECT_TOKENS = {"angel", "angelic"}
-ANGELIC_SUPPORT_CONTEXT_TOKENS = {"motif", "pattern", "relationship", "support"}
+ANGELIC_SUPPORT_CONTEXT_TOKENS = {"motif", "support"}
 
 
 class AgentMode(str, Enum):
@@ -252,6 +261,7 @@ def _claim_terms(claim: Claim) -> set[str]:
                 [
                     getattr(claim, "text"),
                     getattr(claim, "predicate"),
+                    " ".join(getattr(claim, "subject_ids")),
                     " ".join(getattr(claim, "object_ids")),
                     " ".join(str(value) for value in getattr(claim, "qualifiers").values()),
                 ]
