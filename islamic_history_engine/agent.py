@@ -1,11 +1,70 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from enum import Enum
 
 from .graph import ResearchGraph
+from .models import Claim
 from .repository import Corpus
-from .search import SearchEngine
+from .search import SearchEngine, SearchResult
+
+
+TOKEN_RE = re.compile(r"[\w']+", re.UNICODE)
+
+ANSWER_CONTEXT_TOKENS = {
+    "a",
+    "about",
+    "an",
+    "and",
+    "around",
+    "at",
+    "badr",
+    "corpus",
+    "do",
+    "does",
+    "did",
+    "evidence",
+    "for",
+    "in",
+    "mecca",
+    "mention",
+    "of",
+    "on",
+    "report",
+    "say",
+    "source",
+    "the",
+    "this",
+    "to",
+    "what",
+}
+COMPARE_TOKENS = {
+    "compare",
+    "comparison",
+    "conflict",
+    "different",
+    "difference",
+    "differ",
+    "disagree",
+    "disagreement",
+    "variation",
+    "variant",
+    "vary",
+}
+COUNT_TOPIC_TOKENS = {
+    "army",
+    "count",
+    "force",
+    "muslim",
+    "number",
+    "participant",
+    "size",
+    "troop",
+}
+DISCOVERY_COMMAND_TOKENS = {"discover"}
+DISCOVERY_CONTEXT_TOKENS = {"motif", "pattern", "relationship"}
+ANGELIC_SUPPORT_TOKENS = {"angel", "angelic", "motif", "support"}
 
 
 class AgentMode(str, Enum):
@@ -38,13 +97,14 @@ class ResearchAgent:
     def answer(self, query: str) -> AgentResponse:
         mode = classify_query(query)
         if mode is AgentMode.COMPARE:
-            return self._compare_counts()
+            return self._compare_counts(query)
         if mode is AgentMode.DISCOVERY:
             return self._discover(query)
         return self._answer(query)
 
     def _answer(self, query: str) -> AgentResponse:
         results = self.search.search(query, limit=3)
+        results = _focus_results_on_query_terms(query, results)
         if not results:
             return AgentResponse(
                 mode=AgentMode.ANSWER,
@@ -52,19 +112,48 @@ class ResearchAgent:
                 summary="Insufficient evidence in the loaded corpus to answer this question.",
             )
         passage_ids = [result.passage.id for result in results]
+        claim_ids = _focus_claims_on_query_terms(query, self._claim_ids_for_passages(passage_ids), self.corpus)
+        if not claim_ids:
+            return AgentResponse(
+                mode=AgentMode.ANSWER,
+                output_type="insufficient_evidence",
+                summary="Insufficient evidence in the loaded corpus to answer this question.",
+            )
         return AgentResponse(
             mode=AgentMode.ANSWER,
             output_type="grounded_answer",
-            summary="Muslim force count at Badr is discussed in the retrieved evidence. The loaded corpus includes a report around 313 and a variant rounded count.",
+            summary=_summary_for_claims(claim_ids, self.corpus),
             evidence_passage_ids=passage_ids,
-            claim_ids=[
-                "claim:badr-muslim-count-313",
-                "claim:badr-muslim-count-rounded-larger",
-            ],
+            claim_ids=claim_ids,
         )
 
-    def _compare_counts(self) -> AgentResponse:
+    def _claim_ids_for_passages(self, passage_ids: list[str]) -> list[str]:
+        passage_id_set = set(passage_ids)
+        return sorted(
+            {
+                assertion.claim_id
+                for assertion in self.corpus.assertions.values()
+                if assertion.passage_id in passage_id_set
+            }
+        )
+
+    def _compare_counts(self, query: str) -> AgentResponse:
+        if not _is_badr_count_query(query):
+            return AgentResponse(
+                mode=AgentMode.COMPARE,
+                output_type="unsupported_query",
+                summary=(
+                    "Unsupported comparison: the loaded agent only handles Badr "
+                    "participant-count comparison queries."
+                ),
+            )
         cluster = self.graph.variant_cluster_for_predicate("event:badr", "reports_participant_count")
+        if len(cluster.claim_ids) < 2:
+            return AgentResponse(
+                mode=AgentMode.COMPARE,
+                output_type="insufficient_evidence",
+                summary="Insufficient evidence to map participant-count disagreement for Badr.",
+            )
         evidence_passage_ids: list[str] = []
         for claim_id in cluster.claim_ids:
             evidence_passage_ids.extend(record.passage.id for record in self.graph.evidence_for_claim(claim_id))
@@ -72,13 +161,28 @@ class ResearchAgent:
             mode=AgentMode.COMPARE,
             output_type="disagreement_map",
             summary="Disagreement map first: the loaded corpus contains participant-count variants for Badr. Ranking is withheld until criteria are selected.",
-            evidence_passage_ids=evidence_passage_ids,
+            evidence_passage_ids=sorted(set(evidence_passage_ids)),
             claim_ids=cluster.claim_ids,
             disagreement_first=True,
         )
 
     def _discover(self, query: str) -> AgentResponse:
+        if not _is_badr_angelic_support_query(query):
+            return AgentResponse(
+                mode=AgentMode.DISCOVERY,
+                output_type="unsupported_query",
+                summary=(
+                    "Unsupported discovery query: the loaded agent only handles "
+                    "Badr angelic-support motif discovery."
+                ),
+            )
         hypothesis = self.graph.hypothesize_motif_relationship("event:badr", "motif:angelic_support")
+        if not hypothesis.evidence_assertion_ids and not hypothesis.counter_evidence_assertion_ids:
+            return AgentResponse(
+                mode=AgentMode.DISCOVERY,
+                output_type="insufficient_evidence",
+                summary="Insufficient evidence for a Badr angelic-support motif hypothesis.",
+            )
         return AgentResponse(
             mode=AgentMode.DISCOVERY,
             output_type="hypothesis",
@@ -92,9 +196,108 @@ class ResearchAgent:
 
 
 def classify_query(query: str) -> AgentMode:
-    lowered = query.lower()
-    if any(word in lowered for word in ["discover", "relationship", "relationships", "pattern", "motif"]):
+    if _has_discovery_intent(query):
         return AgentMode.DISCOVERY
-    if any(word in lowered for word in ["compare", "differ", "disagree", "variant", "reports"]):
+    if _has_compare_intent(query) or _has_participant_count_comparison_phrase(query):
         return AgentMode.COMPARE
     return AgentMode.ANSWER
+
+
+def _focus_results_on_query_terms(query: str, results: list[SearchResult]) -> list[SearchResult]:
+    specific_terms = _specific_query_terms(query)
+    if not specific_terms:
+        return results
+    focused = [result for result in results if specific_terms & set(result.matched_terms)]
+    return focused or results
+
+
+def _focus_claims_on_query_terms(query: str, claim_ids: list[str], corpus: Corpus) -> list[str]:
+    specific_terms = _specific_query_terms(query)
+    if not specific_terms:
+        return claim_ids
+    focused = [
+        claim_id
+        for claim_id in claim_ids
+        if specific_terms & _claim_terms(corpus.claims[claim_id])
+    ]
+    return focused or claim_ids
+
+
+def _summary_for_claims(claim_ids: list[str], corpus: Corpus) -> str:
+    claim_texts = [corpus.claims[claim_id].text.strip().rstrip(".") for claim_id in claim_ids]
+    return f"Retrieved evidence supports: {'; '.join(claim_texts)}."
+
+
+def _specific_query_terms(query: str) -> set[str]:
+    return set(_tokens(query)) - ANSWER_CONTEXT_TOKENS
+
+
+def _claim_terms(claim: Claim) -> set[str]:
+    return set(
+        _tokens(
+            " ".join(
+                [
+                    getattr(claim, "text"),
+                    getattr(claim, "predicate"),
+                    " ".join(getattr(claim, "object_ids")),
+                    " ".join(str(value) for value in getattr(claim, "qualifiers").values()),
+                ]
+            )
+        )
+    )
+
+
+def _has_compare_intent(query: str) -> bool:
+    return bool(set(_tokens(query)) & COMPARE_TOKENS)
+
+
+def _has_participant_count_comparison_phrase(query: str) -> bool:
+    lowered = query.lower()
+    comparison_phrases = [
+        "count comparison",
+        "count disagreement",
+        "count variation",
+        "count variant",
+        "different counts",
+        "differing counts",
+        "participant count comparison",
+        "participant count disagreement",
+        "participant count variation",
+        "participant count variant",
+        "variant counts",
+    ]
+    return _is_badr_count_query(query) and any(phrase in lowered for phrase in comparison_phrases)
+
+
+def _has_discovery_intent(query: str) -> bool:
+    tokens = set(_tokens(query))
+    if tokens & DISCOVERY_COMMAND_TOKENS:
+        return True
+    if tokens & DISCOVERY_CONTEXT_TOKENS and _is_badr_angelic_support_query(query):
+        return True
+    return False
+
+
+def _is_badr_count_query(query: str) -> bool:
+    tokens = set(_tokens(query))
+    return "badr" in tokens and bool(tokens & COUNT_TOPIC_TOKENS)
+
+
+def _is_badr_angelic_support_query(query: str) -> bool:
+    tokens = set(_tokens(query))
+    has_badr = "badr" in tokens
+    has_angelic = bool(tokens & {"angel", "angelic"})
+    has_support_context = bool(tokens & ANGELIC_SUPPORT_TOKENS)
+    return has_badr and has_angelic and has_support_context
+
+
+def _tokens(text: str) -> list[str]:
+    return [_normalize_token(token.lower()) for token in TOKEN_RE.findall(text)]
+
+
+def _normalize_token(token: str) -> str:
+    if len(token) > 4 and token.endswith("ies"):
+        return f"{token[:-3]}y"
+    if len(token) > 3 and token.endswith("s"):
+        return token[:-1]
+    return token

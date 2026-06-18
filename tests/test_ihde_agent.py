@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from islamic_history_engine.agent import AgentMode, ResearchAgent
+from islamic_history_engine.agent import AgentMode, ResearchAgent, classify_query
 from islamic_history_engine.repository import load_corpus
 
 
@@ -45,6 +45,51 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertIn("insufficient evidence", response.summary.lower())
         self.assertEqual([], response.evidence_passage_ids)
+
+    def test_answer_mode_uses_claims_from_retrieved_passages(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What do sources say about angelic support at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertIn("passage:modern-badr-variant", response.evidence_passage_ids)
+        self.assertIn("claim:badr-angelic-support-motif", response.claim_ids)
+        self.assertNotIn("claim:badr-muslim-count-313", response.claim_ids)
+        self.assertNotIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
+        self.assertIn("angelic support", response.summary)
+
+    def test_compare_mode_refuses_unsupported_comparison(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Compare trade reports for Mecca")
+
+        self.assertEqual(AgentMode.COMPARE, response.mode)
+        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_discovery_mode_refuses_unsupported_discovery(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Discover relationships around trade at Mecca")
+
+        self.assertEqual(AgentMode.DISCOVERY, response.mode)
+        self.assertIn(response.output_type, {"insufficient_evidence", "unsupported_query"})
+        self.assertEqual([], response.hypothesis_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_classify_reports_question_as_answer(self):
+        self.assertEqual(
+            AgentMode.ANSWER,
+            classify_query("What reports mention angelic support at Badr?"),
+        )
+
+    def test_classify_explicit_badr_count_comparison_as_compare(self):
+        self.assertEqual(
+            AgentMode.COMPARE,
+            classify_query("How do Badr participant counts differ?"),
+        )
 
 
 if __name__ == "__main__":
