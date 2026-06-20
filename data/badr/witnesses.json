@@ -144,6 +144,38 @@
     }
   },
   {
+    "id": "wit:ibn-kathir-openiti-arabic-paraphrase",
+    "source_work_id": "work:tafsir-ibn-kathir",
+    "label": "OpenITI Ibn Kathir Tafsir Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+      "tafsir_method_caution": "late_classical_tafsir_synthesis_links_verses_hadith_and_sira_reports",
+      "version_caution": "openiti_incomplete_version_with_explicit_quran_milestones"
+    }
+  },
+  {
+    "id": "wit:tabari-tafsir-openiti-arabic-paraphrase",
+    "source_work_id": "work:tabari-tafsir-q8",
+    "label": "OpenITI al-Tabari Jami al-Bayan Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0310Tabari.JamicBayan.Tafsir01001-ara1",
+      "tafsir_method_caution": "classical_tafsir_variant_compilation_preserve_competing_reports",
+      "version_caution": "openiti_incomplete_version_with_explicit_quran_milestones"
+    }
+  },
+  {
     "id": "wit:badr-project-public-schema-snapshot",
     "source_work_id": "dataset:badr-project",
     "label": "BADR Project public phpMyAdmin schema snapshot",

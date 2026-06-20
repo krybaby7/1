@@ -42,10 +42,10 @@ class RepositoryLoadingTests(unittest.TestCase):
         with self.copied_fixture_root() as root:
             corpus = load_corpus(root)
 
-        self.assertEqual(13, len(corpus.source_works))
-        self.assertEqual(13, len(corpus.witnesses))
-        self.assertEqual(32, len(corpus.passages))
-        self.assertEqual(45, len(corpus.assertions))
+        self.assertEqual(15, len(corpus.source_works))
+        self.assertEqual(15, len(corpus.witnesses))
+        self.assertEqual(40, len(corpus.passages))
+        self.assertEqual(53, len(corpus.assertions))
         self.assertIn("claim:badr-muslim-count-313", corpus.claims)
 
     def test_source_family_enum_is_preserved(self):
@@ -210,7 +210,7 @@ class RepositoryLoadingTests(unittest.TestCase):
 
             corpus = load_corpus(root)
 
-        self.assertEqual(45, len(corpus.claims))
+        self.assertEqual(53, len(corpus.claims))
         self.assertIn("assertion:second-identical-claim", corpus.assertions)
 
 

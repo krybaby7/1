@@ -280,10 +280,23 @@
       ],
       "reliability_notes": [
         "Hadith-based late classical tafsir synthesis.",
-        "Useful for reception and internal hadith-critical filtering."
+        "Useful for reception and internal hadith-critical filtering.",
+        "OpenITI Altafsir-derived version has explicit Quran milestones but is marked incomplete/paginated; use selected verified anchors, not bulk import."
       ],
-      "rights_status": "verify_translation_rights",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "openiti_arabic_rights_safe_paraphrase_translation_unimported",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:ibn-kathir-anfal-spoils-badr",
+        "passage:ibn-kathir-badr-angel-reinforcement-harmonization",
+        "passage:ibn-kathir-badr-dust-throwing-divine-agency",
+        "passage:ibn-kathir-badr-day-of-furqan-geography"
+      ],
+      "verified_date": "2026-06-20",
+      "verified_urls": [
+        "https://github.com/OpenITI/0775AH/tree/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran",
+        "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+        "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7.yml"
+      ],
       "priority": 7
     },
     {
@@ -310,10 +323,23 @@
       ],
       "reliability_notes": [
         "Major early exegetical compilation with variant interpretations.",
-        "Arabic text should be sourced from a verified edition or OpenITI with version metadata."
+        "Arabic text should be sourced from a verified edition or OpenITI with version metadata.",
+        "OpenITI Altafsir-derived version has explicit Quran milestones but is marked incomplete/paginated; preserve competing interpretations as variants."
       ],
-      "rights_status": "openiti_or_edition_rights_need_review",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "openiti_arabic_rights_safe_paraphrase_translation_unimported",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:tabari-tafsir-anfal-spoils-variants",
+        "passage:tabari-tafsir-badr-angel-reinforcement-limit",
+        "passage:tabari-tafsir-badr-dust-throwing-divine-agency",
+        "passage:tabari-tafsir-badr-day-of-furqan-geography"
+      ],
+      "verified_date": "2026-06-20",
+      "verified_urls": [
+        "https://github.com/OpenITI/0325AH/tree/master/data/0310Tabari/0310Tabari.JamicBayan",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1.yml"
+      ],
       "priority": 8
     },
     {

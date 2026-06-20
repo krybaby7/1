@@ -8,6 +8,12 @@ from islamic_history_engine.repository import load_corpus
 
 
 FIXTURE_ROOT = Path("data/badr")
+ANGELIC_SUPPORT_EVIDENCE_IDS = [
+    "assertion:ibn-kathir-badr-angel-numbers-harmonized",
+    "assertion:modern-angelic-motif",
+    "assertion:tabari-tafsir-badr-angel-count-limited-to-1000",
+    "assertion:waqidi-badr-named-angels",
+]
 
 
 class ResearchGraphTests(unittest.TestCase):
@@ -168,7 +174,7 @@ class ResearchGraphTests(unittest.TestCase):
 
         self.assertIn("candidate", hypothesis.text.lower())
         self.assertEqual(
-            ["assertion:modern-angelic-motif", "assertion:waqidi-badr-named-angels"],
+            ANGELIC_SUPPORT_EVIDENCE_IDS,
             hypothesis.evidence_assertion_ids,
         )
         self.assertGreater(hypothesis.confidence, 0)
@@ -206,7 +212,7 @@ class ResearchGraphTests(unittest.TestCase):
         hypothesis = graph.hypothesize_motif_relationship("event:badr", "motif:angelic_support")
 
         self.assertEqual(
-            ["assertion:modern-angelic-motif", "assertion:waqidi-badr-named-angels"],
+            ANGELIC_SUPPORT_EVIDENCE_IDS,
             hypothesis.evidence_assertion_ids,
         )
         self.assertEqual(["assertion:denies-angelic-motif"], hypothesis.counter_evidence_assertion_ids)

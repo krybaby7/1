@@ -258,7 +258,19 @@
             "dust throwing",
             "khums"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:ibn-kathir-anfal-spoils-badr",
+            "passage:ibn-kathir-badr-angel-reinforcement-harmonization",
+            "passage:ibn-kathir-badr-dust-throwing-divine-agency",
+            "passage:ibn-kathir-badr-day-of-furqan-geography"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://github.com/OpenITI/0775AH/tree/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran",
+            "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+            "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7.yml"
+          ]
         },
         {
           "source_id": "work:tabari-tafsir-q8",
@@ -281,7 +293,19 @@
             "dust throwing",
             "khums"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:tabari-tafsir-anfal-spoils-variants",
+            "passage:tabari-tafsir-badr-angel-reinforcement-limit",
+            "passage:tabari-tafsir-badr-dust-throwing-divine-agency",
+            "passage:tabari-tafsir-badr-day-of-furqan-geography"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://github.com/OpenITI/0325AH/tree/master/data/0310Tabari/0310Tabari.JamicBayan",
+            "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1",
+            "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1.yml"
+          ]
         }
       ]
     },
@@ -485,7 +509,17 @@
           "work:waqidi-maghazi-faizer",
           "work:tafsir-ibn-kathir",
           "work:tabari-tafsir-q8"
-        ]
+        ],
+        "status": "partially_supported_by_batch_six_tafsir_contrast",
+        "evidence_claim_ids": [
+          "claim:ibn-kathir-badr-angel-numbers-harmonized",
+          "claim:tabari-tafsir-badr-angel-count-limited-to-1000"
+        ],
+        "evidence_assertion_ids": [
+          "assertion:ibn-kathir-badr-angel-numbers-harmonized",
+          "assertion:tabari-tafsir-badr-angel-count-limited-to-1000"
+        ],
+        "evidence_note": "Batch 6 explicitly models Ibn Kathir's harmonizing 1000/3000/5000 synthesis beside al-Tabari's more cautious 1000-angel Badr anchor."
       },
       {
         "id": "disagreement:prisoner-ransom-policy",
@@ -549,18 +583,30 @@
           "work:tabari-history-vol-7",
           "work:tabari-tafsir-q8"
         ],
-        "status": "needs_verification"
+        "status": "partially_supported_by_batch_six_tafsir_anchors",
+        "evidence_passage_ids": [
+          "passage:tabari-tafsir-anfal-spoils-variants",
+          "passage:tabari-tafsir-badr-angel-reinforcement-limit",
+          "passage:tabari-tafsir-badr-day-of-furqan-geography"
+        ]
       },
       {
         "id": "dependency:later-synthesis-tabari-ibn-kathir",
         "claim": "Ibn Kathir synthesizes earlier hadith, tafsir, and tarikh material and should be modeled as later synthesis.",
         "candidate_sources": [
           "work:tafsir-ibn-kathir",
+          "work:tabari-tafsir-q8",
           "work:tabari-history-vol-7",
           "work:sahih-bukhari",
           "work:sahih-muslim"
         ],
-        "status": "needs_verification"
+        "status": "partially_supported_by_batch_six_tafsir_anchors",
+        "evidence_passage_ids": [
+          "passage:ibn-kathir-anfal-spoils-badr",
+          "passage:ibn-kathir-badr-angel-reinforcement-harmonization",
+          "passage:ibn-kathir-badr-dust-throwing-divine-agency",
+          "passage:ibn-kathir-badr-day-of-furqan-geography"
+        ]
       }
     ],
     "dataset_dependency_leads": [

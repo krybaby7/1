@@ -217,6 +217,72 @@
     }
   },
   {
+    "id": "work:tafsir-ibn-kathir",
+    "title": "Tafsir al-Quran al-Azim",
+    "author": "Ibn Kathir",
+    "author_date": "774 AH / 1373 CE",
+    "language": "ar",
+    "genre": "tafsir",
+    "family": "later_muslim",
+    "metadata": {
+      "candidate_source_id": "work:tafsir-ibn-kathir",
+      "ingestion_batch": "batch:badr-03-tafsir-framing",
+      "prototype_ingestion_wave": "conversation_batch_6",
+      "provider": "OpenITI",
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or translation import",
+      "tafsir_method_caution": "late_classical_tafsir_synthesis_links_verses_hadith_and_sira_reports",
+      "version_metadata": {
+        "version_uri": "0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+        "openiti_version_tags": [
+          "INCOMPLETE_VERSION",
+          "PAGINATION"
+        ],
+        "source_note": "Altafsir-derived OpenITI version with explicit Quran passage milestones; incomplete-version flag requires caution before bulk reuse."
+      },
+      "verified_urls": [
+        "https://github.com/OpenITI/0775AH/tree/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran",
+        "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+        "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7.yml",
+        "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.yml"
+      ]
+    }
+  },
+  {
+    "id": "work:tabari-tafsir-q8",
+    "title": "Jami al-Bayan fi Tafsir al-Quran",
+    "author": "al-Tabari",
+    "author_date": "310 AH / 923 CE",
+    "language": "ar",
+    "genre": "tafsir",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:tabari-tafsir-q8",
+      "ingestion_batch": "batch:badr-03-tafsir-framing",
+      "prototype_ingestion_wave": "conversation_batch_6",
+      "provider": "OpenITI",
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0310Tabari.JamicBayan.Tafsir01001-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or translation import",
+      "tafsir_method_caution": "classical_tafsir_variant_compilation_preserve_competing_reports",
+      "version_metadata": {
+        "version_uri": "0310Tabari.JamicBayan.Tafsir01001-ara1",
+        "openiti_version_tags": [
+          "INCOMPLETE_VERSION",
+          "PAGINATION"
+        ],
+        "source_note": "Altafsir-derived OpenITI version with explicit Quran passage milestones; incomplete-version flag requires caution before bulk reuse."
+      },
+      "verified_urls": [
+        "https://github.com/OpenITI/0325AH/tree/master/data/0310Tabari/0310Tabari.JamicBayan",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1.yml",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.yml"
+      ]
+    }
+  },
+  {
     "id": "dataset:badr-project",
     "title": "BADR Project TEI/XML Database",
     "author": "Adrien de Jarmy; Clarck Junior Membourou Moimecheme; Maxime Antonio; BADR Project team",
