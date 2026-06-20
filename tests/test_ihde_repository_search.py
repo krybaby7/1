@@ -42,8 +42,8 @@ class RepositoryLoadingTests(unittest.TestCase):
         with self.copied_fixture_root() as root:
             corpus = load_corpus(root)
 
-        self.assertEqual(11, len(corpus.source_works))
-        self.assertEqual(11, len(corpus.witnesses))
+        self.assertEqual(13, len(corpus.source_works))
+        self.assertEqual(13, len(corpus.witnesses))
         self.assertEqual(32, len(corpus.passages))
         self.assertEqual(45, len(corpus.assertions))
         self.assertIn("claim:badr-muslim-count-313", corpus.claims)

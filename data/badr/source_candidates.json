@@ -525,10 +525,19 @@
       ],
       "reliability_notes": [
         "Potentially the most targeted Badr dataset.",
-        "Access, license, schema, and repository availability need direct verification."
+        "Public phpMyAdmin schema access and project summaries were verified on 2026-06-20.",
+        "No dataset reuse license was found; direct import requires contact or explicit terms."
       ],
-      "rights_status": "license_and_access_need_verification",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "public_structure_license_unclear_no_import",
+      "ingestion_status": "verified_for_mapping_no_direct_import",
+      "metadata_witness_id": "wit:badr-project-public-schema-snapshot",
+      "verified_date": "2026-06-20",
+      "verified_urls": [
+        "https://digitalorientalist.com/2026/02/03/the-badr-project-7th-21st-c-a-tei-based-approach-to-premodern-islamic-texts/",
+        "https://geo-badr-bdd.unistra.fr/phpmyadmin/",
+        "https://hal.science/hal-05302156v1",
+        "https://hal.science/hal-05302214v1"
+      ],
       "priority": 16
     },
     {
@@ -550,10 +559,19 @@
       ],
       "reliability_notes": [
         "Useful for machine-readable Arabic extraction.",
-        "Each text version needs edition metadata and passage verification."
+        "OpenITI GitHub and Zenodo access, CC BY-NC-SA 4.0 license, and 2025.1.9 release metadata were verified on 2026-06-20.",
+        "Each text version still needs edition metadata and passage verification before claims are extracted."
       ],
-      "rights_status": "open_corpus_license_review_needed",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "cc_by_nc_sa_4_0_no_bulk_import",
+      "ingestion_status": "verified_for_mapping_no_direct_import",
+      "metadata_witness_id": "wit:openiti-release-2025-1-9-metadata",
+      "verified_date": "2026-06-20",
+      "verified_urls": [
+        "https://openiti.org/documentation/",
+        "https://github.com/OpenITI/RELEASE",
+        "https://zenodo.org/records/17767721",
+        "https://zenodo.org/records/18613982"
+      ],
       "priority": 17
     }
   ]

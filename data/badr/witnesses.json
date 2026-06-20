@@ -142,5 +142,37 @@
       "openiti_uri": "0235IbnAbiShayba.Musannaf.JK000786-ara1",
       "method_caution": "musannaf_reports_may_blend_event_reports_with_legal_opinion_keep_claim_types_separate"
     }
+  },
+  {
+    "id": "wit:badr-project-public-schema-snapshot",
+    "source_work_id": "dataset:badr-project",
+    "label": "BADR Project public phpMyAdmin schema snapshot",
+    "language": "mixed",
+    "version": "schema-snapshot-2026-06-20",
+    "metadata": {
+      "provider": "University of Strasbourg / BADR Project",
+      "rights": "metadata_only_license_unclear_no_direct_import",
+      "ingestion_scope": "metadata_only_no_event_passages",
+      "direct_import_allowed": false,
+      "verified_date": "2026-06-20",
+      "verified_url": "https://geo-badr-bdd.unistra.fr/phpmyadmin/",
+      "license_status": "license_not_found_reuse_requires_contact"
+    }
+  },
+  {
+    "id": "wit:openiti-release-2025-1-9-metadata",
+    "source_work_id": "dataset:openiti",
+    "label": "OpenITI 2025.1.9 release metadata and documentation snapshot",
+    "language": "mixed",
+    "version": "release-2025.1.9-metadata-2026-06-20",
+    "metadata": {
+      "provider": "OpenITI / Zenodo",
+      "rights": "cc_by_nc_sa_4_0_metadata_only_no_bulk_import",
+      "ingestion_scope": "metadata_only_no_event_passages",
+      "direct_import_allowed": false,
+      "verified_date": "2026-06-20",
+      "verified_url": "https://zenodo.org/records/17767721",
+      "license_status": "cc-by-nc-sa-4.0"
+    }
   }
 ]

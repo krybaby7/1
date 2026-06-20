@@ -383,7 +383,18 @@
             "isnads",
             "source dependencies"
           ],
-          "status": "queued_needs_source_text"
+          "status": "verified_for_mapping_no_direct_import",
+          "metadata_witness_id": "wit:badr-project-public-schema-snapshot",
+          "verified_urls": [
+            "https://digitalorientalist.com/2026/02/03/the-badr-project-7th-21st-c-a-tei-based-approach-to-premodern-islamic-texts/",
+            "https://geo-badr-bdd.unistra.fr/phpmyadmin/",
+            "https://hal.science/hal-05302156v1",
+            "https://hal.science/hal-05302214v1"
+          ],
+          "import_blockers": [
+            "dataset reuse license not found",
+            "direct data import requires project contact or explicit terms"
+          ]
         },
         {
           "source_id": "dataset:openiti",
@@ -400,7 +411,18 @@
             "text reuse",
             "source dependency"
           ],
-          "status": "queued_needs_source_text"
+          "status": "verified_for_mapping_no_direct_import",
+          "metadata_witness_id": "wit:openiti-release-2025-1-9-metadata",
+          "verified_urls": [
+            "https://openiti.org/documentation/",
+            "https://github.com/OpenITI/RELEASE",
+            "https://zenodo.org/records/17767721",
+            "https://zenodo.org/records/18613982"
+          ],
+          "import_blockers": [
+            "no bulk corpus import in MVP",
+            "selected texts require URI, release, version, and edition verification"
+          ]
         }
       ]
     }
@@ -539,6 +561,34 @@
           "work:sahih-muslim"
         ],
         "status": "needs_verification"
+      }
+    ],
+    "dataset_dependency_leads": [
+      {
+        "id": "dataset-lead:badr-project-early-authorities",
+        "source_id": "dataset:badr-project",
+        "lead": "BADR Project summaries suggest its database can test the relative weight of early Badr authorities, including Musa ibn Uqba, Ikrima, Urwa, Ibn Ishaq, and al-Tabari.",
+        "status": "external_summary_only_needs_direct_database_review",
+        "usable_as_answer_evidence": false,
+        "verified_url": "https://digitalorientalist.com/2026/02/03/the-badr-project-7th-21st-c-a-tei-based-approach-to-premodern-islamic-texts/",
+        "local_graph_use": [
+          "source_authority entities",
+          "isnad authority edges",
+          "source-dependency hypotheses"
+        ]
+      },
+      {
+        "id": "dataset-lead:openiti-text-reuse",
+        "source_id": "dataset:openiti",
+        "lead": "OpenITI can support Badr passage discovery and text-reuse/source-dependency leads through versioned mARkdown texts, YAML metadata, release metadata, and downstream passim workflows.",
+        "status": "tooling_candidate_no_claim_ingestion",
+        "usable_as_answer_evidence": false,
+        "verified_url": "https://openiti.org/documentation/",
+        "local_graph_use": [
+          "work and witness normalization",
+          "passage candidate discovery",
+          "text-reuse assertion candidates"
+        ]
       }
     ],
     "genre_framings": [

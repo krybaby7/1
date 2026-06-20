@@ -50,6 +50,7 @@ class BadrSourceCandidateTests(unittest.TestCase):
                 {
                     "candidate_needs_verification",
                     "partially_ingested_verified_paraphrases",
+                    "verified_for_mapping_no_direct_import",
                 },
             )
             self.assertNotIn("verified_passage", source["ingestion_status"])
@@ -107,6 +108,7 @@ class BadrIngestionQueueTests(unittest.TestCase):
                     {
                         "queued_needs_source_text",
                         "partially_ingested_verified_paraphrases",
+                        "verified_for_mapping_no_direct_import",
                     },
                 )
                 self.assertTrue(item["verification_steps"], item["source_id"])

@@ -215,5 +215,169 @@
         "https://waqfeya.com/book.php?bid=7092"
       ]
     }
+  },
+  {
+    "id": "dataset:badr-project",
+    "title": "BADR Project TEI/XML Database",
+    "author": "Adrien de Jarmy; Clarck Junior Membourou Moimecheme; Maxime Antonio; BADR Project team",
+    "author_date": "21st century CE; public database and project article verified 2026-06-20",
+    "language": "mixed",
+    "genre": "digital_humanities_dataset",
+    "family": "dataset",
+    "metadata": {
+      "candidate_source_id": "dataset:badr-project",
+      "ingestion_batch": "batch:badr-05-datasets-and-dependencies",
+      "provider": "University of Strasbourg / BADR Project",
+      "verified_date": "2026-06-20",
+      "access_status": "public_phpmyadmin_structure_accessible",
+      "license_status": "license_not_found_reuse_requires_contact",
+      "contact": "projetbadr2025@gmail.com",
+      "direct_import_allowed": false,
+      "source_text_policy": "schema and public project metadata verified; no table export/import or Badr text import until dataset license and reuse terms are explicit",
+      "public_schema_tables": [
+        "analyzed_text",
+        "edition",
+        "edition_metadata",
+        "edition_optionnal_metadata",
+        "poetry",
+        "reusable_text",
+        "tag",
+        "tag_attribute",
+        "tag_object",
+        "tag_orgname",
+        "tag_persname",
+        "tag_placename",
+        "tag_ref",
+        "tag_section",
+        "tag_text",
+        "tag_type",
+        "text_quran",
+        "text_reused",
+        "volume_infos"
+      ],
+      "public_schema_counts": {
+        "analyzed_text": 2213,
+        "edition": 43,
+        "tag": 4080,
+        "tag_persname": 2035,
+        "tag_placename": 252,
+        "tag_ref": 974,
+        "tag_text_approx": 135750,
+        "text_reused": 589,
+        "total_tables": 19
+      },
+      "local_model_mapping": {
+        "source_work": [
+          "edition",
+          "edition_metadata",
+          "volume_infos"
+        ],
+        "witness": [
+          "edition",
+          "edition_metadata",
+          "edition_optionnal_metadata"
+        ],
+        "passage": [
+          "analyzed_text",
+          "tag_text",
+          "tag_section"
+        ],
+        "claim": [
+          "tag_ref",
+          "tag_type",
+          "reusable_text"
+        ],
+        "assertion": [
+          "text_reused",
+          "tag_attribute",
+          "tag_object"
+        ],
+        "entity": [
+          "tag_persname",
+          "tag_placename",
+          "tag_orgname",
+          "tag_object"
+        ]
+      },
+      "research_value": [
+        "Badr-specific TEI/XML and relational database model",
+        "named entities for persons, places, groups, objects, and Quranic references",
+        "public summary discusses isnad authorities and text reuse",
+        "use as schema/mapping lead until direct data reuse is licensed"
+      ],
+      "verified_urls": [
+        "https://digitalorientalist.com/2026/02/03/the-badr-project-7th-21st-c-a-tei-based-approach-to-premodern-islamic-texts/",
+        "https://geo-badr-bdd.unistra.fr/phpmyadmin/",
+        "https://hal.science/hal-05302156v1",
+        "https://hal.science/hal-05302214v1",
+        "https://islamologie.unistra.fr/actualites/appel-a-contributions-pour-le-colloque-international-badr-ecriture-et-memoire-de-la-bataille-de-badr-viie-xxie-siecle/"
+      ]
+    }
+  },
+  {
+    "id": "dataset:openiti",
+    "title": "OpenITI Corpus",
+    "author": "Open Islamicate Texts Initiative",
+    "author_date": "21st century CE; release and documentation verified 2026-06-20",
+    "language": "ar",
+    "genre": "machine_readable_text_corpus",
+    "family": "dataset",
+    "metadata": {
+      "candidate_source_id": "dataset:openiti",
+      "ingestion_batch": "batch:badr-05-datasets-and-dependencies",
+      "provider": "OpenITI",
+      "verified_date": "2026-06-20",
+      "access_status": "public_github_and_zenodo_releases",
+      "license_status": "cc-by-nc-sa-4.0",
+      "latest_verified_full_release": "2025.1.9",
+      "latest_verified_primary_release": "2025.1.9",
+      "direct_import_allowed": false,
+      "requires_edition_level_verification": true,
+      "source_text_policy": "OpenITI corpus is open under CC BY-NC-SA 4.0, but no bulk corpus import; use selected citation-verified passages with URI, version, and edition metadata",
+      "local_model_mapping": {
+        "source_work": [
+          "YAML version metadata",
+          "release metadata TSV",
+          "author/work URI hierarchy"
+        ],
+        "witness": [
+          "OpenITI URI",
+          "primary/secondary version flag",
+          "version-level edition metadata"
+        ],
+        "passage": [
+          "mARkdown sections and milestones",
+          "page markers",
+          "structural headings"
+        ],
+        "claim": [
+          "manual extraction from verified passage anchors",
+          "variant report labels"
+        ],
+        "assertion": [
+          "passim/text-reuse workflow candidate",
+          "manual source-guided assertion review"
+        ],
+        "entity": [
+          "URI-derived author/work entities",
+          "manual named-entity extraction from selected passages"
+        ]
+      },
+      "research_value": [
+        "machine-readable Arabic and Persian Islamicate corpus",
+        "GitHub working corpus plus citable Zenodo snapshots",
+        "mARkdown files paired with YAML metadata",
+        "use for Arabic passage discovery, version comparison, and text reuse leads"
+      ],
+      "verified_urls": [
+        "https://openiti.org/documentation/",
+        "https://openiti.org/projects/OpenITI%20Corpus.html",
+        "https://github.com/OpenITI",
+        "https://github.com/OpenITI/RELEASE",
+        "https://zenodo.org/records/17767721",
+        "https://zenodo.org/records/18613982",
+        "https://openiti.org/2021IslamicateWorldCourse/openiti-markdown.html"
+      ]
+    }
   }
 ]
