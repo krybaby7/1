@@ -329,7 +329,16 @@
             "tribal politics",
             "caravan motive"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:watt-badr-caravan-commercial-stakes",
+            "passage:watt-badr-aftermath-total-war"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://archive.org/details/muhammadatmedina029655mbp",
+            "https://archive.org/stream/muhammadatmedina029655mbp/muhammadatmedina029655mbp_djvu.txt"
+          ]
         },
         {
           "source_id": "work:anthony-empires-of-faith",
@@ -347,7 +356,14 @@
             "external source method",
             "historiography"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:anthony-urwa-badr-letter-source-critical"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://www.ucpress.edu/books/muhammad-and-the-empires-of-faith/hardcover"
+          ]
         },
         {
           "source_id": "work:crone-meccan-trade",
@@ -364,7 +380,16 @@
             "Meccan trade critique",
             "economic revisionism"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:crone-meccan-trade-route-skepticism",
+            "passage:crone-meccan-trade-rise-of-islam-watt-critique"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://api.pageplace.de/preview/DT0400.9781463209933_A38591042/preview-9781463209933_A38591042.pdf",
+            "https://sourcebooks.web.fordham.edu/med/crone.asp"
+          ]
         },
         {
           "source_id": "work:rubin-eye-of-beholder",
@@ -381,7 +406,15 @@
             "typology",
             "hagiographic framing"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:rubin-method-biographical-texts-as-literary-devotion",
+            "passage:rubin-badr-furqan-chronological-pattern"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://www.urirubin.com/assets/docs/THE_EYE_OF_THE_BEHOLDER_-_SEARCHABLE.32644548.pdf"
+          ]
         }
       ]
     },
@@ -550,7 +583,17 @@
           "work:tabari-history-vol-7",
           "work:watt-muhammad-at-medina",
           "work:crone-meccan-trade"
-        ]
+        ],
+        "status": "partially_supported_by_batch_seven_modern_analysis",
+        "evidence_claim_ids": [
+          "claim:watt-badr-caravan-commercial-stakes",
+          "claim:crone-trade-explanation-critique-of-watt"
+        ],
+        "evidence_assertion_ids": [
+          "assertion:watt-badr-caravan-commercial-stakes",
+          "assertion:crone-trade-explanation-critique-of-watt"
+        ],
+        "evidence_note": "Batch 7 places Watt's caravan-commercial analysis beside Crone's broader trade-revisionist critique; Crone is contextual modern analysis, not a direct primary Badr report."
       }
     ],
     "source_dependencies": [
@@ -607,6 +650,21 @@
           "passage:ibn-kathir-badr-dust-throwing-divine-agency",
           "passage:ibn-kathir-badr-day-of-furqan-geography"
         ]
+      },
+      {
+        "id": "dependency:urwa-letters-sira-maghazi",
+        "claim": "The letter corpus attributed to Urwa ibn al-Zubayr should be modeled as an early source-transmission layer for Badr rather than as undifferentiated modern summary.",
+        "candidate_sources": [
+          "work:anthony-empires-of-faith"
+        ],
+        "status": "partially_supported_by_batch_seven_anthony_anchor",
+        "evidence_passage_ids": [
+          "passage:anthony-urwa-badr-letter-source-critical"
+        ],
+        "evidence_claim_ids": [
+          "claim:anthony-badr-in-urwa-letter-corpus"
+        ],
+        "evidence_note": "UC Press metadata and table of contents verify Anthony's Badr chapter under Urwa letters; this is a source-critical lead, not imported book prose."
       }
     ],
     "dataset_dependency_leads": [
@@ -656,7 +714,16 @@
       },
       {
         "id": "framing:modern-academic-source-critical",
-        "description": "Modern academic sources frame Badr through source criticism, community formation, economics, and historiography."
+        "description": "Modern academic sources frame Badr through source criticism, community formation, economics, and historiography.",
+        "evidence_claim_ids": [
+          "claim:watt-badr-caravan-commercial-stakes",
+          "claim:watt-badr-aftermath-total-war",
+          "claim:crone-meccan-trade-route-skepticism",
+          "claim:crone-trade-explanation-critique-of-watt",
+          "claim:anthony-badr-in-urwa-letter-corpus",
+          "claim:rubin-biography-literary-devotion-method",
+          "claim:rubin-badr-furqan-chronological-pattern"
+        ]
       }
     ]
   }

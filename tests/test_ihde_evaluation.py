@@ -15,8 +15,8 @@ class EvaluationSmokeTests(unittest.TestCase):
         report = build_smoke_report(corpus)
 
         self.assertEqual("pass", report["overall"])
-        self.assertEqual(53, report["checks"]["assertions_have_passages"])
-        self.assertEqual(53, report["checks"]["assertions_have_claims"])
+        self.assertEqual(60, report["checks"]["assertions_have_passages"])
+        self.assertEqual(60, report["checks"]["assertions_have_claims"])
         self.assertTrue(report["checks"]["refuses_out_of_corpus_question"])
 
     def test_smoke_report_uses_custom_out_of_corpus_question(self):

@@ -365,8 +365,19 @@
         "Should be modeled as secondary analysis, not primary witness."
       ],
       "rights_status": "copyrighted_extract_claims_only",
-      "ingestion_status": "candidate_needs_verification",
-      "priority": 9
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "priority": 9,
+      "ingested_passage_ids": [
+        "passage:watt-badr-caravan-commercial-stakes",
+        "passage:watt-badr-aftermath-total-war"
+      ],
+      "verified_date": "2026-06-20",
+      "verified_urls": [
+        "https://archive.org/details/muhammadatmedina029655mbp",
+        "https://archive.org/stream/muhammadatmedina029655mbp/muhammadatmedina029655mbp_djvu.txt"
+      ],
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_boundary": "modern_academic_secondary_analysis_only"
     },
     {
       "id": "work:anthony-empires-of-faith",
@@ -391,8 +402,17 @@
         "Use primarily for method, source criticism, and bibliography unless Badr passages are directly verified."
       ],
       "rights_status": "copyrighted_extract_claims_only",
-      "ingestion_status": "candidate_needs_verification",
-      "priority": 10
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "priority": 10,
+      "ingested_passage_ids": [
+        "passage:anthony-urwa-badr-letter-source-critical"
+      ],
+      "verified_date": "2026-06-20",
+      "verified_urls": [
+        "https://www.ucpress.edu/books/muhammad-and-the-empires-of-faith/hardcover"
+      ],
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_boundary": "publisher_metadata_toc_only"
     },
     {
       "id": "work:ei2-badr",
@@ -475,8 +495,19 @@
         "Use as a critical secondary perspective and model alongside responses."
       ],
       "rights_status": "copyrighted_extract_claims_only",
-      "ingestion_status": "candidate_needs_verification",
-      "priority": 13
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "priority": 13,
+      "ingested_passage_ids": [
+        "passage:crone-meccan-trade-route-skepticism",
+        "passage:crone-meccan-trade-rise-of-islam-watt-critique"
+      ],
+      "verified_date": "2026-06-20",
+      "verified_urls": [
+        "https://api.pageplace.de/preview/DT0400.9781463209933_A38591042/preview-9781463209933_A38591042.pdf",
+        "https://sourcebooks.web.fordham.edu/med/crone.asp"
+      ],
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_boundary": "contextual_trade_revisionism_not_direct_badr_anchor"
     },
     {
       "id": "work:rubin-eye-of-beholder",
@@ -500,8 +531,18 @@
         "Model as academic interpretation, not event witness."
       ],
       "rights_status": "copyrighted_extract_claims_only",
-      "ingestion_status": "candidate_needs_verification",
-      "priority": 14
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "priority": 14,
+      "ingested_passage_ids": [
+        "passage:rubin-method-biographical-texts-as-literary-devotion",
+        "passage:rubin-badr-furqan-chronological-pattern"
+      ],
+      "verified_date": "2026-06-20",
+      "verified_urls": [
+        "https://www.urirubin.com/assets/docs/THE_EYE_OF_THE_BEHOLDER_-_SEARCHABLE.32644548.pdf"
+      ],
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_boundary": "narrative_construction_analysis_not_primary_event_evidence"
     },
     {
       "id": "work:musa-ibn-uqba-maghazi",

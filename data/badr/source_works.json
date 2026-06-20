@@ -66,6 +66,103 @@
     }
   },
   {
+    "id": "work:watt-muhammad-at-medina",
+    "title": "Muhammad at Medina",
+    "author": "W. Montgomery Watt",
+    "author_date": "1956 CE",
+    "language": "en",
+    "genre": "academic_monograph",
+    "family": "modern_academic",
+    "metadata": {
+      "candidate_source_id": "work:watt-muhammad-at-medina",
+      "ingestion_batch": "batch:badr-04-modern-analysis",
+      "prototype_ingestion_wave": "conversation_batch_7",
+      "provider": "Internet Archive / Oxford at the Clarendon Press",
+      "verified_date": "2026-06-20",
+      "source_text_policy": "copyrighted modern academic work represented through verified metadata and claim-level rights-safe paraphrase only; no bulk text import",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_family_role": "secondary_analysis",
+      "edition_metadata": {
+        "publisher": "Oxford at the Clarendon Press",
+        "internet_archive_identifier": "muhammadatmedina029655mbp",
+        "internet_archive_publication_date": "1956",
+        "internet_archive_pages": 447
+      },
+      "verified_urls": [
+        "https://archive.org/details/muhammadatmedina029655mbp",
+        "https://archive.org/stream/muhammadatmedina029655mbp/muhammadatmedina029655mbp_djvu.txt"
+      ]
+    }
+  },
+  {
+    "id": "work:anthony-empires-of-faith",
+    "title": "Muhammad and the Empires of Faith",
+    "author": "Sean W. Anthony",
+    "author_date": "2020 CE",
+    "language": "en",
+    "genre": "academic_monograph",
+    "family": "modern_academic",
+    "metadata": {
+      "candidate_source_id": "work:anthony-empires-of-faith",
+      "ingestion_batch": "batch:badr-04-modern-analysis",
+      "prototype_ingestion_wave": "conversation_batch_7",
+      "provider": "University of California Press",
+      "verified_date": "2026-06-20",
+      "source_text_scope": "publisher metadata and table of contents only",
+      "source_text_policy": "copyrighted modern academic work represented through verified publisher metadata and claim-level rights-safe paraphrase only; no bulk text import",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_family_role": "secondary_analysis",
+      "verified_urls": [
+        "https://www.ucpress.edu/books/muhammad-and-the-empires-of-faith/hardcover"
+      ]
+    }
+  },
+  {
+    "id": "work:crone-meccan-trade",
+    "title": "Meccan Trade and the Rise of Islam",
+    "author": "Patricia Crone",
+    "author_date": "1987 CE",
+    "language": "en",
+    "genre": "academic_monograph",
+    "family": "modern_academic",
+    "metadata": {
+      "candidate_source_id": "work:crone-meccan-trade",
+      "ingestion_batch": "batch:badr-04-modern-analysis",
+      "prototype_ingestion_wave": "conversation_batch_7",
+      "provider": "PagePlace preview / Fordham Internet Medieval Sourcebook excerpt",
+      "verified_date": "2026-06-20",
+      "source_text_policy": "copyrighted modern academic work represented through public preview/excerpt anchors and claim-level rights-safe paraphrase only; no bulk text import",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_family_role": "secondary_analysis",
+      "verified_urls": [
+        "https://api.pageplace.de/preview/DT0400.9781463209933_A38591042/preview-9781463209933_A38591042.pdf",
+        "https://sourcebooks.web.fordham.edu/med/crone.asp"
+      ]
+    }
+  },
+  {
+    "id": "work:rubin-eye-of-beholder",
+    "title": "The Eye of the Beholder",
+    "author": "Uri Rubin",
+    "author_date": "1995 CE",
+    "language": "en",
+    "genre": "academic_monograph",
+    "family": "modern_academic",
+    "metadata": {
+      "candidate_source_id": "work:rubin-eye-of-beholder",
+      "ingestion_batch": "batch:badr-04-modern-analysis",
+      "prototype_ingestion_wave": "conversation_batch_7",
+      "provider": "UriRubin.com author PDF",
+      "verified_date": "2026-06-20",
+      "source_text_policy": "copyrighted modern academic work represented through author-hosted PDF anchors and claim-level rights-safe paraphrase only; no bulk text import",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_family_role": "secondary_analysis",
+      "verified_urls": [
+        "https://www.urirubin.com/assets/docs/THE_EYE_OF_THE_BEHOLDER_-_SEARCHABLE.32644548.pdf"
+      ]
+    }
+  },
+  {
     "id": "work:ibn-hisham-sira-guillaume",
     "title": "Sirat Rasul Allah via Ibn Hisham recension",
     "author": "Ibn Ishaq / Ibn Hisham",
