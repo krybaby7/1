@@ -65,6 +65,20 @@ def _required_field(row: dict[str, Any], field_name: str, context: str) -> Any:
     return row[field_name]
 
 
+def _required_str(row: dict[str, Any], field_name: str, context: str) -> str:
+    value = _required_field(row, field_name, context)
+    if not isinstance(value, str):
+        raise ValueError(f"{context}: field {field_name} expected string")
+    return value
+
+
+def _optional_str(row: dict[str, Any], field_name: str, context: str) -> str:
+    value = row.get(field_name, "")
+    if not isinstance(value, str):
+        raise ValueError(f"{context}: field {field_name} expected string")
+    return value
+
+
 def _required_object(row: dict[str, Any], field_name: str, context: str) -> dict[str, Any]:
     value = _required_field(row, field_name, context)
     if not isinstance(value, dict):
@@ -72,17 +86,21 @@ def _required_object(row: dict[str, Any], field_name: str, context: str) -> dict
     return value
 
 
-def _required_list(row: dict[str, Any], field_name: str, context: str) -> list[Any]:
+def _required_str_list(row: dict[str, Any], field_name: str, context: str) -> list[str]:
     value = _required_field(row, field_name, context)
     if not isinstance(value, list):
         raise ValueError(f"{context}: field {field_name} expected list")
+    if not all(isinstance(item, str) for item in value):
+        raise ValueError(f"{context}: field {field_name} expected list of strings")
     return value
 
 
-def _optional_list(row: dict[str, Any], field_name: str, context: str) -> list[Any]:
+def _optional_str_list(row: dict[str, Any], field_name: str, context: str) -> list[str]:
     value = row.get(field_name, [])
     if not isinstance(value, list):
         raise ValueError(f"{context}: field {field_name} expected list")
+    if not all(isinstance(item, str) for item in value):
+        raise ValueError(f"{context}: field {field_name} expected list of strings")
     return value
 
 
@@ -130,12 +148,12 @@ def load_corpus(root: Path | str) -> Corpus:
     for row_number, row in _read_json_list(root_path / "source_works.json"):
         context = f"{root_path / 'source_works.json'} row {row_number}"
         source_work = SourceWork(
-            id=_required_field(row, "id", context),
-            title=_required_field(row, "title", context),
-            author=_required_field(row, "author", context),
-            author_date=_required_field(row, "author_date", context),
-            language=_required_field(row, "language", context),
-            genre=_required_field(row, "genre", context),
+            id=_required_str(row, "id", context),
+            title=_required_str(row, "title", context),
+            author=_required_str(row, "author", context),
+            author_date=_required_str(row, "author_date", context),
+            language=_required_str(row, "language", context),
+            genre=_required_str(row, "genre", context),
             family=_enum_field(SourceFamily, row, "family", context),
             metadata=_optional_dict(row, "metadata", context),
         )
@@ -145,11 +163,11 @@ def load_corpus(root: Path | str) -> Corpus:
     for row_number, row in _read_json_list(root_path / "witnesses.json"):
         context = f"{root_path / 'witnesses.json'} row {row_number}"
         witness = Witness(
-            id=_required_field(row, "id", context),
-            source_work_id=_required_field(row, "source_work_id", context),
-            label=_required_field(row, "label", context),
-            language=_required_field(row, "language", context),
-            version=row.get("version", ""),
+            id=_required_str(row, "id", context),
+            source_work_id=_required_str(row, "source_work_id", context),
+            label=_required_str(row, "label", context),
+            language=_required_str(row, "language", context),
+            version=_optional_str(row, "version", context),
             metadata=_optional_dict(row, "metadata", context),
         )
         _insert_unique(witnesses, witness.id, witness, "witness")
@@ -158,11 +176,11 @@ def load_corpus(root: Path | str) -> Corpus:
     for line_number, row in _read_jsonl(root_path / "passages.jsonl"):
         context = f"{root_path / 'passages.jsonl'} line {line_number}"
         passage = Passage(
-            id=_required_field(row, "id", context),
-            witness_id=_required_field(row, "witness_id", context),
-            text=_required_field(row, "text", context),
+            id=_required_str(row, "id", context),
+            witness_id=_required_str(row, "witness_id", context),
+            text=_required_str(row, "text", context),
             anchors=_optional_dict(row, "anchors", context),
-            normalized_text=row.get("normalized_text", ""),
+            normalized_text=_optional_str(row, "normalized_text", context),
             metadata=_optional_dict(row, "metadata", context),
         )
         _insert_unique(passages, passage.id, passage, "passage")
@@ -174,23 +192,23 @@ def load_corpus(root: Path | str) -> Corpus:
         claim_row = _required_object(row, "claim", context)
         claim_context = f"{context} claim"
         claim = Claim(
-            id=_required_field(claim_row, "id", claim_context),
-            text=_required_field(claim_row, "text", claim_context),
-            subject_ids=list(_required_list(claim_row, "subject_ids", claim_context)),
-            predicate=_required_field(claim_row, "predicate", claim_context),
-            object_ids=list(_optional_list(claim_row, "object_ids", claim_context)),
+            id=_required_str(claim_row, "id", claim_context),
+            text=_required_str(claim_row, "text", claim_context),
+            subject_ids=list(_required_str_list(claim_row, "subject_ids", claim_context)),
+            predicate=_required_str(claim_row, "predicate", claim_context),
+            object_ids=list(_optional_str_list(claim_row, "object_ids", claim_context)),
             qualifiers=_optional_dict(claim_row, "qualifiers", claim_context),
         )
         _insert_claim(claims, claim)
         assertion = Assertion(
-            id=_required_field(row, "id", context),
-            passage_id=_required_field(row, "passage_id", context),
+            id=_required_str(row, "id", context),
+            passage_id=_required_str(row, "passage_id", context),
             claim_id=claim.id,
             assertion_type=_enum_field(AssertionType, row, "assertion_type", context),
             confidence=_float_field(row, "confidence", context),
-            extraction_method=_required_field(row, "extraction_method", context),
+            extraction_method=_required_str(row, "extraction_method", context),
             review_status=_enum_field(ReviewStatus, row, "review_status", context),
-            notes=row.get("notes", ""),
+            notes=_optional_str(row, "notes", context),
         )
         _insert_unique(assertions, assertion.id, assertion, "assertion")
     _validate_references(source_works, witnesses, passages, claims, assertions)

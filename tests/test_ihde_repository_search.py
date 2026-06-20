@@ -93,6 +93,19 @@ class RepositoryLoadingTests(unittest.TestCase):
             ):
                 load_corpus(root)
 
+    def test_invalid_source_work_id_type_reports_value_error(self):
+        with self.copied_fixture_root() as root:
+            path = root / "source_works.json"
+            rows = _read_json(path)
+            rows[0]["id"] = ["work:bad-id"]
+            _write_json(path, rows)
+
+            with self.assertRaisesRegex(
+                ValueError,
+                r"source_works\.json row 1.*field id expected string",
+            ):
+                load_corpus(root)
+
     def test_missing_passage_witness_reference_is_rejected(self):
         with self.copied_fixture_root() as root:
             path = root / "passages.jsonl"
@@ -119,6 +132,32 @@ class RepositoryLoadingTests(unittest.TestCase):
             path.write_text('"not an object"\n', encoding="utf-8")
 
             with self.assertRaisesRegex(ValueError, r"assertions\.jsonl line 1.*expected object"):
+                load_corpus(root)
+
+    def test_claim_subject_ids_must_be_strings(self):
+        with self.copied_fixture_root() as root:
+            path = root / "assertions.jsonl"
+            rows = _read_jsonl(path)
+            rows[0]["claim"]["subject_ids"] = ["event:badr", 313]
+            _write_jsonl(path, rows)
+
+            with self.assertRaisesRegex(
+                ValueError,
+                r"assertions\.jsonl line 1 claim.*field subject_ids expected list of strings",
+            ):
+                load_corpus(root)
+
+    def test_invalid_assertion_passage_id_type_reports_value_error(self):
+        with self.copied_fixture_root() as root:
+            path = root / "assertions.jsonl"
+            rows = _read_jsonl(path)
+            rows[0]["passage_id"] = ["passage:bad-id"]
+            _write_jsonl(path, rows)
+
+            with self.assertRaisesRegex(
+                ValueError,
+                r"assertions\.jsonl line 1.*field passage_id expected string",
+            ):
                 load_corpus(root)
 
     def test_duplicate_ids_are_rejected(self):
