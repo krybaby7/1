@@ -1,0 +1,513 @@
+{
+  "id": "badr-source-expansion",
+  "research_origin": "perplexity_deep_research_user_supplied",
+  "candidate_only": true,
+  "notes": [
+    "This registry records candidate sources and sections only.",
+    "No item in this file should be treated as an ingested passage or verified claim until the cited edition, translation, and passage text are checked.",
+    "Copyrighted modern translations should be represented through metadata, short compliant excerpts, and extracted claims rather than bulk text unless rights are confirmed."
+  ],
+  "source_candidates": [
+    {
+      "id": "work:quran",
+      "title": "Quran",
+      "author": "Revealed text",
+      "date": "1st century AH / 7th century CE",
+      "source_family": "scripture",
+      "genre": "quran",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Surat al-Anfal 8:1-19",
+        "Surat al-Anfal 8:41-44",
+        "Surat Al Imran 3:123-127"
+      ],
+      "badr_topics": [
+        "spoils",
+        "divine aid",
+        "angels",
+        "dust throwing",
+        "battle framing",
+        "khums"
+      ],
+      "reliability_notes": [
+        "Primary scriptural layer for Badr framing.",
+        "Translation choice must be recorded per passage because wording affects claim extraction."
+      ],
+      "rights_status": "verify_translation_rights",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 0
+    },
+    {
+      "id": "work:ibn-hisham-sira-guillaume",
+      "title": "Sirat Rasul Allah via Ibn Hisham recension, Guillaume translation",
+      "author": "Ibn Ishaq / Ibn Hisham; translated by A. Guillaume",
+      "date": "2nd-3rd century AH source tradition; 20th century CE English translation",
+      "source_family": "classical_muslim",
+      "genre": "seerah_maghazi",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Guillaume pages 289-302: cause, caravan, march",
+        "Guillaume pages 302-315: battle disposition, wells, scouts",
+        "Guillaume pages 315-335: single combats and angel accounts",
+        "Guillaume pages 335-355: prisoners and ransom debate"
+      ],
+      "badr_topics": [
+        "caravan",
+        "force numbers",
+        "wells",
+        "single combats",
+        "angels",
+        "prisoners",
+        "ransom",
+        "Quraysh casualties",
+        "poetry"
+      ],
+      "reliability_notes": [
+        "Core narrative source, but Ibn Ishaq is accessed through later recension and transmission.",
+        "Ibn Hisham abridged and edited inherited material.",
+        "Use as foundational seerah witness, not as isolated proof."
+      ],
+      "rights_status": "verify_translation_rights",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 1
+    },
+    {
+      "id": "work:waqidi-maghazi-faizer",
+      "title": "Kitab al-Maghazi",
+      "author": "al-Waqidi; translated by Rizwi Faizer, Amal Ismail, and AbdulKader Tayob",
+      "date": "early 3rd century AH / 9th century CE source; 21st century CE English translation",
+      "source_family": "classical_muslim",
+      "genre": "maghazi",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Badr chapter, approximate translated pages 50-200",
+        "Well control scene",
+        "Angelic support details including named angels",
+        "Prisoners and ransom debate",
+        "Poetry section"
+      ],
+      "badr_topics": [
+        "caravan route",
+        "scouting",
+        "wells",
+        "angels",
+        "prisoners",
+        "spoils",
+        "poetry",
+        "single combats"
+      ],
+      "reliability_notes": [
+        "Narratively rich but heavily criticized by many hadith critics.",
+        "Best used for variant mapping, motif growth, and narrative detail after comparison with earlier or stronger witnesses."
+      ],
+      "rights_status": "verify_translation_rights",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 2
+    },
+    {
+      "id": "work:tabari-history-vol-7",
+      "title": "Tarikh al-Rusul wa'l-Muluk, Volume 7",
+      "author": "al-Tabari; translated by W. Montgomery Watt and M. V. McDonald",
+      "date": "4th century AH / 10th century CE source; 20th century CE English translation",
+      "source_family": "classical_muslim",
+      "genre": "tarikh",
+      "original_language": "ar",
+      "candidate_sections": [
+        "SUNY Volume 7, Foundation of the Community, Badr-related sections",
+        "Passages with explicit variant reports and alternative transmissions"
+      ],
+      "badr_topics": [
+        "caravan",
+        "numbers",
+        "wells",
+        "single combats",
+        "prisoners",
+        "spoils",
+        "Quraysh casualties",
+        "variant reports"
+      ],
+      "reliability_notes": [
+        "Indispensable for preserving competing chains and variants.",
+        "Should be modeled as a transmitter/collector of reports, not a harmonized single narrative."
+      ],
+      "rights_status": "verify_translation_rights",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 3
+    },
+    {
+      "id": "work:sahih-bukhari",
+      "title": "Sahih al-Bukhari",
+      "author": "al-Bukhari",
+      "date": "3rd century AH / 9th century CE",
+      "source_family": "classical_muslim",
+      "genre": "hadith",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Kitab al-Maghazi, Book 64, Badr-related hadiths 3950-4070",
+        "Badr-related hadiths in Kitab al-Jihad and Kitab al-Tafsir"
+      ],
+      "badr_topics": [
+        "Badr warriors",
+        "angels",
+        "wells",
+        "prisoners",
+        "ransom",
+        "Abu Jahl",
+        "spoils"
+      ],
+      "reliability_notes": [
+        "Highest classical hadith authority in Sunni hadith canon.",
+        "Hadith numbering can differ by edition; store provider and numbering system."
+      ],
+      "rights_status": "sunnah_com_terms_need_review",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 4
+    },
+    {
+      "id": "work:sahih-muslim",
+      "title": "Sahih Muslim",
+      "author": "Muslim ibn al-Hajjaj",
+      "date": "3rd century AH / 9th century CE",
+      "source_family": "classical_muslim",
+      "genre": "hadith",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Kitab al-Jihad wa'l-Siyar, Badr-related hadiths around 1763 and 1779-1813"
+      ],
+      "badr_topics": [
+        "angels",
+        "seventy killed",
+        "seventy captured",
+        "spoils",
+        "battle outcome"
+      ],
+      "reliability_notes": [
+        "Second major Sunni hadith collection.",
+        "Useful for comparing chains and emphases against Bukhari."
+      ],
+      "rights_status": "sunnah_com_terms_need_review",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 5
+    },
+    {
+      "id": "work:ibn-sad-tabaqat-badr",
+      "title": "Kitab al-Tabaqat al-Kubra, Companions of Badr",
+      "author": "Ibn Sa'd; English selection translated by Aisha Bewley",
+      "date": "early 3rd century AH / 9th century CE source; modern English translation",
+      "source_family": "classical_muslim",
+      "genre": "tabaqat",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Maghazi section on Badr",
+        "Companions of Badr participant biographies"
+      ],
+      "badr_topics": [
+        "participant lists",
+        "Badri biographies",
+        "prosopography",
+        "death of Abu Jahl",
+        "spoils",
+        "ransom"
+      ],
+      "reliability_notes": [
+        "Valuable for prosopography.",
+        "Ibn Sa'd was a student of al-Waqidi, so source dependency should be explicit."
+      ],
+      "rights_status": "verify_translation_rights",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 6
+    },
+    {
+      "id": "work:tafsir-ibn-kathir",
+      "title": "Tafsir al-Quran al-Azim",
+      "author": "Ibn Kathir",
+      "date": "8th century AH / 14th century CE",
+      "source_family": "later_muslim",
+      "genre": "tafsir",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Commentary on Quran 8:1-19",
+        "Commentary on Quran 8:41-44",
+        "Commentary on Quran 3:123-127"
+      ],
+      "badr_topics": [
+        "asbab al-nuzul",
+        "spoils",
+        "angels",
+        "divine aid",
+        "dust throwing",
+        "khums"
+      ],
+      "reliability_notes": [
+        "Hadith-based late classical tafsir synthesis.",
+        "Useful for reception and internal hadith-critical filtering."
+      ],
+      "rights_status": "verify_translation_rights",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 7
+    },
+    {
+      "id": "work:tabari-tafsir-q8",
+      "title": "Jami al-Bayan fi Tafsir al-Quran",
+      "author": "al-Tabari",
+      "date": "4th century AH / 10th century CE",
+      "source_family": "classical_muslim",
+      "genre": "tafsir",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Commentary on Quran 8:1",
+        "Commentary on Quran 8:9",
+        "Commentary on Quran 8:17",
+        "Commentary on Quran 8:41-44",
+        "Commentary on Quran 3:123-127"
+      ],
+      "badr_topics": [
+        "spoils",
+        "angels",
+        "dust throwing",
+        "asbab al-nuzul",
+        "variant interpretation"
+      ],
+      "reliability_notes": [
+        "Major early exegetical compilation with variant interpretations.",
+        "Arabic text should be sourced from a verified edition or OpenITI with version metadata."
+      ],
+      "rights_status": "openiti_or_edition_rights_need_review",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 8
+    },
+    {
+      "id": "work:watt-muhammad-at-medina",
+      "title": "Muhammad at Medina",
+      "author": "W. Montgomery Watt",
+      "date": "1956 CE",
+      "source_family": "modern_academic",
+      "genre": "academic_monograph",
+      "original_language": "en",
+      "candidate_sections": [
+        "Early Medinan community chapters",
+        "Badr analysis section"
+      ],
+      "badr_topics": [
+        "community formation",
+        "tribal politics",
+        "caravan motive",
+        "socio-political analysis"
+      ],
+      "reliability_notes": [
+        "Standard Western academic treatment.",
+        "Should be modeled as secondary analysis, not primary witness."
+      ],
+      "rights_status": "copyrighted_extract_claims_only",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 9
+    },
+    {
+      "id": "work:anthony-empires-of-faith",
+      "title": "Muhammad and the Empires of Faith",
+      "author": "Sean W. Anthony",
+      "date": "2020 CE",
+      "source_family": "modern_academic",
+      "genre": "academic_monograph",
+      "original_language": "en",
+      "candidate_sections": [
+        "Source-critical methodology sections",
+        "Badr-relevant discussion where present"
+      ],
+      "badr_topics": [
+        "source criticism",
+        "external sources",
+        "biographical method",
+        "historiography"
+      ],
+      "reliability_notes": [
+        "Recent academic synthesis.",
+        "Use primarily for method, source criticism, and bibliography unless Badr passages are directly verified."
+      ],
+      "rights_status": "copyrighted_extract_claims_only",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 10
+    },
+    {
+      "id": "work:ei2-badr",
+      "title": "Encyclopaedia of Islam, Second Edition: Badr entry",
+      "author": "A. J. Wensinck and Brill contributors",
+      "date": "20th century CE",
+      "source_family": "reference",
+      "genre": "encyclopedia",
+      "original_language": "en",
+      "candidate_sections": [
+        "Badr entry",
+        "Ibn Ishaq entry",
+        "al-Waqidi entry"
+      ],
+      "badr_topics": [
+        "reference overview",
+        "bibliography",
+        "source orientation",
+        "academic summary"
+      ],
+      "reliability_notes": [
+        "Reference work useful for bibliography and concise academic framing.",
+        "Should not replace primary source extraction."
+      ],
+      "rights_status": "subscription_or_scan_rights_need_review",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 11
+    },
+    {
+      "id": "work:ibn-abi-shayba-musannaf",
+      "title": "Musannaf Ibn Abi Shayba",
+      "author": "Ibn Abi Shayba",
+      "date": "3rd century AH / 9th century CE",
+      "source_family": "classical_muslim",
+      "genre": "musannaf_hadith",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Kitab al-Maghazi chapter on Badr",
+        "Hadiths around 39454 and following, subject to edition verification"
+      ],
+      "badr_topics": [
+        "pre-canonical reports",
+        "prisoners",
+        "legal opinions",
+        "variant traditions"
+      ],
+      "reliability_notes": [
+        "Useful for pre-canonical variants not always present in the six books.",
+        "Hadith numbering and English availability must be verified."
+      ],
+      "rights_status": "arabic_and_partial_translation_rights_need_review",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 12
+    },
+    {
+      "id": "work:crone-meccan-trade",
+      "title": "Meccan Trade and the Rise of Islam",
+      "author": "Patricia Crone",
+      "date": "1987 CE",
+      "source_family": "modern_academic",
+      "genre": "academic_monograph",
+      "original_language": "en",
+      "candidate_sections": [
+        "Sections critiquing Meccan trade and the caravan framework"
+      ],
+      "badr_topics": [
+        "caravan motive",
+        "economic revisionism",
+        "source skepticism"
+      ],
+      "reliability_notes": [
+        "Revisionist academic work.",
+        "Use as a critical secondary perspective and model alongside responses."
+      ],
+      "rights_status": "copyrighted_extract_claims_only",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 13
+    },
+    {
+      "id": "work:rubin-eye-of-beholder",
+      "title": "The Eye of the Beholder",
+      "author": "Uri Rubin",
+      "date": "1995 CE",
+      "source_family": "modern_academic",
+      "genre": "academic_monograph",
+      "original_language": "en",
+      "candidate_sections": [
+        "Sections on hagiographic structuring of battle narratives"
+      ],
+      "badr_topics": [
+        "narrative construction",
+        "typology",
+        "hagiography",
+        "source criticism"
+      ],
+      "reliability_notes": [
+        "Useful for analyzing narrative motifs and textual construction.",
+        "Model as academic interpretation, not event witness."
+      ],
+      "rights_status": "copyrighted_extract_claims_only",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 14
+    },
+    {
+      "id": "work:musa-ibn-uqba-maghazi",
+      "title": "Kitab al-Maghazi",
+      "author": "Musa ibn Uqba",
+      "date": "mid-2nd century AH / 8th century CE",
+      "source_family": "earliest_muslim",
+      "genre": "maghazi",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Badr section from recently surfaced manuscript material",
+        "Participant lists and isnad-rich reports where accessible"
+      ],
+      "badr_topics": [
+        "participants",
+        "caravan",
+        "positioning",
+        "source dependency",
+        "early transmission"
+      ],
+      "reliability_notes": [
+        "Potentially high-priority earliest maghazi witness.",
+        "Access and edition status are uncertain and must be verified before ingestion."
+      ],
+      "rights_status": "manuscript_or_edition_access_uncertain",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 15
+    },
+    {
+      "id": "dataset:badr-project",
+      "title": "BADR Project TEI/XML Database",
+      "author": "Strasbourg/Sorbonne Nouvelle project team",
+      "date": "21st century CE",
+      "source_family": "dataset",
+      "genre": "digital_humanities_dataset",
+      "original_language": "mixed",
+      "candidate_sections": [
+        "Badr-specific TEI/XML records",
+        "Named entities for persons, places, objects, angels, isnads, and motifs"
+      ],
+      "badr_topics": [
+        "named entities",
+        "isnads",
+        "motifs",
+        "source comparison",
+        "text reuse"
+      ],
+      "reliability_notes": [
+        "Potentially the most targeted Badr dataset.",
+        "Access, license, schema, and repository availability need direct verification."
+      ],
+      "rights_status": "license_and_access_need_verification",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 16
+    },
+    {
+      "id": "dataset:openiti",
+      "title": "OpenITI Corpus",
+      "author": "Open Islamicate Texts Initiative",
+      "date": "21st century CE",
+      "source_family": "dataset",
+      "genre": "machine_readable_text_corpus",
+      "original_language": "ar",
+      "candidate_sections": [
+        "Arabic text candidates for Ibn Hisham, al-Waqidi, al-Tabari, tafsir works, and related sources"
+      ],
+      "badr_topics": [
+        "bulk Arabic extraction",
+        "text reuse",
+        "source dependency",
+        "passage discovery"
+      ],
+      "reliability_notes": [
+        "Useful for machine-readable Arabic extraction.",
+        "Each text version needs edition metadata and passage verification."
+      ],
+      "rights_status": "open_corpus_license_review_needed",
+      "ingestion_status": "candidate_needs_verification",
+      "priority": 17
+    }
+  ]
+}

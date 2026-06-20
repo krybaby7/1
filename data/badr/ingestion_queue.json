@@ -1,0 +1,517 @@
+{
+  "id": "badr-ingestion-queue",
+  "research_origin": "perplexity_deep_research_user_supplied",
+  "candidate_only": true,
+  "notes": [
+    "Queue items identify what to verify and extract next.",
+    "A queued item is not evidence until a verified passage is entered into passages.jsonl and linked through assertions.jsonl.",
+    "Prefer small batches that add one source-family perspective at a time."
+  ],
+  "batches": [
+    {
+      "id": "batch:badr-01-foundational-texts",
+      "priority": 1,
+      "goal": "Add scripture, highest-authority hadith, core seerah, and variant-preserving tarikh anchors before expanding into later synthesis.",
+      "items": [
+        {
+          "source_id": "work:quran",
+          "target_sections": [
+            "Quran 8:1-19",
+            "Quran 8:41-44",
+            "Quran 3:123-127"
+          ],
+          "verification_steps": [
+            "Select a translation policy and record translation source.",
+            "Store verse references and Arabic text source metadata.",
+            "Extract claims only from the verse wording, not later tafsir."
+          ],
+          "expected_claim_clusters": [
+            "spoils ownership",
+            "angelic support",
+            "dust throwing",
+            "divine victory framing",
+            "khums"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:sahih-bukhari",
+          "target_sections": [
+            "Kitab al-Maghazi Book 64 Badr-related hadiths",
+            "Badr-related hadiths in Jihad and Tafsir books"
+          ],
+          "verification_steps": [
+            "Verify exact hadith numbers in the selected edition/provider.",
+            "Record Arabic and English provider metadata.",
+            "Extract reports with hadith numbers and chain/authority notes where available."
+          ],
+          "expected_claim_clusters": [
+            "Badr warrior merit",
+            "Abu Jahl death",
+            "wells and corpses",
+            "angels",
+            "prisoners"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:sahih-muslim",
+          "target_sections": [
+            "Kitab al-Jihad wa'l-Siyar Badr-related hadiths"
+          ],
+          "verification_steps": [
+            "Verify exact hadith range in the selected numbering system.",
+            "Record provider and translation metadata.",
+            "Compare overlapping topics against Bukhari before asserting duplicates."
+          ],
+          "expected_claim_clusters": [
+            "seventy killed",
+            "seventy captured",
+            "spoils",
+            "angels",
+            "battle outcome"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:ibn-hisham-sira-guillaume",
+          "target_sections": [
+            "Guillaume pages 289-302",
+            "Guillaume pages 302-315",
+            "Guillaume pages 315-335",
+            "Guillaume pages 335-355"
+          ],
+          "verification_steps": [
+            "Verify page ranges against the specific PDF/print edition.",
+            "Enter only short passages or paraphrased claim records if rights are uncertain.",
+            "Record Ibn Hisham recension and Guillaume translation metadata separately."
+          ],
+          "expected_claim_clusters": [
+            "caravan motive",
+            "Muslim force size",
+            "Quraysh force size",
+            "well positioning",
+            "single combats",
+            "prisoner ransom debate"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:tabari-history-vol-7",
+          "target_sections": [
+            "SUNY Volume 7 Badr narrative",
+            "Passages preserving variants with alternative transmissions"
+          ],
+          "verification_steps": [
+            "Verify volume, page range, and translator metadata.",
+            "Represent Tabari as a report collector/transmitter.",
+            "Preserve variant labels rather than harmonizing reports."
+          ],
+          "expected_claim_clusters": [
+            "variant reports",
+            "caravan motive",
+            "force sizes",
+            "prisoners",
+            "spoils",
+            "Quraysh casualties"
+          ],
+          "status": "queued_needs_source_text"
+        }
+      ]
+    },
+    {
+      "id": "batch:badr-02-classical-expansion",
+      "priority": 2,
+      "goal": "Add detailed maghazi, prosopography, and early/pre-canonical variants after the foundational anchors exist.",
+      "items": [
+        {
+          "source_id": "work:waqidi-maghazi-faizer",
+          "target_sections": [
+            "Badr chapter",
+            "Well control scene",
+            "Angelic support details",
+            "Prisoners and ransom debate",
+            "Poetry section"
+          ],
+          "verification_steps": [
+            "Verify translated page range and edition.",
+            "Mark al-Waqidi reliability cautions on every extracted assertion.",
+            "Compare overlapping claims against Ibn Hisham, Bukhari, Muslim, and Tabari."
+          ],
+          "expected_claim_clusters": [
+            "well control strategy",
+            "named angels",
+            "prisoner ransom debate",
+            "poetry",
+            "narrative expansion"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:ibn-sad-tabaqat-badr",
+          "target_sections": [
+            "Companions of Badr participant list",
+            "Selected Badri biographies"
+          ],
+          "verification_steps": [
+            "Verify edition and translation coverage.",
+            "Extract participant entities separately from narrative claims.",
+            "Record dependency on al-Waqidi where visible."
+          ],
+          "expected_claim_clusters": [
+            "participant list",
+            "Badri status",
+            "prosopography",
+            "tribal affiliations"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:ibn-abi-shayba-musannaf",
+          "target_sections": [
+            "Kitab al-Maghazi Badr chapter",
+            "Hadiths around 39454 and following, pending edition verification"
+          ],
+          "verification_steps": [
+            "Verify exact numbering by edition.",
+            "Prefer Arabic text plus short translation notes if English is partial.",
+            "Separate legal-opinion material from event reports."
+          ],
+          "expected_claim_clusters": [
+            "pre-canonical variants",
+            "prisoners",
+            "legal opinions",
+            "execution reports"
+          ],
+          "status": "queued_needs_source_text"
+        }
+      ]
+    },
+    {
+      "id": "batch:badr-03-tafsir-framing",
+      "priority": 3,
+      "goal": "Add Quranic interpretation layers after the verse text is available.",
+      "items": [
+        {
+          "source_id": "work:tafsir-ibn-kathir",
+          "target_sections": [
+            "Commentary on Quran 8:1-19",
+            "Commentary on Quran 8:41-44",
+            "Commentary on Quran 3:123-127"
+          ],
+          "verification_steps": [
+            "Verify Arabic/translation source.",
+            "Link tafsir claims to the exact verse references.",
+            "Mark late classical synthesis and hadith-critical framing."
+          ],
+          "expected_claim_clusters": [
+            "asbab al-nuzul",
+            "spoils",
+            "angels",
+            "dust throwing",
+            "khums"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:tabari-tafsir-q8",
+          "target_sections": [
+            "Commentary on Quran 8:1",
+            "Commentary on Quran 8:9",
+            "Commentary on Quran 8:17",
+            "Commentary on Quran 8:41-44",
+            "Commentary on Quran 3:123-127"
+          ],
+          "verification_steps": [
+            "Verify OpenITI version or selected print edition.",
+            "Preserve variant interpretations as competing assertions.",
+            "Record Arabic text version metadata."
+          ],
+          "expected_claim_clusters": [
+            "variant tafsir",
+            "spoils ownership",
+            "angel request",
+            "dust throwing",
+            "khums"
+          ],
+          "status": "queued_needs_source_text"
+        }
+      ]
+    },
+    {
+      "id": "batch:badr-04-modern-analysis",
+      "priority": 4,
+      "goal": "Add secondary analytical perspectives once primary-source clusters exist.",
+      "items": [
+        {
+          "source_id": "work:watt-muhammad-at-medina",
+          "target_sections": [
+            "Badr analysis in early Medinan community chapters"
+          ],
+          "verification_steps": [
+            "Verify page range and edition.",
+            "Extract secondary analytical claims only.",
+            "Do not mix academic interpretation with primary event testimony."
+          ],
+          "expected_claim_clusters": [
+            "community formation",
+            "tribal politics",
+            "caravan motive"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:anthony-empires-of-faith",
+          "target_sections": [
+            "Source-critical methodology",
+            "Badr-relevant discussion if directly present"
+          ],
+          "verification_steps": [
+            "Verify whether Badr is directly discussed.",
+            "Extract method and historiography claims separately from event claims.",
+            "Use bibliography leads to improve source registry."
+          ],
+          "expected_claim_clusters": [
+            "source criticism",
+            "external source method",
+            "historiography"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:crone-meccan-trade",
+          "target_sections": [
+            "Caravan and Meccan trade critique sections"
+          ],
+          "verification_steps": [
+            "Verify direct relevance to Badr.",
+            "Extract claims as revisionist secondary analysis.",
+            "Pair with counter-analysis or responses before user-facing synthesis."
+          ],
+          "expected_claim_clusters": [
+            "caravan motive skepticism",
+            "Meccan trade critique",
+            "economic revisionism"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "work:rubin-eye-of-beholder",
+          "target_sections": [
+            "Battle narrative construction sections"
+          ],
+          "verification_steps": [
+            "Verify Badr-specific sections.",
+            "Extract claims as narrative-analysis assertions.",
+            "Link motifs to primary source passages rather than treating them as event facts."
+          ],
+          "expected_claim_clusters": [
+            "narrative construction",
+            "typology",
+            "hagiographic framing"
+          ],
+          "status": "queued_needs_source_text"
+        }
+      ]
+    },
+    {
+      "id": "batch:badr-05-datasets-and-dependencies",
+      "priority": 5,
+      "goal": "Investigate machine-readable corpora and Badr-specific datasets for scale and dependency modeling.",
+      "items": [
+        {
+          "source_id": "dataset:badr-project",
+          "target_sections": [
+            "TEI/XML schema and Badr text records if accessible",
+            "Named entity and motif annotations"
+          ],
+          "verification_steps": [
+            "Confirm repository, license, contact route, and schema.",
+            "Map fields to local SourceWork, Witness, Passage, Claim, Assertion, and Entity models.",
+            "Do not import until license and availability are confirmed."
+          ],
+          "expected_claim_clusters": [
+            "named entities",
+            "motifs",
+            "isnads",
+            "source dependencies"
+          ],
+          "status": "queued_needs_source_text"
+        },
+        {
+          "source_id": "dataset:openiti",
+          "target_sections": [
+            "Machine-readable Arabic versions of Badr-relevant classical texts"
+          ],
+          "verification_steps": [
+            "Verify text IDs, editions, and metadata.",
+            "Use Arabic search terms after encoding-cleanup.",
+            "Treat extracted passages as candidates until manually checked."
+          ],
+          "expected_claim_clusters": [
+            "bulk Arabic passage discovery",
+            "text reuse",
+            "source dependency"
+          ],
+          "status": "queued_needs_source_text"
+        }
+      ]
+    }
+  ],
+  "graph_modeling_targets": {
+    "disagreements": [
+      {
+        "id": "disagreement:muslim-force-size",
+        "question": "How many Muslims fought at Badr?",
+        "expected_variants": [
+          "313",
+          "310",
+          "314"
+        ],
+        "candidate_sources": [
+          "work:sahih-bukhari",
+          "work:ibn-hisham-sira-guillaume",
+          "work:tabari-history-vol-7"
+        ]
+      },
+      {
+        "id": "disagreement:quraysh-force-size",
+        "question": "How many Quraysh fighters were at Badr?",
+        "expected_variants": [
+          "about 950-1000",
+          "about 700"
+        ],
+        "candidate_sources": [
+          "work:ibn-hisham-sira-guillaume",
+          "work:waqidi-maghazi-faizer",
+          "work:tabari-history-vol-7"
+        ]
+      },
+      {
+        "id": "disagreement:well-control-strategy",
+        "question": "Who proposed or directed the well-control strategy at Badr?",
+        "expected_variants": [
+          "Prophetic strategic decision",
+          "al-Hubab ibn al-Mundhir proposed it"
+        ],
+        "candidate_sources": [
+          "work:ibn-hisham-sira-guillaume",
+          "work:waqidi-maghazi-faizer",
+          "work:tabari-history-vol-7"
+        ]
+      },
+      {
+        "id": "disagreement:angels-at-badr",
+        "question": "How do sources reconcile the number and role of angels at Badr?",
+        "expected_variants": [
+          "1000",
+          "3000",
+          "5000",
+          "sequential reinforcement harmonization"
+        ],
+        "candidate_sources": [
+          "work:quran",
+          "work:sahih-bukhari",
+          "work:sahih-muslim",
+          "work:waqidi-maghazi-faizer",
+          "work:tafsir-ibn-kathir",
+          "work:tabari-tafsir-q8"
+        ]
+      },
+      {
+        "id": "disagreement:prisoner-ransom-policy",
+        "question": "How do sources frame the prisoner ransom decision after Badr?",
+        "expected_variants": [
+          "ransom preference",
+          "execution preference",
+          "Quranic criticism",
+          "legal policy derivation"
+        ],
+        "candidate_sources": [
+          "work:quran",
+          "work:ibn-hisham-sira-guillaume",
+          "work:sahih-muslim",
+          "work:waqidi-maghazi-faizer"
+        ]
+      },
+      {
+        "id": "disagreement:caravan-cause",
+        "question": "How should the Abu Sufyan caravan be weighed as a cause of Badr?",
+        "expected_variants": [
+          "traditional caravan interception frame",
+          "defensive-retaliatory frame",
+          "modern economic skepticism"
+        ],
+        "candidate_sources": [
+          "work:ibn-hisham-sira-guillaume",
+          "work:tabari-history-vol-7",
+          "work:watt-muhammad-at-medina",
+          "work:crone-meccan-trade"
+        ]
+      }
+    ],
+    "source_dependencies": [
+      {
+        "id": "dependency:musa-zuhri-ibn-ishaq",
+        "claim": "Musa ibn Uqba and Ibn Ishaq should be modeled as early maghazi descendants of earlier Medinan transmission lines.",
+        "candidate_sources": [
+          "work:musa-ibn-uqba-maghazi",
+          "work:ibn-hisham-sira-guillaume",
+          "dataset:badr-project"
+        ],
+        "status": "needs_verification"
+      },
+      {
+        "id": "dependency:waqidi-to-ibn-sad",
+        "claim": "Ibn Sa'd depends significantly on al-Waqidi and should not be treated as fully independent where that dependency is visible.",
+        "candidate_sources": [
+          "work:waqidi-maghazi-faizer",
+          "work:ibn-sad-tabaqat-badr"
+        ],
+        "status": "needs_verification"
+      },
+      {
+        "id": "dependency:tabari-transmission-hub",
+        "claim": "al-Tabari should be modeled as a transmission hub preserving multiple earlier reports rather than a single harmonized authorial account.",
+        "candidate_sources": [
+          "work:tabari-history-vol-7",
+          "work:tabari-tafsir-q8"
+        ],
+        "status": "needs_verification"
+      },
+      {
+        "id": "dependency:later-synthesis-tabari-ibn-kathir",
+        "claim": "Ibn Kathir synthesizes earlier hadith, tafsir, and tarikh material and should be modeled as later synthesis.",
+        "candidate_sources": [
+          "work:tafsir-ibn-kathir",
+          "work:tabari-history-vol-7",
+          "work:sahih-bukhari",
+          "work:sahih-muslim"
+        ],
+        "status": "needs_verification"
+      }
+    ],
+    "genre_framings": [
+      {
+        "id": "framing:hadith-legal-merit",
+        "description": "Hadith sources often frame Badr through legal rulings, merit of participants, spoils, prisoners, and specific reports."
+      },
+      {
+        "id": "framing:seerah-narrative",
+        "description": "Seerah and maghazi sources frame Badr as narrative sequence with named actors, scouting, single combats, poetry, and battle drama."
+      },
+      {
+        "id": "framing:tafsir-quranic",
+        "description": "Tafsir sources frame Badr through the occasion and interpretation of Quranic verses."
+      },
+      {
+        "id": "framing:tarikh-variant-preservation",
+        "description": "Tarikh sources such as al-Tabari often preserve variant reports and chains."
+      },
+      {
+        "id": "framing:modern-academic-source-critical",
+        "description": "Modern academic sources frame Badr through source criticism, community formation, economics, and historiography."
+      }
+    ]
+  }
+}
