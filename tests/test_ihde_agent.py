@@ -229,9 +229,13 @@ class ResearchAgentTests(unittest.TestCase):
 
     def test_compare_mode_requires_two_support_backed_count_claims(self):
         corpus = load_corpus(FIXTURE_ROOT)
+        supported_assertion_id = "assertion:ibn-ishaq-count-313"
         unsupported_assertion_ids = {
-            "assertion:waqidi-count-rounded",
-            "assertion:muslim-1763-muslim-count-319",
+            assertion.id
+            for assertion in corpus.assertions.values()
+            if corpus.claims[assertion.claim_id].predicate == "reports_participant_count"
+            and corpus.claims[assertion.claim_id].qualifiers.get("side") == "muslim"
+            and assertion.id != supported_assertion_id
         }
         agent = ResearchAgent.from_corpus(
             replace(
@@ -414,14 +418,14 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual([], response.claim_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
-    def test_answer_mode_refuses_when_retrieved_passage_claims_are_off_topic(self):
+    def test_answer_mode_uses_well_strategy_claim_for_broad_well_question(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
         response = agent.answer("What do sources say about the wells at Badr?")
 
         self.assertEqual(AgentMode.ANSWER, response.mode)
-        self.assertEqual("insufficient_evidence", response.output_type)
-        self.assertEqual([], response.claim_ids)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertIn("claim:ibn-hisham-badr-well-control-hubab", response.claim_ids)
 
     def test_answer_mode_refuses_count_of_wells(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))

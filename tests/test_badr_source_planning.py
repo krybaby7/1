@@ -112,15 +112,17 @@ class BadrIngestionQueueTests(unittest.TestCase):
                 self.assertTrue(item["verification_steps"], item["source_id"])
                 self.assertTrue(item["expected_claim_clusters"], item["source_id"])
 
-    def test_first_batch_tracks_quran_bukhari_and_muslim_partial_ingestion(self):
+    def test_first_batch_tracks_partial_ingestion(self):
         candidates_by_id = {source["id"]: source for source in self.candidates["source_candidates"]}
         first_batch_items = {
             item["source_id"]: item for item in self.queue["batches"][0]["items"]
         }
         partially_ingested_source_ids = {
+            "work:ibn-hisham-sira-guillaume",
             "work:quran",
             "work:sahih-bukhari",
             "work:sahih-muslim",
+            "work:tabari-history-vol-7",
         }
 
         for source_id in partially_ingested_source_ids:
@@ -134,11 +136,6 @@ class BadrIngestionQueueTests(unittest.TestCase):
                     first_batch_items[source_id]["status"],
                 )
                 self.assertTrue(first_batch_items[source_id]["ingested_passage_ids"])
-
-        self.assertEqual(
-            "queued_needs_source_text",
-            first_batch_items["work:ibn-hisham-sira-guillaume"]["status"],
-        )
 
 
 if __name__ == "__main__":

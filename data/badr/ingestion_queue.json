@@ -108,7 +108,13 @@
             "single combats",
             "prisoner ransom debate"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:ibn-hisham-badr-caravan-cause",
+            "passage:ibn-hisham-badr-hubab-wells",
+            "passage:ibn-hisham-badr-date-17-ramadan",
+            "passage:ibn-hisham-badr-muslim-count-314"
+          ]
         },
         {
           "source_id": "work:tabari-history-vol-7",
@@ -129,7 +135,13 @@
             "spoils",
             "Quraysh casualties"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:tabari-badr-trigger-amr-hadrami",
+            "passage:tabari-badr-date-variants",
+            "passage:tabari-badr-count-variants",
+            "passage:tabari-badr-angels-white-turbans"
+          ]
         }
       ]
     },

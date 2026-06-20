@@ -42,10 +42,10 @@ class RepositoryLoadingTests(unittest.TestCase):
         with self.copied_fixture_root() as root:
             corpus = load_corpus(root)
 
-        self.assertEqual(6, len(corpus.source_works))
-        self.assertEqual(6, len(corpus.witnesses))
-        self.assertEqual(11, len(corpus.passages))
-        self.assertEqual(17, len(corpus.assertions))
+        self.assertEqual(8, len(corpus.source_works))
+        self.assertEqual(8, len(corpus.witnesses))
+        self.assertEqual(19, len(corpus.passages))
+        self.assertEqual(29, len(corpus.assertions))
         self.assertIn("claim:badr-muslim-count-313", corpus.claims)
 
     def test_source_family_enum_is_preserved(self):
@@ -210,7 +210,7 @@ class RepositoryLoadingTests(unittest.TestCase):
 
             corpus = load_corpus(root)
 
-        self.assertEqual(17, len(corpus.claims))
+        self.assertEqual(29, len(corpus.claims))
         self.assertIn("assertion:second-identical-claim", corpus.assertions)
 
 
@@ -219,10 +219,19 @@ class SearchEngineTests(unittest.TestCase):
         corpus = load_corpus(FIXTURE_ROOT)
         engine = SearchEngine(corpus)
 
-        results = engine.search("Muslim force count at Badr", limit=2)
+        results = engine.search("Muslim force count at Badr", limit=4)
 
         self.assertGreaterEqual(len(results), 1)
-        self.assertIn("passage:ibn-ishaq-badr-count", [result.passage.id for result in results])
+        result_ids = {result.passage.id for result in results}
+        self.assertTrue(
+            {
+                "passage:ibn-ishaq-badr-count",
+                "passage:ibn-hisham-badr-muslim-count-314",
+                "passage:tabari-badr-count-variants",
+                "passage:muslim-1763-badr-counts-prisoners",
+            }
+            & result_ids
+        )
         self.assertGreater(results[0].score, 0)
 
     def test_search_can_filter_by_source_family(self):

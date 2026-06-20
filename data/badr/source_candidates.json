@@ -73,8 +73,14 @@
         "Ibn Hisham abridged and edited inherited material.",
         "Use as foundational seerah witness, not as isolated proof."
       ],
-      "rights_status": "verify_translation_rights",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "openiti_arabic_rights_safe_paraphrase_translation_rights_still_unimported",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:ibn-hisham-badr-caravan-cause",
+        "passage:ibn-hisham-badr-hubab-wells",
+        "passage:ibn-hisham-badr-date-17-ramadan",
+        "passage:ibn-hisham-badr-muslim-count-314"
+      ],
       "priority": 1
     },
     {
@@ -136,8 +142,14 @@
         "Indispensable for preserving competing chains and variants.",
         "Should be modeled as a transmitter/collector of reports, not a harmonized single narrative."
       ],
-      "rights_status": "verify_translation_rights",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "openiti_arabic_rights_safe_paraphrase_suny_translation_unimported",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:tabari-badr-trigger-amr-hadrami",
+        "passage:tabari-badr-date-variants",
+        "passage:tabari-badr-count-variants",
+        "passage:tabari-badr-angels-white-turbans"
+      ],
       "priority": 3
     },
     {

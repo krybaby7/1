@@ -79,8 +79,13 @@ class ResearchGraphTests(unittest.TestCase):
             [
                 "claim:badr-muslim-count-313",
                 "claim:badr-muslim-count-rounded-larger",
+                "claim:ibn-hisham-badr-muslim-count-314",
                 "claim:muslim-badr-enemy-count-1000",
                 "claim:muslim-badr-muslim-count-319",
+                "claim:tabari-badr-muslim-count-307",
+                "claim:tabari-badr-muslim-count-313",
+                "claim:tabari-badr-muslim-count-314",
+                "claim:tabari-badr-muslim-count-318",
             ],
             [claim.id for claim in claims],
         )
@@ -98,7 +103,12 @@ class ResearchGraphTests(unittest.TestCase):
             [
                 "claim:badr-muslim-count-313",
                 "claim:badr-muslim-count-rounded-larger",
+                "claim:ibn-hisham-badr-muslim-count-314",
                 "claim:muslim-badr-muslim-count-319",
+                "claim:tabari-badr-muslim-count-307",
+                "claim:tabari-badr-muslim-count-313",
+                "claim:tabari-badr-muslim-count-314",
+                "claim:tabari-badr-muslim-count-318",
             ],
             [claim.id for claim in claims],
         )
@@ -117,7 +127,12 @@ class ResearchGraphTests(unittest.TestCase):
             {
                 "claim:badr-muslim-count-313",
                 "claim:badr-muslim-count-rounded-larger",
+                "claim:ibn-hisham-badr-muslim-count-314",
                 "claim:muslim-badr-muslim-count-319",
+                "claim:tabari-badr-muslim-count-307",
+                "claim:tabari-badr-muslim-count-313",
+                "claim:tabari-badr-muslim-count-314",
+                "claim:tabari-badr-muslim-count-318",
             },
             set(cluster.claim_ids),
         )
@@ -135,7 +150,12 @@ class ResearchGraphTests(unittest.TestCase):
             [
                 "claim:badr-muslim-count-313",
                 "claim:badr-muslim-count-rounded-larger",
+                "claim:ibn-hisham-badr-muslim-count-314",
                 "claim:muslim-badr-muslim-count-319",
+                "claim:tabari-badr-muslim-count-307",
+                "claim:tabari-badr-muslim-count-313",
+                "claim:tabari-badr-muslim-count-314",
+                "claim:tabari-badr-muslim-count-318",
             ],
             cluster.claim_ids,
         )

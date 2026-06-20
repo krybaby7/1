@@ -323,6 +323,12 @@ def _focus_claims_on_query_terms(query: str, claim_ids: list[str], corpus: Corpu
     structured_claim_ids = _badr_muslim_participant_count_claim_ids(query, claim_ids, corpus)
     if structured_claim_ids is not None:
         return structured_claim_ids
+    if _is_badr_well_count_query(query):
+        return [
+            claim_id
+            for claim_id in claim_ids
+            if corpus.claims[claim_id].predicate == "reports_well_count"
+        ]
     specific_terms = _specific_query_terms(query)
     if not specific_terms:
         return claim_ids
@@ -405,6 +411,14 @@ def _is_badr_muslim_participant_count_claim(claim: Claim) -> bool:
         and claim.predicate == "reports_participant_count"
         and str(claim.qualifiers.get("side", "")).lower() == "muslim"
     )
+
+
+def _is_badr_well_count_query(query: str) -> bool:
+    tokens = set(_tokens(query))
+    has_count_signal = bool(tokens & PARTICIPANT_COUNT_SIGNAL_TOKENS) or _has_token_phrase(
+        query, ["how", "many"]
+    )
+    return "badr" in tokens and "well" in tokens and has_count_signal
 
 
 def _specific_query_terms(query: str) -> set[str]:

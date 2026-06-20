@@ -39,6 +39,50 @@
     }
   },
   {
+    "id": "work:ibn-hisham-sira-guillaume",
+    "title": "Sirat Rasul Allah via Ibn Hisham recension",
+    "author": "Ibn Ishaq / Ibn Hisham",
+    "author_date": "2nd-3rd century AH / 8th-9th century CE",
+    "language": "ar",
+    "genre": "seerah_maghazi",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:ibn-hisham-sira-guillaume",
+      "ingestion_batch": "batch:badr-02-classical-narrative-anchors",
+      "provider": "OpenITI",
+      "openiti_uri": "0213IbnHisham.SiraNabawiyya.Masaha003361Vols-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or Guillaume translation import",
+      "queued_translation_note": "Guillaume page targets remain useful cross-references but were not imported in this rights-safe batch.",
+      "verified_urls": [
+        "https://github.com/OpenITI/0225AH/tree/master/data/0213IbnHisham/0213IbnHisham.SiraNabawiyya",
+        "https://raw.githubusercontent.com/OpenITI/0225AH/master/data/0213IbnHisham/0213IbnHisham.SiraNabawiyya/0213IbnHisham.SiraNabawiyya.Masaha003361Vols-ara1",
+        "https://raw.githubusercontent.com/OpenITI/0225AH/master/data/0213IbnHisham/0213IbnHisham.SiraNabawiyya/0213IbnHisham.SiraNabawiyya.Masaha003361Vols-ara1.yml"
+      ]
+    }
+  },
+  {
+    "id": "work:tabari-history-vol-7",
+    "title": "Tarikh al-Rusul wa'l-Muluk",
+    "author": "al-Tabari",
+    "author_date": "310 AH / 923 CE",
+    "language": "ar",
+    "genre": "tarikh",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:tabari-history-vol-7",
+      "ingestion_batch": "batch:badr-02-classical-narrative-anchors",
+      "provider": "OpenITI",
+      "openiti_uri": "0310Tabari.Tarikh.Shamela0009783BK1-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or SUNY translation import",
+      "queued_translation_note": "SUNY Volume 7 target remains a cross-reference; this batch uses OpenITI Arabic to preserve rights-safe source anchoring.",
+      "verified_urls": [
+        "https://github.com/OpenITI/0325AH/tree/master/data/0310Tabari/0310Tabari.Tarikh",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.Tarikh/0310Tabari.Tarikh.Shamela0009783BK1-ara1.mARkdown",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.Tarikh/0310Tabari.Tarikh.Shamela0009783BK1-ara1.yml"
+      ]
+    }
+  },
+  {
     "id": "work:quran",
     "title": "Quran",
     "author": "Revealed text",

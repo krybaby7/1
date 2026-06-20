@@ -30,6 +30,34 @@
     }
   },
   {
+    "id": "wit:ibn-hisham-openiti-arabic-paraphrase",
+    "source_work_id": "work:ibn-hisham-sira-guillaume",
+    "label": "OpenITI Ibn Hisham Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0213IbnHisham.SiraNabawiyya.Masaha003361Vols-ara1"
+    }
+  },
+  {
+    "id": "wit:tabari-openiti-arabic-paraphrase",
+    "source_work_id": "work:tabari-history-vol-7",
+    "label": "OpenITI al-Tabari Tarikh Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0310Tabari.Tarikh.Shamela0009783BK1-ara1"
+    }
+  },
+  {
     "id": "wit:quran-com-verified-paraphrase",
     "source_work_id": "work:quran",
     "label": "Quran.com verified citation paraphrase",
