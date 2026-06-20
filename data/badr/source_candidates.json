@@ -34,7 +34,13 @@
         "Translation choice must be recorded per passage because wording affects claim extraction."
       ],
       "rights_status": "verify_translation_rights",
-      "ingestion_status": "candidate_needs_verification",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:quran-3-123-badr-victory",
+        "passage:quran-8-1-spoils",
+        "passage:quran-8-9-angelic-reinforcement",
+        "passage:quran-8-41-42-spoils-caravan-position"
+      ],
       "priority": 0
     },
     {
@@ -160,7 +166,12 @@
         "Hadith numbering can differ by edition; store provider and numbering system."
       ],
       "rights_status": "sunnah_com_terms_need_review",
-      "ingestion_status": "candidate_needs_verification",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:bukhari-3953-badr-supplication",
+        "passage:bukhari-3992-badr-warriors-angels",
+        "passage:bukhari-3995-gabriel-at-badr"
+      ],
       "priority": 4
     },
     {
@@ -186,7 +197,10 @@
         "Useful for comparing chains and emphases against Bukhari."
       ],
       "rights_status": "sunnah_com_terms_need_review",
-      "ingestion_status": "candidate_needs_verification",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:muslim-1763-badr-counts-prisoners"
+      ],
       "priority": 5
     },
     {

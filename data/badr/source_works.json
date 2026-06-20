@@ -37,5 +37,64 @@
       "sample_role": "modern comparative witness",
       "note": "Synthetic fixture used to test source-family comparison."
     }
+  },
+  {
+    "id": "work:quran",
+    "title": "Quran",
+    "author": "Revealed text",
+    "author_date": "1st century AH / 7th century CE",
+    "language": "ar",
+    "genre": "quran",
+    "family": "scripture",
+    "metadata": {
+      "candidate_source_id": "work:quran",
+      "ingestion_batch": "batch:badr-01-foundational-texts",
+      "source_text_policy": "citation-verified paraphrase; no bulk translation import",
+      "verified_urls": [
+        "https://quran.com/en/ali-imran/123-127",
+        "https://quran.com/en/al-anfal/1",
+        "https://quran.com/en/al-anfal/9",
+        "https://quran.com/en/al-anfal/41",
+        "https://quran.com/en/al-anfal/42"
+      ]
+    }
+  },
+  {
+    "id": "work:sahih-bukhari",
+    "title": "Sahih al-Bukhari",
+    "author": "al-Bukhari",
+    "author_date": "256 AH / 870 CE",
+    "language": "ar",
+    "genre": "hadith",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:sahih-bukhari",
+      "ingestion_batch": "batch:badr-01-foundational-texts",
+      "source_text_policy": "citation-verified paraphrase; no bulk translation import",
+      "provider": "Sunnah.com",
+      "verified_urls": [
+        "https://sunnah.com/bukhari:3953",
+        "https://sunnah.com/bukhari:3992",
+        "https://sunnah.com/bukhari:3995"
+      ]
+    }
+  },
+  {
+    "id": "work:sahih-muslim",
+    "title": "Sahih Muslim",
+    "author": "Muslim ibn al-Hajjaj",
+    "author_date": "261 AH / 875 CE",
+    "language": "ar",
+    "genre": "hadith",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:sahih-muslim",
+      "ingestion_batch": "batch:badr-01-foundational-texts",
+      "source_text_policy": "citation-verified paraphrase; no bulk translation import",
+      "provider": "Sunnah.com",
+      "verified_urls": [
+        "https://sunnah.com/muslim:1763"
+      ]
+    }
   }
 ]

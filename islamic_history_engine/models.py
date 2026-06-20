@@ -12,6 +12,7 @@ from typing import Any
 
 
 class SourceFamily(str, Enum):
+    SCRIPTURE = "scripture"
     CLASSICAL_MUSLIM = "classical_muslim"
     LATER_MUSLIM = "later_muslim"
     MODERN_MUSLIM = "modern_muslim"

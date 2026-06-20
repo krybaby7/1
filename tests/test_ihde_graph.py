@@ -76,28 +76,67 @@ class ResearchGraphTests(unittest.TestCase):
         claims = graph.claims_for_subject_predicate("event:badr", "reports_participant_count")
 
         self.assertEqual(
-            ["claim:badr-muslim-count-313", "claim:badr-muslim-count-rounded-larger"],
+            [
+                "claim:badr-muslim-count-313",
+                "claim:badr-muslim-count-rounded-larger",
+                "claim:muslim-badr-enemy-count-1000",
+                "claim:muslim-badr-muslim-count-319",
+            ],
             [claim.id for claim in claims],
         )
 
-    def test_variant_cluster_groups_participant_count_claims(self):
+    def test_claims_for_subject_predicate_can_filter_by_qualifiers(self):
+        graph = ResearchGraph(self.corpus_with_count_claims_reordered())
+
+        claims = graph.claims_for_subject_predicate(
+            "event:badr",
+            "reports_participant_count",
+            qualifiers={"side": "muslim"},
+        )
+
+        self.assertEqual(
+            [
+                "claim:badr-muslim-count-313",
+                "claim:badr-muslim-count-rounded-larger",
+                "claim:muslim-badr-muslim-count-319",
+            ],
+            [claim.id for claim in claims],
+        )
+
+    def test_variant_cluster_groups_muslim_participant_count_claims(self):
         graph = ResearchGraph(load_corpus(FIXTURE_ROOT))
 
-        cluster = graph.variant_cluster_for_predicate("event:badr", "reports_participant_count")
+        cluster = graph.variant_cluster_for_predicate(
+            "event:badr",
+            "reports_participant_count",
+            qualifiers={"side": "muslim"},
+        )
 
-        self.assertEqual("variant:event:badr:reports_participant_count", cluster.id)
+        self.assertEqual("variant:event:badr:reports_participant_count:side=muslim", cluster.id)
         self.assertEqual(
-            {"claim:badr-muslim-count-313", "claim:badr-muslim-count-rounded-larger"},
+            {
+                "claim:badr-muslim-count-313",
+                "claim:badr-muslim-count-rounded-larger",
+                "claim:muslim-badr-muslim-count-319",
+            },
             set(cluster.claim_ids),
         )
 
     def test_variant_cluster_uses_sorted_claim_ids(self):
         graph = ResearchGraph(self.corpus_with_count_claims_reordered())
 
-        cluster = graph.variant_cluster_for_predicate("event:badr", "reports_participant_count")
+        cluster = graph.variant_cluster_for_predicate(
+            "event:badr",
+            "reports_participant_count",
+            qualifiers={"side": "muslim"},
+        )
 
         self.assertEqual(
-            ["claim:badr-muslim-count-313", "claim:badr-muslim-count-rounded-larger"],
+            [
+                "claim:badr-muslim-count-313",
+                "claim:badr-muslim-count-rounded-larger",
+                "claim:muslim-badr-muslim-count-319",
+            ],
             cluster.claim_ids,
         )
 

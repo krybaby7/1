@@ -72,11 +72,18 @@ PARTICIPANT_COUNT_SIGNAL_TOKENS = {
 }
 PARTICIPANT_SIDE_TOKENS = {
     "army",
+    "enemy",
     "force",
+    "meccan",
     "muslim",
+    "opposing",
     "participant",
+    "pagan",
+    "quraysh",
+    "qurayshi",
     "troop",
 }
+OPPOSING_SIDE_TOKENS = {"enemy", "meccan", "opposing", "pagan", "quraysh", "qurayshi"}
 DISCOVERY_COMMAND_TOKENS = {"discover"}
 DISCOVERY_CONTEXT_TOKENS = {"motif", "pattern", "relationship"}
 ANGELIC_SUBJECT_TOKENS = {"angel", "angelic"}
@@ -130,6 +137,24 @@ class ResearchAgent:
         return self._answer(query)
 
     def _answer(self, query: str) -> AgentResponse:
+        structured_count_claim_ids = self._structured_badr_count_claim_ids(query)
+        if structured_count_claim_ids is not None:
+            evidence_records = self._support_evidence_records_for_claims(structured_count_claim_ids)
+            claim_ids = _claim_ids_from_evidence_records(evidence_records)
+            if not claim_ids:
+                return AgentResponse(
+                    mode=AgentMode.ANSWER,
+                    output_type="insufficient_evidence",
+                    summary="Insufficient evidence in the loaded corpus to answer this question.",
+                )
+            return AgentResponse(
+                mode=AgentMode.ANSWER,
+                output_type="grounded_answer",
+                summary=_summary_for_claims(claim_ids, self.corpus),
+                evidence_passage_ids=_passage_ids_from_evidence_records(evidence_records),
+                claim_ids=claim_ids,
+                evidence_records=evidence_records,
+            )
         results = self.search.search(query, limit=3)
         results = _focus_results_on_query_terms(query, results)
         if not results:
@@ -194,6 +219,23 @@ class ResearchAgent:
             }
         )
 
+    def _structured_badr_count_claim_ids(self, query: str) -> list[str] | None:
+        side = _badr_participant_count_side(query)
+        if side is not None:
+            claims = self.graph.claims_for_subject_predicate(
+                "event:badr",
+                "reports_participant_count",
+                qualifiers={"side": side},
+            )
+            return [claim.id for claim in claims]
+        if _is_badr_count_query(query):
+            claims = self.graph.claims_for_subject_predicate(
+                "event:badr",
+                "reports_participant_count",
+            )
+            return [claim.id for claim in claims]
+        return None
+
     def _compare_counts(self, query: str) -> AgentResponse:
         if not _is_badr_count_query(query):
             return AgentResponse(
@@ -204,7 +246,12 @@ class ResearchAgent:
                     "query; only Badr participant-count comparison evidence is available."
                 ),
             )
-        cluster = self.graph.variant_cluster_for_predicate("event:badr", "reports_participant_count")
+        side = _badr_participant_count_side(query) or "muslim"
+        cluster = self.graph.variant_cluster_for_predicate(
+            "event:badr",
+            "reports_participant_count",
+            qualifiers={"side": side},
+        )
         claim_ids = self._support_backed_claim_ids(cluster.claim_ids)
         if len(claim_ids) < 2:
             return AgentResponse(
@@ -349,7 +396,6 @@ def _is_badr_muslim_participant_count_query(query: str) -> bool:
         "badr" in tokens
         and "muslim" in tokens
         and has_count_signal
-        and bool(tokens & {"army", "force", "participant", "troop"})
     )
 
 
@@ -432,6 +478,22 @@ def _is_badr_count_query(query: str) -> bool:
     )
     has_participant_side = bool(tokens & PARTICIPANT_SIDE_TOKENS)
     return "badr" in tokens and has_count_signal and has_participant_side
+
+
+def _badr_participant_count_side(query: str) -> str | None:
+    tokens = set(_tokens(query))
+    has_count_signal = bool(tokens & PARTICIPANT_COUNT_SIGNAL_TOKENS) or _has_token_phrase(
+        query, ["how", "many"]
+    )
+    if "badr" not in tokens or not has_count_signal:
+        return None
+    if _has_token_phrase(query, ["non", "muslim"]):
+        return "opposing_force"
+    if "muslim" in tokens:
+        return "muslim"
+    if tokens & OPPOSING_SIDE_TOKENS:
+        return "opposing_force"
+    return None
 
 
 def _is_badr_angelic_support_query(query: str) -> bool:

@@ -28,5 +28,44 @@
     "metadata": {
       "rights": "synthetic fixture"
     }
+  },
+  {
+    "id": "wit:quran-com-verified-paraphrase",
+    "source_work_id": "work:quran",
+    "label": "Quran.com verified citation paraphrase",
+    "language": "en",
+    "version": "verified-citation-paraphrase",
+    "metadata": {
+      "provider": "Quran.com",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20"
+    }
+  },
+  {
+    "id": "wit:sunnah-bukhari-verified-paraphrase",
+    "source_work_id": "work:sahih-bukhari",
+    "label": "Sunnah.com Sahih al-Bukhari verified citation paraphrase",
+    "language": "en",
+    "version": "verified-citation-paraphrase",
+    "metadata": {
+      "provider": "Sunnah.com",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20"
+    }
+  },
+  {
+    "id": "wit:sunnah-muslim-verified-paraphrase",
+    "source_work_id": "work:sahih-muslim",
+    "label": "Sunnah.com Sahih Muslim verified citation paraphrase",
+    "language": "en",
+    "version": "verified-citation-paraphrase",
+    "metadata": {
+      "provider": "Sunnah.com",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20"
+    }
   }
 ]

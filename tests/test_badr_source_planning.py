@@ -45,7 +45,13 @@ class BadrSourceCandidateTests(unittest.TestCase):
         }
         for source in self.sources:
             self.assertTrue(required <= set(source), source["id"])
-            self.assertEqual("candidate_needs_verification", source["ingestion_status"])
+            self.assertIn(
+                source["ingestion_status"],
+                {
+                    "candidate_needs_verification",
+                    "partially_ingested_verified_paraphrases",
+                },
+            )
             self.assertNotIn("verified_passage", source["ingestion_status"])
             self.assertTrue(source["candidate_sections"], source["id"])
             self.assertTrue(source["reliability_notes"], source["id"])
@@ -93,12 +99,46 @@ class BadrIngestionQueueTests(unittest.TestCase):
         self.assertIn("dependency:waqidi-to-ibn-sad", dependency_ids)
         self.assertIn("dependency:tabari-transmission-hub", dependency_ids)
 
-    def test_queue_items_are_not_marked_ingested(self):
+    def test_queue_items_have_explicit_verification_or_partial_ingestion_status(self):
         for batch in self.queue["batches"]:
             for item in batch["items"]:
-                self.assertEqual("queued_needs_source_text", item["status"])
+                self.assertIn(
+                    item["status"],
+                    {
+                        "queued_needs_source_text",
+                        "partially_ingested_verified_paraphrases",
+                    },
+                )
                 self.assertTrue(item["verification_steps"], item["source_id"])
                 self.assertTrue(item["expected_claim_clusters"], item["source_id"])
+
+    def test_first_batch_tracks_quran_bukhari_and_muslim_partial_ingestion(self):
+        candidates_by_id = {source["id"]: source for source in self.candidates["source_candidates"]}
+        first_batch_items = {
+            item["source_id"]: item for item in self.queue["batches"][0]["items"]
+        }
+        partially_ingested_source_ids = {
+            "work:quran",
+            "work:sahih-bukhari",
+            "work:sahih-muslim",
+        }
+
+        for source_id in partially_ingested_source_ids:
+            with self.subTest(source_id=source_id):
+                self.assertEqual(
+                    "partially_ingested_verified_paraphrases",
+                    candidates_by_id[source_id]["ingestion_status"],
+                )
+                self.assertEqual(
+                    "partially_ingested_verified_paraphrases",
+                    first_batch_items[source_id]["status"],
+                )
+                self.assertTrue(first_batch_items[source_id]["ingested_passage_ids"])
+
+        self.assertEqual(
+            "queued_needs_source_text",
+            first_batch_items["work:ibn-hisham-sira-guillaume"]["status"],
+        )
 
 
 if __name__ == "__main__":

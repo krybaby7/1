@@ -57,20 +57,34 @@ class ResearchGraph:
             records.append(EvidenceRecord(assertion, claim, passage, witness, source_work))
         return records
 
-    def claims_for_subject_predicate(self, subject_id: str, predicate: str) -> list[Claim]:
+    def claims_for_subject_predicate(
+        self,
+        subject_id: str,
+        predicate: str,
+        qualifiers: dict[str, str] | None = None,
+    ) -> list[Claim]:
+        qualifier_filter = qualifiers or {}
         return sorted(
             [
                 claim
                 for claim in self.corpus.claims.values()
                 if subject_id in claim.subject_ids and claim.predicate == predicate
+                and all(claim.qualifiers.get(key) == value for key, value in qualifier_filter.items())
             ],
             key=lambda claim: claim.id,
         )
 
-    def variant_cluster_for_predicate(self, subject_id: str, predicate: str) -> VariantCluster:
-        claims = self.claims_for_subject_predicate(subject_id, predicate)
+    def variant_cluster_for_predicate(
+        self,
+        subject_id: str,
+        predicate: str,
+        qualifiers: dict[str, str] | None = None,
+    ) -> VariantCluster:
+        qualifier_filter = qualifiers or {}
+        claims = self.claims_for_subject_predicate(subject_id, predicate, qualifier_filter)
+        qualifier_suffix = "".join(f":{key}={value}" for key, value in sorted(qualifier_filter.items()))
         return VariantCluster(
-            id=f"variant:{subject_id}:{predicate}",
+            id=f"variant:{subject_id}:{predicate}{qualifier_suffix}",
             question=f"Which claims use predicate '{predicate}' for {subject_id}?",
             claim_ids=[claim.id for claim in claims],
             notes="Generated from claims sharing subject and predicate.",

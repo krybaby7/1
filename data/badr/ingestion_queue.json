@@ -32,7 +32,13 @@
             "divine victory framing",
             "khums"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:quran-3-123-badr-victory",
+            "passage:quran-8-1-spoils",
+            "passage:quran-8-9-angelic-reinforcement",
+            "passage:quran-8-41-42-spoils-caravan-position"
+          ]
         },
         {
           "source_id": "work:sahih-bukhari",
@@ -52,7 +58,12 @@
             "angels",
             "prisoners"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:bukhari-3953-badr-supplication",
+            "passage:bukhari-3992-badr-warriors-angels",
+            "passage:bukhari-3995-gabriel-at-badr"
+          ]
         },
         {
           "source_id": "work:sahih-muslim",
@@ -71,7 +82,10 @@
             "angels",
             "battle outcome"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:muslim-1763-badr-counts-prisoners"
+          ]
         },
         {
           "source_id": "work:ibn-hisham-sira-guillaume",

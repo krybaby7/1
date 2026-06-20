@@ -94,6 +94,26 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("passage:ibn-ishaq-badr-count", response.evidence_passage_ids)
         self.assertIn("passage:waqidi-badr-count", response.evidence_passage_ids)
 
+    def test_answer_mode_treats_muslims_as_muslim_side_count_query(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("How many Muslims were at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
+        self.assertIn("claim:muslim-badr-muslim-count-319", response.claim_ids)
+        self.assertNotIn("claim:muslim-badr-enemy-count-1000", response.claim_ids)
+
+    def test_answer_mode_treats_non_muslim_count_as_opposing_side_query(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("How many non-Muslim troops were at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertEqual(["claim:muslim-badr-enemy-count-1000"], response.claim_ids)
+
     def test_answer_mode_accepts_muslim_army_size_at_badr(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
@@ -209,13 +229,20 @@ class ResearchAgentTests(unittest.TestCase):
 
     def test_compare_mode_requires_two_support_backed_count_claims(self):
         corpus = load_corpus(FIXTURE_ROOT)
-        assertion = corpus.assertions["assertion:waqidi-count-rounded"]
+        unsupported_assertion_ids = {
+            "assertion:waqidi-count-rounded",
+            "assertion:muslim-1763-muslim-count-319",
+        }
         agent = ResearchAgent.from_corpus(
             replace(
                 corpus,
                 assertions={
-                    **corpus.assertions,
-                    assertion.id: replace(assertion, assertion_type=AssertionType.DENIES),
+                    assertion_id: (
+                        replace(assertion, assertion_type=AssertionType.DENIES)
+                        if assertion_id in unsupported_assertion_ids
+                        else assertion
+                    )
+                    for assertion_id, assertion in corpus.assertions.items()
                 },
             )
         )
@@ -361,6 +388,26 @@ class ResearchAgentTests(unittest.TestCase):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
         response = agent.answer("Compare the number of angels at Badr")
+
+        self.assertEqual(AgentMode.COMPARE, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_compare_mode_refuses_enemy_force_count_until_two_enemy_variants_exist(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Compare the enemy force count reports for Badr")
+
+        self.assertEqual(AgentMode.COMPARE, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
+
+    def test_compare_mode_treats_non_muslim_force_count_as_opposing_side_query(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("Compare the non-Muslim force count reports for Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
         self.assertEqual("insufficient_evidence", response.output_type)
