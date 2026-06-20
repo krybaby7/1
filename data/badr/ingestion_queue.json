@@ -171,7 +171,15 @@
             "poetry",
             "narrative expansion"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:waqidi-badr-date-17-ramadan",
+            "passage:waqidi-badr-caravan-economic-stakes",
+            "passage:waqidi-badr-quraysh-count-estimate",
+            "passage:waqidi-badr-hubab-wells",
+            "passage:waqidi-badr-named-angels",
+            "passage:waqidi-badr-prisoners-and-ransom"
+          ]
         },
         {
           "source_id": "work:ibn-sad-tabaqat-badr",

@@ -112,8 +112,16 @@
         "Narratively rich but heavily criticized by many hadith critics.",
         "Best used for variant mapping, motif growth, and narrative detail after comparison with earlier or stronger witnesses."
       ],
-      "rights_status": "verify_translation_rights",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "openiti_arabic_rights_safe_paraphrase_faizer_translation_unimported",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:waqidi-badr-date-17-ramadan",
+        "passage:waqidi-badr-caravan-economic-stakes",
+        "passage:waqidi-badr-quraysh-count-estimate",
+        "passage:waqidi-badr-hubab-wells",
+        "passage:waqidi-badr-named-angels",
+        "passage:waqidi-badr-prisoners-and-ransom"
+      ],
       "priority": 2
     },
     {

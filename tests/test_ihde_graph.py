@@ -86,6 +86,7 @@ class ResearchGraphTests(unittest.TestCase):
                 "claim:tabari-badr-muslim-count-313",
                 "claim:tabari-badr-muslim-count-314",
                 "claim:tabari-badr-muslim-count-318",
+                "claim:waqidi-badr-quraysh-count-900-1000",
             ],
             [claim.id for claim in claims],
         )
@@ -166,7 +167,10 @@ class ResearchGraphTests(unittest.TestCase):
         hypothesis = graph.hypothesize_motif_relationship("event:badr", "motif:angelic_support")
 
         self.assertIn("candidate", hypothesis.text.lower())
-        self.assertEqual(["assertion:modern-angelic-motif"], hypothesis.evidence_assertion_ids)
+        self.assertEqual(
+            ["assertion:modern-angelic-motif", "assertion:waqidi-badr-named-angels"],
+            hypothesis.evidence_assertion_ids,
+        )
         self.assertGreater(hypothesis.confidence, 0)
 
     def test_missing_motif_returns_zero_confidence_no_evidence_hypothesis(self):
@@ -201,7 +205,10 @@ class ResearchGraphTests(unittest.TestCase):
 
         hypothesis = graph.hypothesize_motif_relationship("event:badr", "motif:angelic_support")
 
-        self.assertEqual(["assertion:modern-angelic-motif"], hypothesis.evidence_assertion_ids)
+        self.assertEqual(
+            ["assertion:modern-angelic-motif", "assertion:waqidi-badr-named-angels"],
+            hypothesis.evidence_assertion_ids,
+        )
         self.assertEqual(["assertion:denies-angelic-motif"], hypothesis.counter_evidence_assertion_ids)
 
     def test_mentions_do_not_count_as_supporting_evidence(self):

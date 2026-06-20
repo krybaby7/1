@@ -16,7 +16,24 @@
     "language": "en",
     "version": "mvp-sample",
     "metadata": {
-      "rights": "synthetic paraphrase for testing"
+      "rights": "synthetic paraphrase for testing",
+      "fixture_scope": "synthetic_fixture_not_verified_source_ingestion",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof"
+    }
+  },
+  {
+    "id": "wit:waqidi-openiti-arabic-paraphrase",
+    "source_work_id": "work:waqidi-maghazi-faizer",
+    "label": "OpenITI al-Waqidi Maghazi Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0207Waqidi.Maghazi.Shamela0023680-ara1",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof"
     }
   },
   {

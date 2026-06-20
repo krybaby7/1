@@ -22,7 +22,34 @@
     "family": "classical_muslim",
     "metadata": {
       "sample_role": "maghazi narrative witness",
-      "note": "MVP fixture uses short paraphrased sample text for system testing."
+      "note": "MVP fixture uses short paraphrased sample text for system testing.",
+      "fixture_scope": "synthetic_fixture_not_verified_source_ingestion",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof"
+    }
+  },
+  {
+    "id": "work:waqidi-maghazi-faizer",
+    "title": "Kitab al-Maghazi",
+    "author": "al-Waqidi",
+    "author_date": "207 AH / 823 CE source; 21st century CE English translation reference",
+    "language": "ar",
+    "genre": "maghazi",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:waqidi-maghazi-faizer",
+      "ingestion_batch": "batch:badr-03-waqidi-classical-expansion",
+      "provider": "OpenITI",
+      "openiti_uri": "0207Waqidi.Maghazi.Shamela0023680-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or Faizer translation import",
+      "queued_translation_note": "Faizer translation target remains a cross-reference; this batch uses OpenITI Arabic to preserve rights-safe source anchoring.",
+      "translation_reference": "Rizwi Faizer, Amal Ismail, and AbdulKader Tayob English translation cross-reference; not imported.",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof",
+      "verified_urls": [
+        "https://github.com/OpenITI/0225AH/tree/master/data/0207Waqidi/0207Waqidi.Maghazi",
+        "https://raw.githubusercontent.com/OpenITI/0225AH/master/data/0207Waqidi/0207Waqidi.Maghazi/0207Waqidi.Maghazi.Shamela0023680-ara1.mARkdown",
+        "https://raw.githubusercontent.com/OpenITI/0225AH/master/data/0207Waqidi/0207Waqidi.Maghazi/0207Waqidi.Maghazi.Shamela0023680-ara1.yml",
+        "https://archive.org/details/Maghazi_Waghidi"
+      ]
     }
   },
   {

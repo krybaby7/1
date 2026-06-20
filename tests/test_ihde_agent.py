@@ -112,7 +112,13 @@ class ResearchAgentTests(unittest.TestCase):
 
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("grounded_answer", response.output_type)
-        self.assertEqual(["claim:muslim-badr-enemy-count-1000"], response.claim_ids)
+        self.assertEqual(
+            [
+                "claim:muslim-badr-enemy-count-1000",
+                "claim:waqidi-badr-quraysh-count-900-1000",
+            ],
+            response.claim_ids,
+        )
 
     def test_answer_mode_accepts_muslim_army_size_at_badr(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -342,8 +348,14 @@ class ResearchAgentTests(unittest.TestCase):
 
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("grounded_answer", response.output_type)
-        self.assertEqual(["passage:modern-badr-variant"], response.evidence_passage_ids)
-        self.assertEqual(["claim:badr-angelic-support-motif"], response.claim_ids)
+        self.assertEqual(
+            ["passage:modern-badr-variant", "passage:waqidi-badr-named-angels"],
+            response.evidence_passage_ids,
+        )
+        self.assertEqual(
+            ["claim:badr-angelic-support-motif", "claim:waqidi-badr-named-angels"],
+            response.claim_ids,
+        )
         self.assertNotIn("claim:badr-muslim-count-313", response.claim_ids)
         self.assertNotIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
         self.assertIn("angelic support", response.summary)
@@ -355,8 +367,14 @@ class ResearchAgentTests(unittest.TestCase):
 
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("grounded_answer", response.output_type)
-        self.assertEqual(["claim:badr-angelic-support-motif"], response.claim_ids)
-        self.assertEqual(["passage:modern-badr-variant"], response.evidence_passage_ids)
+        self.assertEqual(
+            ["claim:badr-angelic-support-motif", "claim:waqidi-badr-named-angels"],
+            response.claim_ids,
+        )
+        self.assertEqual(
+            ["passage:modern-badr-variant", "passage:waqidi-badr-named-angels"],
+            response.evidence_passage_ids,
+        )
 
     def test_answer_mode_includes_concrete_participant_count_claims(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -398,15 +416,21 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual([], response.claim_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
-    def test_compare_mode_refuses_enemy_force_count_until_two_enemy_variants_exist(self):
+    def test_compare_mode_maps_enemy_force_count_once_waqidi_variant_exists(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
         response = agent.answer("Compare the enemy force count reports for Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
-        self.assertEqual("insufficient_evidence", response.output_type)
-        self.assertEqual([], response.claim_ids)
-        self.assertEqual([], response.evidence_passage_ids)
+        self.assertEqual("disagreement_map", response.output_type)
+        self.assertTrue(response.disagreement_first)
+        self.assertEqual(
+            [
+                "claim:muslim-badr-enemy-count-1000",
+                "claim:waqidi-badr-quraysh-count-900-1000",
+            ],
+            response.claim_ids,
+        )
 
     def test_compare_mode_treats_non_muslim_force_count_as_opposing_side_query(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -414,9 +438,14 @@ class ResearchAgentTests(unittest.TestCase):
         response = agent.answer("Compare the non-Muslim force count reports for Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
-        self.assertEqual("insufficient_evidence", response.output_type)
-        self.assertEqual([], response.claim_ids)
-        self.assertEqual([], response.evidence_passage_ids)
+        self.assertEqual("disagreement_map", response.output_type)
+        self.assertEqual(
+            [
+                "claim:muslim-badr-enemy-count-1000",
+                "claim:waqidi-badr-quraysh-count-900-1000",
+            ],
+            response.claim_ids,
+        )
 
     def test_answer_mode_uses_well_strategy_claim_for_broad_well_question(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
