@@ -31,17 +31,82 @@ def _read_json(path: Path) -> Any:
         return json.load(handle)
 
 
-def _read_jsonl(path: Path) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
+def _read_json_list(path: Path) -> list[tuple[int, dict[str, Any]]]:
+    data = _read_json(path)
+    if not isinstance(data, list):
+        raise ValueError(f"{path}: expected list")
+    rows: list[tuple[int, dict[str, Any]]] = []
+    for row_number, row in enumerate(data, start=1):
+        if not isinstance(row, dict):
+            raise ValueError(f"{path} row {row_number}: expected object")
+        rows.append((row_number, row))
+    return rows
+
+
+def _read_jsonl(path: Path) -> list[tuple[int, dict[str, Any]]]:
+    rows: list[tuple[int, dict[str, Any]]] = []
     with path.open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, start=1):
             stripped = line.strip()
             if stripped:
                 try:
-                    rows.append(json.loads(stripped))
+                    row = json.loads(stripped)
                 except json.JSONDecodeError as exc:
                     raise ValueError(f"invalid JSONL in {path} line {line_number}: {exc}") from exc
+                if not isinstance(row, dict):
+                    raise ValueError(f"{path} line {line_number}: expected object")
+                rows.append((line_number, row))
     return rows
+
+
+def _required_field(row: dict[str, Any], field_name: str, context: str) -> Any:
+    if field_name not in row:
+        raise ValueError(f"{context}: missing required field {field_name}")
+    return row[field_name]
+
+
+def _required_object(row: dict[str, Any], field_name: str, context: str) -> dict[str, Any]:
+    value = _required_field(row, field_name, context)
+    if not isinstance(value, dict):
+        raise ValueError(f"{context}: field {field_name} expected object")
+    return value
+
+
+def _required_list(row: dict[str, Any], field_name: str, context: str) -> list[Any]:
+    value = _required_field(row, field_name, context)
+    if not isinstance(value, list):
+        raise ValueError(f"{context}: field {field_name} expected list")
+    return value
+
+
+def _optional_list(row: dict[str, Any], field_name: str, context: str) -> list[Any]:
+    value = row.get(field_name, [])
+    if not isinstance(value, list):
+        raise ValueError(f"{context}: field {field_name} expected list")
+    return value
+
+
+def _optional_dict(row: dict[str, Any], field_name: str, context: str) -> dict[str, Any]:
+    value = row.get(field_name, {})
+    if not isinstance(value, dict):
+        raise ValueError(f"{context}: field {field_name} expected object")
+    return value
+
+
+def _enum_field(enum_type: Any, row: dict[str, Any], field_name: str, context: str) -> Any:
+    value = _required_field(row, field_name, context)
+    try:
+        return enum_type(value)
+    except ValueError as exc:
+        raise ValueError(f"{context}: invalid {field_name} {value!r}") from exc
+
+
+def _float_field(row: dict[str, Any], field_name: str, context: str) -> float:
+    value = _required_field(row, field_name, context)
+    try:
+        return float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{context}: field {field_name} expected number") from exc
 
 
 def _insert_unique(target: dict[str, Any], item_id: str, item: Any, label: str) -> None:
@@ -62,64 +127,69 @@ def _insert_claim(claims: dict[str, Claim], claim: Claim) -> None:
 def load_corpus(root: Path | str) -> Corpus:
     root_path = Path(root)
     source_works: dict[str, SourceWork] = {}
-    for row in _read_json(root_path / "source_works.json"):
+    for row_number, row in _read_json_list(root_path / "source_works.json"):
+        context = f"{root_path / 'source_works.json'} row {row_number}"
         source_work = SourceWork(
-            id=row["id"],
-            title=row["title"],
-            author=row["author"],
-            author_date=row["author_date"],
-            language=row["language"],
-            genre=row["genre"],
-            family=SourceFamily(row["family"]),
-            metadata=row.get("metadata", {}),
+            id=_required_field(row, "id", context),
+            title=_required_field(row, "title", context),
+            author=_required_field(row, "author", context),
+            author_date=_required_field(row, "author_date", context),
+            language=_required_field(row, "language", context),
+            genre=_required_field(row, "genre", context),
+            family=_enum_field(SourceFamily, row, "family", context),
+            metadata=_optional_dict(row, "metadata", context),
         )
         _insert_unique(source_works, source_work.id, source_work, "source work")
 
     witnesses: dict[str, Witness] = {}
-    for row in _read_json(root_path / "witnesses.json"):
+    for row_number, row in _read_json_list(root_path / "witnesses.json"):
+        context = f"{root_path / 'witnesses.json'} row {row_number}"
         witness = Witness(
-            id=row["id"],
-            source_work_id=row["source_work_id"],
-            label=row["label"],
-            language=row["language"],
+            id=_required_field(row, "id", context),
+            source_work_id=_required_field(row, "source_work_id", context),
+            label=_required_field(row, "label", context),
+            language=_required_field(row, "language", context),
             version=row.get("version", ""),
-            metadata=row.get("metadata", {}),
+            metadata=_optional_dict(row, "metadata", context),
         )
         _insert_unique(witnesses, witness.id, witness, "witness")
 
     passages: dict[str, Passage] = {}
-    for row in _read_jsonl(root_path / "passages.jsonl"):
+    for line_number, row in _read_jsonl(root_path / "passages.jsonl"):
+        context = f"{root_path / 'passages.jsonl'} line {line_number}"
         passage = Passage(
-            id=row["id"],
-            witness_id=row["witness_id"],
-            text=row["text"],
-            anchors=row.get("anchors", {}),
+            id=_required_field(row, "id", context),
+            witness_id=_required_field(row, "witness_id", context),
+            text=_required_field(row, "text", context),
+            anchors=_optional_dict(row, "anchors", context),
             normalized_text=row.get("normalized_text", ""),
-            metadata=row.get("metadata", {}),
+            metadata=_optional_dict(row, "metadata", context),
         )
         _insert_unique(passages, passage.id, passage, "passage")
 
     claims: dict[str, Claim] = {}
     assertions: dict[str, Assertion] = {}
-    for row in _read_jsonl(root_path / "assertions.jsonl"):
-        claim_row = row["claim"]
+    for line_number, row in _read_jsonl(root_path / "assertions.jsonl"):
+        context = f"{root_path / 'assertions.jsonl'} line {line_number}"
+        claim_row = _required_object(row, "claim", context)
+        claim_context = f"{context} claim"
         claim = Claim(
-            id=claim_row["id"],
-            text=claim_row["text"],
-            subject_ids=list(claim_row["subject_ids"]),
-            predicate=claim_row["predicate"],
-            object_ids=list(claim_row.get("object_ids", [])),
-            qualifiers=claim_row.get("qualifiers", {}),
+            id=_required_field(claim_row, "id", claim_context),
+            text=_required_field(claim_row, "text", claim_context),
+            subject_ids=list(_required_list(claim_row, "subject_ids", claim_context)),
+            predicate=_required_field(claim_row, "predicate", claim_context),
+            object_ids=list(_optional_list(claim_row, "object_ids", claim_context)),
+            qualifiers=_optional_dict(claim_row, "qualifiers", claim_context),
         )
         _insert_claim(claims, claim)
         assertion = Assertion(
-            id=row["id"],
-            passage_id=row["passage_id"],
+            id=_required_field(row, "id", context),
+            passage_id=_required_field(row, "passage_id", context),
             claim_id=claim.id,
-            assertion_type=AssertionType(row["assertion_type"]),
-            confidence=float(row["confidence"]),
-            extraction_method=row["extraction_method"],
-            review_status=ReviewStatus(row["review_status"]),
+            assertion_type=_enum_field(AssertionType, row, "assertion_type", context),
+            confidence=_float_field(row, "confidence", context),
+            extraction_method=_required_field(row, "extraction_method", context),
+            review_status=_enum_field(ReviewStatus, row, "review_status", context),
             notes=row.get("notes", ""),
         )
         _insert_unique(assertions, assertion.id, assertion, "assertion")

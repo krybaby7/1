@@ -39,7 +39,7 @@ def render_response(response: AgentResponse, corpus: Corpus) -> str:
         source_work = corpus.source_works[witness.source_work_id]
         anchor_text = ", ".join(
             f"{key}: {value}" for key, value in sorted(passage.anchors.items())
-        )
+        ) or "none"
         lines.append(
             f"- `{passage.id}` from `{source_work.id}` ({source_work.title}); anchors: {anchor_text}"
         )

@@ -64,6 +64,35 @@ class RepositoryLoadingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing source work"):
                 load_corpus(root)
 
+    def test_source_works_top_level_shape_must_be_list(self):
+        with self.copied_fixture_root() as root:
+            path = root / "source_works.json"
+            _write_json(path, {"id": "work:not-a-list"})
+
+            with self.assertRaisesRegex(ValueError, r"source_works\.json.*expected list"):
+                load_corpus(root)
+
+    def test_witnesses_top_level_shape_must_be_list(self):
+        with self.copied_fixture_root() as root:
+            path = root / "witnesses.json"
+            _write_json(path, {"id": "wit:not-a-list"})
+
+            with self.assertRaisesRegex(ValueError, r"witnesses\.json.*expected list"):
+                load_corpus(root)
+
+    def test_missing_required_source_work_field_reports_file_row_and_field(self):
+        with self.copied_fixture_root() as root:
+            path = root / "source_works.json"
+            rows = _read_json(path)
+            del rows[0]["title"]
+            _write_json(path, rows)
+
+            with self.assertRaisesRegex(
+                ValueError,
+                r"source_works\.json row 1.*missing required field title",
+            ):
+                load_corpus(root)
+
     def test_missing_passage_witness_reference_is_rejected(self):
         with self.copied_fixture_root() as root:
             path = root / "passages.jsonl"
@@ -82,6 +111,14 @@ class RepositoryLoadingTests(unittest.TestCase):
             _write_jsonl(path, rows)
 
             with self.assertRaisesRegex(ValueError, "missing passage"):
+                load_corpus(root)
+
+    def test_assertions_jsonl_rows_must_be_objects(self):
+        with self.copied_fixture_root() as root:
+            path = root / "assertions.jsonl"
+            path.write_text('"not an object"\n', encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, r"assertions\.jsonl line 1.*expected object"):
                 load_corpus(root)
 
     def test_duplicate_ids_are_rejected(self):

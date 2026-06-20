@@ -21,6 +21,31 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("passage:ibn-ishaq-badr-count", response.evidence_passage_ids)
         self.assertIn("Muslim force", response.summary)
 
+    def test_answer_mode_includes_assertion_evidence_records(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What is the Muslim force count at Badr?")
+
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertEqual(
+            response.evidence_passage_ids,
+            sorted({record.passage_id for record in response.evidence_records}),
+        )
+        self.assertEqual(
+            response.claim_ids,
+            sorted({record.claim_id for record in response.evidence_records}),
+        )
+        record = next(
+            record
+            for record in response.evidence_records
+            if record.assertion_id == "assertion:ibn-ishaq-count-313"
+        )
+        self.assertEqual("claim:badr-muslim-count-313", record.claim_id)
+        self.assertEqual("passage:ibn-ishaq-badr-count", record.passage_id)
+        self.assertEqual(AssertionType.SUPPORTS, record.assertion_type)
+        self.assertEqual(0.95, record.confidence)
+        self.assertEqual(ReviewStatus.REVIEWED, record.review_status)
+
     def test_answer_mode_refuses_mecca_force_count(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
@@ -50,6 +75,30 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual("grounded_answer", response.output_type)
         self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
         self.assertIn("Muslim force", response.summary)
+
+    def test_answer_mode_accepts_how_many_muslim_troops_at_badr(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("How many Muslim troops were at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
+        self.assertIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
+        self.assertIn("passage:ibn-ishaq-badr-count", response.evidence_passage_ids)
+        self.assertIn("passage:waqidi-badr-count", response.evidence_passage_ids)
+
+    def test_answer_mode_accepts_muslim_army_size_at_badr(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+
+        response = agent.answer("What was the size of the Muslim army at Badr?")
+
+        self.assertEqual(AgentMode.ANSWER, response.mode)
+        self.assertEqual("grounded_answer", response.output_type)
+        self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
+        self.assertIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
+        self.assertIn("passage:ibn-ishaq-badr-count", response.evidence_passage_ids)
+        self.assertIn("passage:waqidi-badr-count", response.evidence_passage_ids)
 
     def test_answer_mode_refuses_ambiguous_count_at_badr(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -81,6 +130,15 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertTrue(response.disagreement_first)
         self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
         self.assertIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
+        self.assertEqual(
+            response.evidence_passage_ids,
+            sorted({record.passage_id for record in response.evidence_records}),
+        )
+        self.assertTrue(response.evidence_records)
+        self.assertEqual(
+            {AssertionType.SUPPORTS},
+            {record.assertion_type for record in response.evidence_records},
+        )
 
     def test_compare_mode_uses_only_support_like_assertions_for_evidence(self):
         corpus = load_corpus(FIXTURE_ROOT)
@@ -107,6 +165,61 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("passage:ibn-ishaq-badr-count", response.evidence_passage_ids)
         self.assertIn("passage:waqidi-badr-count", response.evidence_passage_ids)
         self.assertNotIn("passage:modern-badr-variant", response.evidence_passage_ids)
+        self.assertNotIn(assertion.id, [record.assertion_id for record in response.evidence_records])
+
+    def test_compare_mode_excludes_count_claims_without_support_like_evidence(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        claim = Claim(
+            id="claim:badr-muslim-count-mentioned-only",
+            text="A source mentions a participant count for the Muslim force at Badr.",
+            subject_ids=["event:badr"],
+            predicate="reports_participant_count",
+            object_ids=["count:999"],
+            qualifiers={"side": "muslim"},
+        )
+        assertion = Assertion(
+            id="assertion:test-count-mentions-only",
+            passage_id="passage:modern-badr-variant",
+            claim_id=claim.id,
+            assertion_type=AssertionType.MENTIONS,
+            confidence=0.77,
+            extraction_method="test",
+            review_status=ReviewStatus.REVIEWED,
+        )
+        agent = ResearchAgent.from_corpus(
+            replace(
+                corpus,
+                claims={**corpus.claims, claim.id: claim},
+                assertions={**corpus.assertions, assertion.id: assertion},
+            )
+        )
+
+        response = agent.answer("Compare the participant count reports for Badr")
+
+        self.assertEqual("disagreement_map", response.output_type)
+        self.assertNotIn(claim.id, response.claim_ids)
+        self.assertNotIn(assertion.id, [record.assertion_id for record in response.evidence_records])
+        self.assertNotIn("passage:modern-badr-variant", response.evidence_passage_ids)
+
+    def test_compare_mode_requires_two_support_backed_count_claims(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        assertion = corpus.assertions["assertion:waqidi-count-rounded"]
+        agent = ResearchAgent.from_corpus(
+            replace(
+                corpus,
+                assertions={
+                    **corpus.assertions,
+                    assertion.id: replace(assertion, assertion_type=AssertionType.DENIES),
+                },
+            )
+        )
+
+        response = agent.answer("Compare the participant count reports for Badr")
+
+        self.assertEqual(AgentMode.COMPARE, response.mode)
+        self.assertEqual("insufficient_evidence", response.output_type)
+        self.assertEqual([], response.claim_ids)
+        self.assertEqual([], response.evidence_passage_ids)
 
     def test_discovery_mode_returns_hypothesis_not_conclusion(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -152,6 +265,29 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("claim:badr-angelic-support-denial", response.claim_ids)
         self.assertIn("passage:modern-badr-variant", response.evidence_passage_ids)
         self.assertIn("passage:waqidi-badr-count", response.evidence_passage_ids)
+        support_records = [
+            record
+            for record in response.evidence_records
+            if record.assertion_type in {AssertionType.SUPPORTS, AssertionType.QUOTES, AssertionType.TRANSMITS, AssertionType.REPEATS}
+        ]
+        counter_records = [
+            record
+            for record in response.evidence_records
+            if record.assertion_type is AssertionType.DENIES
+        ]
+        self.assertIn(
+            "assertion:modern-angelic-motif",
+            [record.assertion_id for record in support_records],
+        )
+        self.assertIn(
+            "assertion:denies-angelic-motif",
+            [record.assertion_id for record in counter_records],
+        )
+        counter_record = counter_records[0]
+        self.assertEqual("claim:badr-angelic-support-denial", counter_record.claim_id)
+        self.assertEqual("passage:waqidi-badr-count", counter_record.passage_id)
+        self.assertEqual(0.71, counter_record.confidence)
+        self.assertEqual(ReviewStatus.REVIEWED, counter_record.review_status)
 
     def test_agent_refuses_when_no_evidence_is_found(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -417,6 +553,27 @@ class RenderResponseTests(unittest.TestCase):
         self.assertIn("    - list item", markdown)
         self.assertNotIn("\n## accidental heading", markdown)
         self.assertNotIn("\n- list item", markdown)
+
+    def test_rendered_passage_without_anchors_says_none(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        passage = corpus.passages["passage:ibn-ishaq-badr-count"]
+        corpus = replace(
+            corpus,
+            passages={
+                **corpus.passages,
+                passage.id: replace(passage, anchors={}),
+            },
+        )
+        response = AgentResponse(
+            mode=AgentMode.ANSWER,
+            output_type="grounded_answer",
+            summary="Synthetic response.",
+            evidence_passage_ids=[passage.id],
+        )
+
+        markdown = render_response(response, corpus)
+
+        self.assertIn("anchors: none", markdown)
 
     def test_rendered_claims_and_hypotheses_preserve_response_order(self):
         corpus = load_corpus(FIXTURE_ROOT)

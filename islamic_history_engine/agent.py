@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .graph import SUPPORT_ASSERTION_TYPES, ResearchGraph
-from .models import Claim
+from .models import Assertion, AssertionType, Claim, ReviewStatus
 from .repository import Corpus
 from .search import SearchEngine, SearchResult
 
@@ -90,6 +90,16 @@ class AgentMode(str, Enum):
 
 
 @dataclass(frozen=True)
+class AgentEvidenceRecord:
+    assertion_id: str
+    claim_id: str
+    passage_id: str
+    assertion_type: AssertionType
+    confidence: float
+    review_status: ReviewStatus
+
+
+@dataclass(frozen=True)
 class AgentResponse:
     mode: AgentMode
     output_type: str
@@ -98,6 +108,7 @@ class AgentResponse:
     claim_ids: list[str] = field(default_factory=list)
     hypothesis_ids: list[str] = field(default_factory=list)
     disagreement_first: bool = False
+    evidence_records: list[AgentEvidenceRecord] = field(default_factory=list)
 
 
 class ResearchAgent:
@@ -135,12 +146,15 @@ class ResearchAgent:
                 output_type="insufficient_evidence",
                 summary="Insufficient evidence in the loaded corpus to answer this question.",
             )
+        evidence_records = self._support_evidence_records_for_claims(claim_ids)
+        claim_ids = _claim_ids_from_evidence_records(evidence_records)
         return AgentResponse(
             mode=AgentMode.ANSWER,
             output_type="grounded_answer",
             summary=_summary_for_claims(claim_ids, self.corpus),
-            evidence_passage_ids=self._evidence_passage_ids_for_claims(claim_ids),
+            evidence_passage_ids=_passage_ids_from_evidence_records(evidence_records),
             claim_ids=claim_ids,
+            evidence_records=evidence_records,
         )
 
     def _claim_ids_for_passages(self, passage_ids: list[str]) -> list[str]:
@@ -154,13 +168,29 @@ class ResearchAgent:
             }
         )
 
-    def _evidence_passage_ids_for_claims(self, claim_ids: list[str]) -> list[str]:
+    def _support_evidence_records_for_claims(self, claim_ids: list[str]) -> list[AgentEvidenceRecord]:
+        records = [
+            _agent_evidence_record(record.assertion)
+            for claim_id in claim_ids
+            for record in self.graph.evidence_for_claim(claim_id)
+            if record.assertion.assertion_type in SUPPORT_ASSERTION_TYPES
+        ]
+        return sorted(records, key=lambda record: record.assertion_id)
+
+    def _evidence_records_for_assertion_ids(self, assertion_ids: list[str]) -> list[AgentEvidenceRecord]:
+        return sorted(
+            (
+                _agent_evidence_record(self.corpus.assertions[assertion_id])
+                for assertion_id in assertion_ids
+            ),
+            key=lambda record: record.assertion_id,
+        )
+
+    def _support_backed_claim_ids(self, claim_ids: list[str]) -> list[str]:
         return sorted(
             {
-                record.passage.id
-                for claim_id in claim_ids
-                for record in self.graph.evidence_for_claim(claim_id)
-                if record.assertion.assertion_type in SUPPORT_ASSERTION_TYPES
+                record.claim_id
+                for record in self._support_evidence_records_for_claims(claim_ids)
             }
         )
 
@@ -175,19 +205,22 @@ class ResearchAgent:
                 ),
             )
         cluster = self.graph.variant_cluster_for_predicate("event:badr", "reports_participant_count")
-        if len(cluster.claim_ids) < 2:
+        claim_ids = self._support_backed_claim_ids(cluster.claim_ids)
+        if len(claim_ids) < 2:
             return AgentResponse(
                 mode=AgentMode.COMPARE,
                 output_type="insufficient_evidence",
                 summary="Insufficient evidence to map participant-count disagreement for Badr.",
             )
+        evidence_records = self._support_evidence_records_for_claims(claim_ids)
         return AgentResponse(
             mode=AgentMode.COMPARE,
             output_type="disagreement_map",
             summary="Disagreement map first: the loaded corpus contains participant-count variants for Badr. Ranking is withheld until criteria are selected.",
-            evidence_passage_ids=self._evidence_passage_ids_for_claims(cluster.claim_ids),
-            claim_ids=cluster.claim_ids,
+            evidence_passage_ids=_passage_ids_from_evidence_records(evidence_records),
+            claim_ids=_claim_ids_from_evidence_records(evidence_records),
             disagreement_first=True,
+            evidence_records=evidence_records,
         )
 
     def _discover(self, query: str) -> AgentResponse:
@@ -207,29 +240,17 @@ class ResearchAgent:
                 output_type="insufficient_evidence",
                 summary="Insufficient evidence for a Badr angelic-support motif hypothesis.",
             )
+        evidence_records = self._evidence_records_for_assertion_ids(
+            hypothesis.evidence_assertion_ids + hypothesis.counter_evidence_assertion_ids
+        )
         return AgentResponse(
             mode=AgentMode.DISCOVERY,
             output_type="hypothesis",
             summary=hypothesis.text,
-            evidence_passage_ids=sorted(
-                {
-                    self.corpus.assertions[assertion_id].passage_id
-                    for assertion_id in (
-                        hypothesis.evidence_assertion_ids
-                        + hypothesis.counter_evidence_assertion_ids
-                    )
-                }
-            ),
-            claim_ids=sorted(
-                {
-                    self.corpus.assertions[assertion_id].claim_id
-                    for assertion_id in (
-                        hypothesis.evidence_assertion_ids
-                        + hypothesis.counter_evidence_assertion_ids
-                    )
-                }
-            ),
+            evidence_passage_ids=_passage_ids_from_evidence_records(evidence_records),
+            claim_ids=_claim_ids_from_evidence_records(evidence_records),
             hypothesis_ids=[hypothesis.id],
+            evidence_records=evidence_records,
         )
 
 
@@ -252,6 +273,9 @@ def _focus_results_on_query_terms(query: str, results: list[SearchResult]) -> li
 
 
 def _focus_claims_on_query_terms(query: str, claim_ids: list[str], corpus: Corpus) -> list[str]:
+    structured_claim_ids = _badr_muslim_participant_count_claim_ids(query, claim_ids, corpus)
+    if structured_claim_ids is not None:
+        return structured_claim_ids
     specific_terms = _specific_query_terms(query)
     if not specific_terms:
         return claim_ids
@@ -281,6 +305,60 @@ def _is_ambiguous_metric_query(specific_terms: set[str]) -> bool:
 def _summary_for_claims(claim_ids: list[str], corpus: Corpus) -> str:
     claim_texts = [corpus.claims[claim_id].text.strip().rstrip(".") for claim_id in claim_ids]
     return f"Retrieved evidence supports: {'; '.join(claim_texts)}."
+
+
+def _agent_evidence_record(assertion: Assertion) -> AgentEvidenceRecord:
+    return AgentEvidenceRecord(
+        assertion_id=assertion.id,
+        claim_id=assertion.claim_id,
+        passage_id=assertion.passage_id,
+        assertion_type=assertion.assertion_type,
+        confidence=assertion.confidence,
+        review_status=assertion.review_status,
+    )
+
+
+def _passage_ids_from_evidence_records(records: list[AgentEvidenceRecord]) -> list[str]:
+    return sorted({record.passage_id for record in records})
+
+
+def _claim_ids_from_evidence_records(records: list[AgentEvidenceRecord]) -> list[str]:
+    return sorted({record.claim_id for record in records})
+
+
+def _badr_muslim_participant_count_claim_ids(
+    query: str,
+    claim_ids: list[str],
+    corpus: Corpus,
+) -> list[str] | None:
+    if not _is_badr_muslim_participant_count_query(query):
+        return None
+    return sorted(
+        claim_id
+        for claim_id in claim_ids
+        if _is_badr_muslim_participant_count_claim(corpus.claims[claim_id])
+    )
+
+
+def _is_badr_muslim_participant_count_query(query: str) -> bool:
+    tokens = set(_tokens(query))
+    has_count_signal = bool(tokens & PARTICIPANT_COUNT_SIGNAL_TOKENS) or _has_token_phrase(
+        query, ["how", "many"]
+    )
+    return (
+        "badr" in tokens
+        and "muslim" in tokens
+        and has_count_signal
+        and bool(tokens & {"army", "force", "participant", "troop"})
+    )
+
+
+def _is_badr_muslim_participant_count_claim(claim: Claim) -> bool:
+    return (
+        "event:badr" in claim.subject_ids
+        and claim.predicate == "reports_participant_count"
+        and str(claim.qualifiers.get("side", "")).lower() == "muslim"
+    )
 
 
 def _specific_query_terms(query: str) -> set[str]:
