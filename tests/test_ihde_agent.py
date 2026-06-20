@@ -2,7 +2,13 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from islamic_history_engine.agent import AgentMode, AgentResponse, ResearchAgent, classify_query
+from islamic_history_engine.agent import (
+    AgentEvidenceRecord,
+    AgentMode,
+    AgentResponse,
+    ResearchAgent,
+    classify_query,
+)
 from islamic_history_engine.models import Assertion, AssertionType, Claim, ReviewStatus
 from islamic_history_engine.render import render_response
 from islamic_history_engine.repository import load_corpus
@@ -482,6 +488,43 @@ class RenderResponseTests(unittest.TestCase):
 
         self.assertIn("## Candidate Hypothesis", markdown)
         self.assertIn("not a conclusion", markdown.lower())
+
+    def test_rendered_evidence_records_separate_support_and_counter_evidence(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        response = AgentResponse(
+            mode=AgentMode.DISCOVERY,
+            output_type="hypothesis",
+            summary="Synthetic response.",
+            evidence_records=[
+                AgentEvidenceRecord(
+                    assertion_id="assertion:modern-angelic-motif",
+                    claim_id="claim:badr-angelic-support-motif",
+                    passage_id="passage:modern-badr-variant",
+                    assertion_type=AssertionType.SUPPORTS,
+                    confidence=0.82,
+                    review_status=ReviewStatus.REVIEWED,
+                ),
+                AgentEvidenceRecord(
+                    assertion_id="assertion:denies-angelic-motif",
+                    claim_id="claim:badr-angelic-support-denial",
+                    passage_id="passage:waqidi-badr-count",
+                    assertion_type=AssertionType.DENIES,
+                    confidence=0.71,
+                    review_status=ReviewStatus.REVIEWED,
+                ),
+            ],
+        )
+
+        markdown = render_response(response, corpus)
+
+        self.assertIn("### Supporting Evidence", markdown)
+        self.assertIn("### Counter-Evidence", markdown)
+        self.assertIn("assertion:modern-angelic-motif", markdown)
+        self.assertIn("assertion:denies-angelic-motif", markdown)
+        self.assertIn("type: `supports`", markdown)
+        self.assertIn("type: `denies`", markdown)
+        self.assertIn("confidence: 0.82", markdown)
+        self.assertIn("review: `reviewed`", markdown)
 
     def test_rendered_unsupported_compare_response_uses_insufficient_evidence_heading(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
