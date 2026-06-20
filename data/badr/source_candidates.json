@@ -247,8 +247,14 @@
         "Valuable for prosopography.",
         "Ibn Sa'd was a student of al-Waqidi, so source dependency should be explicit."
       ],
-      "rights_status": "verify_translation_rights",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "openiti_arabic_rights_safe_paraphrase_bewley_translation_unimported",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:ibn-sad-badr-caravan-and-mobilization",
+        "passage:ibn-sad-badr-force-and-shares",
+        "passage:ibn-sad-badri-prosopography-section",
+        "passage:ibn-sad-badri-stipend-rank"
+      ],
       "priority": 6
     },
     {
@@ -399,7 +405,9 @@
       "original_language": "ar",
       "candidate_sections": [
         "Kitab al-Maghazi chapter on Badr",
-        "Hadiths around 39454 and following, subject to edition verification"
+        "OpenITI reports 36653-36656 for Badr date variants",
+        "OpenITI reports 36658-36670 for angelic-support variants",
+        "OpenITI reports 36689-36690 for prisoner-policy variants"
       ],
       "badr_topics": [
         "pre-canonical reports",
@@ -409,10 +417,15 @@
       ],
       "reliability_notes": [
         "Useful for pre-canonical variants not always present in the six books.",
-        "Hadith numbering and English availability must be verified."
+        "OpenITI report numbering was verified for the ingested Badr anchors; other editions may number these reports differently."
       ],
-      "rights_status": "arabic_and_partial_translation_rights_need_review",
-      "ingestion_status": "candidate_needs_verification",
+      "rights_status": "openiti_arabic_rights_safe_paraphrase_translation_unimported",
+      "ingestion_status": "partially_ingested_verified_paraphrases",
+      "ingested_passage_ids": [
+        "passage:ibn-abi-shayba-badr-date-variants",
+        "passage:ibn-abi-shayba-badr-angels-and-markers",
+        "passage:ibn-abi-shayba-badr-spoils-and-prisoner-policy"
+      ],
       "priority": 12
     },
     {

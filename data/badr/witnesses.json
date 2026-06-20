@@ -112,5 +112,35 @@
       "direct_quote": false,
       "verified_date": "2026-06-20"
     }
+  },
+  {
+    "id": "wit:ibn-sad-openiti-arabic-paraphrase",
+    "source_work_id": "work:ibn-sad-tabaqat-badr",
+    "label": "OpenITI Ibn Sa'd Tabaqat Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0230IbnSacd.TabaqatKubra.ShamAY0035884-ara1",
+      "source_dependency_caution": "ibn_sad_tabaqat_dependency_on_waqidi_requires_source_dependency_tracking"
+    }
+  },
+  {
+    "id": "wit:ibn-abi-shayba-openiti-arabic-paraphrase",
+    "source_work_id": "work:ibn-abi-shayba-musannaf",
+    "label": "OpenITI Ibn Abi Shayba Musannaf Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0235IbnAbiShayba.Musannaf.JK000786-ara1",
+      "method_caution": "musannaf_reports_may_blend_event_reports_with_legal_opinion_keep_claim_types_separate"
+    }
   }
 ]

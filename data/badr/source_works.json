@@ -167,5 +167,53 @@
         "https://sunnah.com/muslim:1763"
       ]
     }
+  },
+  {
+    "id": "work:ibn-sad-tabaqat-badr",
+    "title": "Kitab al-Tabaqat al-Kubra",
+    "author": "Ibn Sa'd",
+    "author_date": "230 AH / 845 CE source; modern translation references not imported",
+    "language": "ar",
+    "genre": "tabaqat",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:ibn-sad-tabaqat-badr",
+      "ingestion_batch": "batch:badr-02-classical-expansion",
+      "prototype_ingestion_wave": "conversation_batch_4",
+      "provider": "OpenITI",
+      "openiti_uri": "0230IbnSacd.TabaqatKubra.ShamAY0035884-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or Bewley translation import",
+      "queued_translation_note": "Bewley English selection remains a cross-reference; this batch uses OpenITI Arabic to preserve rights-safe source anchoring.",
+      "source_dependency_caution": "ibn_sad_tabaqat_dependency_on_waqidi_requires_source_dependency_tracking",
+      "verified_urls": [
+        "https://github.com/OpenITI/0250AH/tree/master/data/0230IbnSacd/0230IbnSacd.TabaqatKubra",
+        "https://raw.githubusercontent.com/OpenITI/0250AH/master/data/0230IbnSacd/0230IbnSacd.TabaqatKubra/0230IbnSacd.TabaqatKubra.ShamAY0035884-ara1.mARkdown",
+        "https://raw.githubusercontent.com/OpenITI/0250AH/master/data/0230IbnSacd/0230IbnSacd.TabaqatKubra/0230IbnSacd.TabaqatKubra.ShamAY0035884-ara1.yml"
+      ]
+    }
+  },
+  {
+    "id": "work:ibn-abi-shayba-musannaf",
+    "title": "Musannaf Ibn Abi Shayba",
+    "author": "Ibn Abi Shayba",
+    "author_date": "235 AH / 849 CE",
+    "language": "ar",
+    "genre": "musannaf_hadith",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:ibn-abi-shayba-musannaf",
+      "ingestion_batch": "batch:badr-02-classical-expansion",
+      "prototype_ingestion_wave": "conversation_batch_4",
+      "provider": "OpenITI",
+      "openiti_uri": "0235IbnAbiShayba.Musannaf.JK000786-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or translation import",
+      "method_caution": "musannaf_reports_may_blend_event_reports_with_legal_opinion_keep_claim_types_separate",
+      "verified_urls": [
+        "https://github.com/OpenITI/0250AH/tree/master/data/0235IbnAbiShayba/0235IbnAbiShayba.Musannaf",
+        "https://raw.githubusercontent.com/OpenITI/0250AH/master/data/0235IbnAbiShayba/0235IbnAbiShayba.Musannaf/0235IbnAbiShayba.Musannaf.JK000786-ara1.completed",
+        "https://raw.githubusercontent.com/OpenITI/0250AH/master/data/0235IbnAbiShayba/0235IbnAbiShayba.Musannaf/0235IbnAbiShayba.Musannaf.JK000786-ara1.yml",
+        "https://waqfeya.com/book.php?bid=7092"
+      ]
+    }
   }
 ]

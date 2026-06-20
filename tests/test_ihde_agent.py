@@ -349,11 +349,11 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("grounded_answer", response.output_type)
         self.assertEqual(
-            ["passage:modern-badr-variant", "passage:waqidi-badr-named-angels"],
+            ["passage:ibn-abi-shayba-badr-angels-and-markers", "passage:modern-badr-variant"],
             response.evidence_passage_ids,
         )
         self.assertEqual(
-            ["claim:badr-angelic-support-motif", "claim:waqidi-badr-named-angels"],
+            ["claim:badr-angelic-support-motif", "claim:ibn-abi-shayba-badr-angelic-variants"],
             response.claim_ids,
         )
         self.assertNotIn("claim:badr-muslim-count-313", response.claim_ids)
@@ -368,11 +368,11 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("grounded_answer", response.output_type)
         self.assertEqual(
-            ["claim:badr-angelic-support-motif", "claim:waqidi-badr-named-angels"],
+            ["claim:badr-angelic-support-motif", "claim:ibn-abi-shayba-badr-angelic-variants"],
             response.claim_ids,
         )
         self.assertEqual(
-            ["passage:modern-badr-variant", "passage:waqidi-badr-named-angels"],
+            ["passage:ibn-abi-shayba-badr-angels-and-markers", "passage:modern-badr-variant"],
             response.evidence_passage_ids,
         )
 

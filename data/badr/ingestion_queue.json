@@ -198,16 +198,24 @@
             "prosopography",
             "tribal affiliations"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:ibn-sad-badr-caravan-and-mobilization",
+            "passage:ibn-sad-badr-force-and-shares",
+            "passage:ibn-sad-badri-prosopography-section",
+            "passage:ibn-sad-badri-stipend-rank"
+          ]
         },
         {
           "source_id": "work:ibn-abi-shayba-musannaf",
           "target_sections": [
             "Kitab al-Maghazi Badr chapter",
-            "Hadiths around 39454 and following, pending edition verification"
+            "OpenITI reports 36653-36656 for Badr date variants",
+            "OpenITI reports 36658-36670 for angelic-support variants",
+            "OpenITI reports 36689-36690 for prisoner-policy variants"
           ],
           "verification_steps": [
-            "Verify exact numbering by edition.",
+            "Keep OpenITI report numbering separate from other edition numbering.",
             "Prefer Arabic text plus short translation notes if English is partial.",
             "Separate legal-opinion material from event reports."
           ],
@@ -217,7 +225,12 @@
             "legal opinions",
             "execution reports"
           ],
-          "status": "queued_needs_source_text"
+          "status": "partially_ingested_verified_paraphrases",
+          "ingested_passage_ids": [
+            "passage:ibn-abi-shayba-badr-date-variants",
+            "passage:ibn-abi-shayba-badr-angels-and-markers",
+            "passage:ibn-abi-shayba-badr-spoils-and-prisoner-policy"
+          ]
         }
       ]
     },
@@ -502,7 +515,10 @@
           "work:waqidi-maghazi-faizer",
           "work:ibn-sad-tabaqat-badr"
         ],
-        "status": "needs_verification"
+        "status": "partially_supported_by_batch_four_ibn_sad_anchor",
+        "evidence_passage_ids": [
+          "passage:ibn-sad-badri-prosopography-section"
+        ]
       },
       {
         "id": "dependency:tabari-transmission-hub",

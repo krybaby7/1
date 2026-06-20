@@ -15,11 +15,11 @@ class CliTests(unittest.TestCase):
             exit_code = main(["summary", "--corpus", "data/badr"])
 
         self.assertEqual(0, exit_code)
-        self.assertIn("Source works: 9", stdout.getvalue())
-        self.assertIn("Witnesses: 9", stdout.getvalue())
-        self.assertIn("Passages: 25", stdout.getvalue())
-        self.assertIn("Claims: 36", stdout.getvalue())
-        self.assertIn("Assertions: 36", stdout.getvalue())
+        self.assertIn("Source works: 11", stdout.getvalue())
+        self.assertIn("Witnesses: 11", stdout.getvalue())
+        self.assertIn("Passages: 32", stdout.getvalue())
+        self.assertIn("Claims: 45", stdout.getvalue())
+        self.assertIn("Assertions: 45", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
 
     def test_ask_command_returns_zero_for_grounded_answer(self):
