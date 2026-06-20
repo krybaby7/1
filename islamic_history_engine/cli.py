@@ -36,6 +36,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "summary":
         print(f"Source works: {len(corpus.source_works)}")
+        print(f"Entities: {len(corpus.entities)}")
         print(f"Witnesses: {len(corpus.witnesses)}")
         print(f"Passages: {len(corpus.passages)}")
         print(f"Claims: {len(corpus.claims)}")

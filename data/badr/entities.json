@@ -1,0 +1,516 @@
+[
+  {
+    "id": "event:badr",
+    "label": "Battle of Badr",
+    "entity_type": "event",
+    "aliases": [
+      "Badr",
+      "Day of Furqan"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "core_event"
+    }
+  },
+  {
+    "id": "object:abu_sufyan_caravan",
+    "label": "Abu Sufyan caravan",
+    "entity_type": "object",
+    "aliases": [
+      "Abu Sufyan caravan",
+      "Meccan caravan",
+      "Syrian caravan"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "campaign_trigger_object",
+      "semantic_roles": [
+        "campaign_trigger",
+        "commercial_stakes",
+        "caravan_cause_disagreement"
+      ]
+    }
+  },
+  {
+    "id": "object:caravan",
+    "label": "Caravan",
+    "entity_type": "object",
+    "aliases": [
+      "the caravan"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "generic_caravan_reference"
+    }
+  },
+  {
+    "id": "route:syria_caravan_route",
+    "label": "Syria caravan route",
+    "entity_type": "concept",
+    "aliases": [
+      "northern route",
+      "Syrian route"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "trade_route_concept"
+    }
+  },
+  {
+    "id": "place:badr_wells",
+    "label": "Badr wells",
+    "entity_type": "place",
+    "aliases": [
+      "wells of Badr",
+      "water at Badr"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "battlefield_resource"
+    }
+  },
+  {
+    "id": "place:badr_valley",
+    "label": "Badr valley",
+    "entity_type": "place",
+    "aliases": [
+      "valley of Badr"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "battlefield_geography"
+    }
+  },
+  {
+    "id": "place:valley_near_badr",
+    "label": "Valley near Badr",
+    "entity_type": "place",
+    "aliases": [
+      "near side of the valley"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "quranic_geography_reference"
+    }
+  },
+  {
+    "id": "place:mecca",
+    "label": "Mecca",
+    "entity_type": "place",
+    "aliases": [
+      "Makkah"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "trade_revisionism_place"
+    }
+  },
+  {
+    "id": "person:prophet_muhammad",
+    "label": "Prophet Muhammad",
+    "entity_type": "person",
+    "aliases": [
+      "Muhammad",
+      "Messenger of Allah"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "core_person"
+    }
+  },
+  {
+    "id": "person:al_hubab_ibn_al_mundhir",
+    "label": "al-Hubab ibn al-Mundhir",
+    "entity_type": "person",
+    "aliases": [
+      "Hubab ibn al-Mundhir",
+      "al-Hubab"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "well_strategy_actor"
+    }
+  },
+  {
+    "id": "person:abu_bakr",
+    "label": "Abu Bakr",
+    "entity_type": "person",
+    "aliases": [
+      "Abu Bakr al-Siddiq"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "prisoner_policy_actor"
+    }
+  },
+  {
+    "id": "person:umar",
+    "label": "Umar ibn al-Khattab",
+    "entity_type": "person",
+    "aliases": [
+      "Umar",
+      "Omar"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "prisoner_policy_actor"
+    }
+  },
+  {
+    "id": "person:abdullah_ibn_rawaha",
+    "label": "Abdullah ibn Rawaha",
+    "entity_type": "person",
+    "aliases": [
+      "Ibn Rawaha"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "prisoner_policy_actor"
+    }
+  },
+  {
+    "id": "person:abu_sufyan",
+    "label": "Abu Sufyan",
+    "entity_type": "person",
+    "aliases": [
+      "Abu Sufyan ibn Harb"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "caravan_actor"
+    }
+  },
+  {
+    "id": "person:amr_ibn_al_hadrami",
+    "label": "Amr ibn al-Hadrami",
+    "entity_type": "person",
+    "aliases": [
+      "Amr al-Hadrami"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "nakhla_trigger_actor"
+    }
+  },
+  {
+    "id": "group:badriyyun",
+    "label": "Badriyyun",
+    "entity_type": "concept",
+    "aliases": [
+      "People of Badr",
+      "Companions of Badr"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "prosopography_group"
+    }
+  },
+  {
+    "id": "group:badr_warriors",
+    "label": "Badr warriors",
+    "entity_type": "concept",
+    "aliases": [
+      "Badr participants"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "hadith_merit_group"
+    }
+  },
+  {
+    "id": "group:badr_prisoners",
+    "label": "Badr prisoners",
+    "entity_type": "concept",
+    "aliases": [
+      "captives of Badr"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "prisoner_policy_group"
+    }
+  },
+  {
+    "id": "group:quraysh",
+    "label": "Quraysh",
+    "entity_type": "tribe",
+    "aliases": [
+      "Qurashi",
+      "Meccans"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "opposing_group"
+    }
+  },
+  {
+    "id": "entity:angels",
+    "label": "Angels",
+    "entity_type": "concept",
+    "aliases": [
+      "angelic hosts"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "angelic_support_entity"
+    }
+  },
+  {
+    "id": "angel:gabriel",
+    "label": "Gabriel",
+    "entity_type": "concept",
+    "aliases": [
+      "Jibril",
+      "Jibrail"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "named_angel"
+    }
+  },
+  {
+    "id": "angel:michael",
+    "label": "Michael",
+    "entity_type": "concept",
+    "aliases": [
+      "Mikail"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "named_angel"
+    }
+  },
+  {
+    "id": "angel:israfil",
+    "label": "Israfil",
+    "entity_type": "concept",
+    "aliases": [
+      "Israfeel"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "named_angel"
+    }
+  },
+  {
+    "id": "motif:angelic_support",
+    "label": "Angelic support",
+    "entity_type": "motif",
+    "aliases": [
+      "angelic reinforcement"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "motif"
+    }
+  },
+  {
+    "id": "motif:dust_throwing",
+    "label": "Dust throwing",
+    "entity_type": "motif",
+    "aliases": [
+      "throwing dust"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "motif"
+    }
+  },
+  {
+    "id": "motif:white_turbans",
+    "label": "White turbans",
+    "entity_type": "motif",
+    "aliases": [
+      "angelic white turbans"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "motif_variant"
+    }
+  },
+  {
+    "id": "concept:anfal",
+    "label": "Anfal",
+    "entity_type": "concept",
+    "aliases": [
+      "spoils"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "quranic_spoils_concept"
+    }
+  },
+  {
+    "id": "concept:khums",
+    "label": "Khums",
+    "entity_type": "concept",
+    "aliases": [
+      "one-fifth share"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "quranic_spoils_concept"
+    }
+  },
+  {
+    "id": "concept:booty_distribution",
+    "label": "Booty distribution",
+    "entity_type": "concept",
+    "aliases": [
+      "spoils distribution"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "spoils_concept"
+    }
+  },
+  {
+    "id": "concept:day_of_furqan",
+    "label": "Day of Furqan",
+    "entity_type": "concept",
+    "aliases": [
+      "furqan"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "quranic_event_framing"
+    }
+  },
+  {
+    "id": "concept:caravan_cause_skepticism",
+    "label": "Caravan cause skepticism",
+    "entity_type": "concept",
+    "aliases": [
+      "caravan-cause skepticism"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "modern_academic_critical_frame"
+    }
+  },
+  {
+    "id": "concept:meccan_trade_skepticism",
+    "label": "Meccan trade skepticism",
+    "entity_type": "concept",
+    "aliases": [
+      "Meccan trade revisionism"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "modern_academic_critical_frame"
+    }
+  },
+  {
+    "id": "source:al_waqidi",
+    "label": "al-Waqidi",
+    "entity_type": "source_authority",
+    "aliases": [
+      "Muhammad ibn Umar al-Waqidi"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "source_authority",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof"
+    }
+  },
+  {
+    "id": "source:ibn_ishaq",
+    "label": "Ibn Ishaq",
+    "entity_type": "source_authority",
+    "aliases": [
+      "Muhammad ibn Ishaq"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "source_authority"
+    }
+  },
+  {
+    "id": "source:musa_ibn_uqba",
+    "label": "Musa ibn Uqba",
+    "entity_type": "source_authority",
+    "aliases": [
+      "Musa b. Uqba"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "source_authority_candidate",
+      "verification_status": "source_candidate_needs_text",
+      "usable_as_answer_evidence": false
+    }
+  },
+  {
+    "id": "source:medinan_akhbar",
+    "label": "Medinan akhbar",
+    "entity_type": "source_authority",
+    "aliases": [
+      "Medinan reports"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "source_layer"
+    }
+  },
+  {
+    "id": "source:urwa_ibn_al_zubayr_letters",
+    "label": "Urwa ibn al-Zubayr letters",
+    "entity_type": "source_authority",
+    "aliases": [
+      "Urwa letter corpus",
+      "Letters attributed to Urwa"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "source_transmission_lead",
+      "current_anchor_scope": "publisher_metadata_toc_only",
+      "usable_as_answer_evidence": false
+    }
+  },
+  {
+    "id": "work:ibn-sad-tabaqat-badr",
+    "label": "Ibn Sa'd Tabaqat Badr source",
+    "entity_type": "work",
+    "aliases": [
+      "Kitab al-Tabaqat al-Kubra"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "source_work_node"
+    }
+  },
+  {
+    "id": "work:watt-muhammad-at-medina",
+    "label": "Watt, Muhammad at Medina",
+    "entity_type": "work",
+    "aliases": [
+      "Muhammad at Medina"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "modern_source_work_node"
+    }
+  },
+  {
+    "id": "count:313",
+    "label": "313",
+    "entity_type": "count",
+    "aliases": [
+      "three hundred and thirteen"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "participant_count"
+    }
+  },
+  {
+    "id": "date:17_ramadan",
+    "label": "17 Ramadan",
+    "entity_type": "concept",
+    "aliases": [
+      "seventeenth of Ramadan"
+    ],
+    "metadata": {
+      "batch": "batch:badr-08-source-graph-enrichment",
+      "entity_role": "event_date_variant"
+    }
+  }
+]

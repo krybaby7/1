@@ -9,6 +9,8 @@ from .models import (
     Assertion,
     AssertionType,
     Claim,
+    Entity,
+    EntityType,
     Passage,
     ReviewStatus,
     SourceFamily,
@@ -20,6 +22,7 @@ from .models import (
 @dataclass(frozen=True)
 class Corpus:
     source_works: dict[str, SourceWork]
+    entities: dict[str, Entity]
     witnesses: dict[str, Witness]
     passages: dict[str, Passage]
     claims: dict[str, Claim]
@@ -159,6 +162,20 @@ def load_corpus(root: Path | str) -> Corpus:
         )
         _insert_unique(source_works, source_work.id, source_work, "source work")
 
+    entities: dict[str, Entity] = {}
+    entities_path = root_path / "entities.json"
+    if entities_path.exists():
+        for row_number, row in _read_json_list(entities_path):
+            context = f"{entities_path} row {row_number}"
+            entity = Entity(
+                id=_required_str(row, "id", context),
+                label=_required_str(row, "label", context),
+                entity_type=_enum_field(EntityType, row, "entity_type", context),
+                aliases=list(_optional_str_list(row, "aliases", context)),
+                metadata=_optional_dict(row, "metadata", context),
+            )
+            _insert_unique(entities, entity.id, entity, "entity")
+
     witnesses: dict[str, Witness] = {}
     for row_number, row in _read_json_list(root_path / "witnesses.json"):
         context = f"{root_path / 'witnesses.json'} row {row_number}"
@@ -212,7 +229,7 @@ def load_corpus(root: Path | str) -> Corpus:
         )
         _insert_unique(assertions, assertion.id, assertion, "assertion")
     _validate_references(source_works, witnesses, passages, claims, assertions)
-    return Corpus(source_works, witnesses, passages, claims, assertions)
+    return Corpus(source_works, entities, witnesses, passages, claims, assertions)
 
 
 def _validate_references(

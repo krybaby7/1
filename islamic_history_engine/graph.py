@@ -90,6 +90,39 @@ class ResearchGraph:
             notes="Generated from claims sharing subject and predicate.",
         )
 
+    def claims_touching_entity(self, entity_id: str) -> list[Claim]:
+        return sorted(
+            [
+                claim
+                for claim in self.corpus.claims.values()
+                if entity_id in claim.subject_ids or entity_id in claim.object_ids
+            ],
+            key=lambda claim: claim.id,
+        )
+
+    def claim_entity_reference_ids(self) -> list[str]:
+        entity_ids: set[str] = set()
+        for claim in self.corpus.claims.values():
+            entity_ids.update(claim.subject_ids)
+            entity_ids.update(claim.object_ids)
+        return sorted(entity_ids)
+
+    def unmodeled_entity_reference_ids(self) -> list[str]:
+        return sorted(set(self.claim_entity_reference_ids()) - set(self.corpus.entities))
+
+    def evidence_touching_entity(self, entity_id: str) -> list[EvidenceRecord]:
+        records: list[EvidenceRecord] = []
+        for claim in self.claims_touching_entity(entity_id):
+            records.extend(self.evidence_for_claim(claim.id))
+        return sorted(records, key=lambda record: record.assertion.id)
+
+    def source_layers_touching_entity(self, entity_id: str) -> list[str]:
+        layers = {
+            claim.qualifiers.get("source_layer", "unknown")
+            for claim in self.claims_touching_entity(entity_id)
+        }
+        return sorted(layers)
+
     def hypothesize_motif_relationship(self, subject_id: str, motif_id: str) -> Hypothesis:
         evidence_assertion_ids: list[str] = []
         counter_evidence_assertion_ids: list[str] = []

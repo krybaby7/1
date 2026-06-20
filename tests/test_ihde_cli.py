@@ -16,6 +16,7 @@ class CliTests(unittest.TestCase):
 
         self.assertEqual(0, exit_code)
         self.assertIn("Source works: 19", stdout.getvalue())
+        self.assertIn("Entities: 41", stdout.getvalue())
         self.assertIn("Witnesses: 19", stdout.getvalue())
         self.assertIn("Passages: 47", stdout.getvalue())
         self.assertIn("Claims: 60", stdout.getvalue())

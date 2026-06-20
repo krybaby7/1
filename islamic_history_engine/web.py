@@ -370,7 +370,7 @@ INDEX_HTML = """<!doctype html>
           return;
         }
         const counts = data.counts;
-        summary.textContent = `${data.corpus}: ${counts.source_works} works, ${counts.passages} passages, ${counts.assertions} assertions`;
+        summary.textContent = `${data.corpus}: ${counts.source_works} works, ${counts.entities} entities, ${counts.passages} passages, ${counts.assertions} assertions`;
       } catch (error) {
         summary.textContent = "Corpus status unavailable";
       }
@@ -431,6 +431,7 @@ def build_summary_payload(corpus: Corpus, corpus_path: str) -> dict[str, Any]:
         "corpus": corpus_path,
         "counts": {
             "source_works": len(corpus.source_works),
+            "entities": len(corpus.entities),
             "witnesses": len(corpus.witnesses),
             "passages": len(corpus.passages),
             "claims": len(corpus.claims),

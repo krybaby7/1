@@ -238,13 +238,18 @@ class BadrFourthBatchIngestionTests(unittest.TestCase):
             dependencies["dependency:waqidi-to-ibn-sad"]["evidence_passage_ids"],
         )
         self.assertEqual(
-            "needs_verification",
+            "source_lead_supported_by_batch_eight_internal_dependency_map",
             dependencies["dependency:musa-zuhri-ibn-ishaq"]["status"],
         )
-        self.assertNotIn(
-            "evidence_passage_ids",
-            dependencies["dependency:musa-zuhri-ibn-ishaq"],
+        self.assertEqual(
+            ["passage:ibn-sad-badri-prosopography-section"],
+            dependencies["dependency:musa-zuhri-ibn-ishaq"]["evidence_passage_ids"],
         )
+        self.assertEqual(
+            ["claim:ibn-sad-badri-source-dependency"],
+            dependencies["dependency:musa-zuhri-ibn-ishaq"]["evidence_claim_ids"],
+        )
+        self.assertFalse(dependencies["dependency:musa-zuhri-ibn-ishaq"]["usable_as_answer_evidence"])
 
 
 if __name__ == "__main__":

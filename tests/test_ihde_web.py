@@ -21,6 +21,7 @@ class WebPayloadTests(unittest.TestCase):
         payload = build_summary_payload(self.corpus, "data/badr")
 
         self.assertEqual(payload["corpus"], "data/badr")
+        self.assertEqual(41, payload["counts"]["entities"])
         self.assertGreater(payload["counts"]["passages"], 0)
         self.assertGreater(payload["counts"]["claims"], 0)
         self.assertGreater(payload["counts"]["assertions"], 0)
@@ -85,6 +86,7 @@ class WebRouteTests(unittest.TestCase):
         self.assertIn("application/json", content_type)
         self.assertEqual(data["corpus"], "data/badr")
         self.assertGreater(data["counts"]["source_works"], 0)
+        self.assertEqual(41, data["counts"]["entities"])
 
     def test_ask_endpoint_returns_markdown_and_evidence(self):
         status, content_type, payload = self.request(

@@ -498,7 +498,23 @@
           "work:sahih-bukhari",
           "work:ibn-hisham-sira-guillaume",
           "work:tabari-history-vol-7"
-        ]
+        ],
+        "status": "supported_by_batch_eight_entity_graph",
+        "entity_ids": [
+          "event:badr",
+          "count:313"
+        ],
+        "evidence_claim_ids": [
+          "claim:badr-muslim-count-313",
+          "claim:badr-muslim-count-rounded-larger",
+          "claim:ibn-hisham-badr-muslim-count-314",
+          "claim:muslim-badr-muslim-count-319",
+          "claim:tabari-badr-muslim-count-307",
+          "claim:tabari-badr-muslim-count-313",
+          "claim:tabari-badr-muslim-count-314",
+          "claim:tabari-badr-muslim-count-318"
+        ],
+        "evidence_note": "Batch 8 groups already-ingested Muslim participant-count claims under the Badr event/count entity cluster; synthetic fixture claims remain marked by their qualifiers."
       },
       {
         "id": "disagreement:quraysh-force-size",
@@ -511,7 +527,18 @@
           "work:ibn-hisham-sira-guillaume",
           "work:waqidi-maghazi-faizer",
           "work:tabari-history-vol-7"
-        ]
+        ],
+        "status": "partially_supported_by_batch_eight_entity_graph",
+        "entity_ids": [
+          "event:badr",
+          "group:quraysh"
+        ],
+        "evidence_claim_ids": [
+          "claim:muslim-badr-enemy-count-1000",
+          "claim:waqidi-badr-quraysh-count-900-1000",
+          "claim:watt-badr-caravan-commercial-stakes"
+        ],
+        "evidence_note": "Batch 8 links the loaded Quraysh/opposing-force count claims. Watt's 950 reference is secondary analysis, not primary event testimony."
       },
       {
         "id": "disagreement:well-control-strategy",
@@ -524,7 +551,22 @@
           "work:ibn-hisham-sira-guillaume",
           "work:waqidi-maghazi-faizer",
           "work:tabari-history-vol-7"
-        ]
+        ],
+        "status": "supported_by_batch_eight_entity_graph",
+        "entity_ids": [
+          "event:badr",
+          "person:al_hubab_ibn_al_mundhir",
+          "place:badr_wells"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-hisham-badr-well-control-hubab",
+          "claim:waqidi-badr-well-control-hubab"
+        ],
+        "evidence_assertion_ids": [
+          "assertion:ibn-hisham-badr-well-control-hubab",
+          "assertion:waqidi-badr-well-control-hubab"
+        ],
+        "evidence_note": "Batch 8 ties the well-control strategy cluster to al-Hubab and Badr wells across Ibn Hisham and al-Waqidi."
       },
       {
         "id": "disagreement:angels-at-badr",
@@ -568,7 +610,20 @@
           "work:ibn-hisham-sira-guillaume",
           "work:sahih-muslim",
           "work:waqidi-maghazi-faizer"
-        ]
+        ],
+        "status": "supported_by_batch_eight_entity_graph",
+        "entity_ids": [
+          "event:badr",
+          "group:badr_prisoners",
+          "person:abu_bakr",
+          "person:umar"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-abi-shayba-badr-prisoner-policy-debate",
+          "claim:muslim-badr-prisoner-ransom-debate",
+          "claim:waqidi-badr-prisoner-ransom-choice"
+        ],
+        "evidence_note": "Batch 8 links loaded prisoner-policy claims across hadith, maghazi, and musannaf layers; Quranic policy implications still need a dedicated verse-level cluster."
       },
       {
         "id": "disagreement:caravan-cause",
@@ -605,7 +660,18 @@
           "work:ibn-hisham-sira-guillaume",
           "dataset:badr-project"
         ],
-        "status": "needs_verification"
+        "status": "source_lead_supported_by_batch_eight_internal_dependency_map",
+        "entity_ids": [
+          "source:musa_ibn_uqba"
+        ],
+        "evidence_passage_ids": [
+          "passage:ibn-sad-badri-prosopography-section"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-sad-badri-source-dependency"
+        ],
+        "usable_as_answer_evidence": false,
+        "evidence_note": "Batch 8 models Musa ibn Uqba as an internal source-dependency lead because Ibn Sa'd's dependency note names him. This does not ingest Musa's Maghazi text."
       },
       {
         "id": "dependency:waqidi-to-ibn-sad",
@@ -692,6 +758,65 @@
           "work and witness normalization",
           "passage candidate discovery",
           "text-reuse assertion candidates"
+        ]
+      }
+    ],
+    "entity_modeling_targets": [
+      {
+        "id": "entity-cluster:badr-core-actors-and-objects",
+        "description": "Core Badr entities used to connect event reports, geography, campaign triggers, prisoner policy, and motifs.",
+        "status": "seeded_from_verified_claim_ids",
+        "entity_ids": [
+          "event:badr",
+          "object:abu_sufyan_caravan",
+          "place:badr_wells",
+          "place:badr_valley",
+          "person:prophet_muhammad",
+          "person:al_hubab_ibn_al_mundhir",
+          "group:badr_prisoners",
+          "motif:angelic_support",
+          "motif:dust_throwing"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-hisham-badr-caravan-cause",
+          "claim:ibn-hisham-badr-well-control-hubab",
+          "claim:muslim-badr-prisoner-ransom-debate",
+          "claim:quran-badr-angelic-reinforcement-1000",
+          "claim:tabari-tafsir-badr-dust-divine-agency"
+        ]
+      },
+      {
+        "id": "entity-cluster:badr-source-authorities",
+        "description": "Source-authority entities used to keep source dependency leads distinct from direct event evidence.",
+        "status": "seeded_from_verified_claim_ids",
+        "entity_ids": [
+          "source:al_waqidi",
+          "source:ibn_ishaq",
+          "source:musa_ibn_uqba",
+          "source:medinan_akhbar",
+          "source:urwa_ibn_al_zubayr_letters"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-sad-badri-source-dependency",
+          "claim:anthony-badr-in-urwa-letter-corpus"
+        ],
+        "source_boundary_note": "Musa and Urwa are modeled as dependency/source-critical leads unless direct source text is verified."
+      },
+      {
+        "id": "entity-cluster:badr-variant-counts",
+        "description": "Count entities and count-claim clusters for Muslim and opposing-force size disagreements.",
+        "status": "seeded_from_verified_claim_ids",
+        "entity_ids": [
+          "event:badr",
+          "count:313",
+          "group:quraysh"
+        ],
+        "evidence_claim_ids": [
+          "claim:badr-muslim-count-313",
+          "claim:ibn-hisham-badr-muslim-count-314",
+          "claim:muslim-badr-muslim-count-319",
+          "claim:muslim-badr-enemy-count-1000",
+          "claim:waqidi-badr-quraysh-count-900-1000"
         ]
       }
     ],
