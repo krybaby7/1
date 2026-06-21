@@ -45,8 +45,8 @@ class RepositoryLoadingTests(unittest.TestCase):
         self.assertEqual(19, len(corpus.source_works))
         self.assertEqual(78, len(corpus.entities))
         self.assertEqual(19, len(corpus.witnesses))
-        self.assertEqual(47, len(corpus.passages))
-        self.assertEqual(60, len(corpus.assertions))
+        self.assertEqual(66, len(corpus.passages))
+        self.assertEqual(83, len(corpus.assertions))
         self.assertIn("claim:badr-muslim-count-313", corpus.claims)
 
     def test_source_family_enum_is_preserved(self):
@@ -211,7 +211,7 @@ class RepositoryLoadingTests(unittest.TestCase):
 
             corpus = load_corpus(root)
 
-        self.assertEqual(60, len(corpus.claims))
+        self.assertEqual(83, len(corpus.claims))
         self.assertIn("assertion:second-identical-claim", corpus.assertions)
 
 

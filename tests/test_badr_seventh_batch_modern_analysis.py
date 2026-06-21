@@ -210,7 +210,7 @@ class BadrSeventhBatchModernAnalysisTests(unittest.TestCase):
             queue_item = queue_by_source[source_id]
 
             self.assertEqual("partially_ingested_verified_paraphrases", candidate["ingestion_status"])
-            self.assertEqual("partially_ingested_verified_paraphrases", queue_item["status"])
+            self.assertEqual("architecture_test_completed_with_selected_anchors", queue_item["status"])
             self.assertEqual(passage_ids, set(candidate["ingested_passage_ids"]))
             self.assertEqual(passage_ids, set(queue_item["ingested_passage_ids"]))
             self.assertEqual("2026-06-20", candidate["verified_date"])
@@ -230,11 +230,13 @@ class BadrSeventhBatchModernAnalysisTests(unittest.TestCase):
         }
 
         self.assertEqual(
-            "partially_supported_by_batch_seven_modern_analysis",
+            "architecture_test_completed_with_selected_anchors",
             disagreements["disagreement:caravan-cause"]["status"],
         )
         self.assertEqual(
             [
+                "claim:ibn-hisham-badr-caravan-cause",
+                "claim:tabari-badr-trigger-amr-hadrami",
                 "claim:watt-badr-caravan-commercial-stakes",
                 "claim:crone-trade-explanation-critique-of-watt",
             ],

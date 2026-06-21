@@ -15,6 +15,9 @@ IBN_SAD_PASSAGE_IDS = {
     "passage:ibn-sad-badri-prosopography-section",
     "passage:ibn-sad-badri-stipend-rank",
 }
+IBN_SAD_COMPLETION_PASSAGE_IDS = IBN_SAD_PASSAGE_IDS | {
+    "passage:ibn-sad-badri-selected-tribal-prosopography",
+}
 IBN_ABI_SHAYBA_PASSAGE_IDS = {
     "passage:ibn-abi-shayba-badr-date-variants",
     "passage:ibn-abi-shayba-badr-angels-and-markers",
@@ -197,9 +200,15 @@ class BadrFourthBatchIngestionTests(unittest.TestCase):
             )
 
             self.assertEqual("partially_ingested_verified_paraphrases", candidate["ingestion_status"])
-            self.assertEqual("partially_ingested_verified_paraphrases", queue_item["status"])
+            self.assertEqual("architecture_test_completed_with_selected_anchors", queue_item["status"])
+            queue_passage_ids = (
+                IBN_SAD_COMPLETION_PASSAGE_IDS
+                if source_id == "work:ibn-sad-tabaqat-badr"
+                else passage_ids
+            )
+
             self.assertEqual(passage_ids, set(candidate["ingested_passage_ids"]))
-            self.assertEqual(passage_ids, set(queue_item["ingested_passage_ids"]))
+            self.assertEqual(queue_passage_ids, set(queue_item["ingested_passage_ids"]))
 
         ibn_abi_shayba_candidate = next(
             item

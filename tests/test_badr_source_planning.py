@@ -108,6 +108,7 @@ class BadrIngestionQueueTests(unittest.TestCase):
                     {
                         "queued_needs_source_text",
                         "partially_ingested_verified_paraphrases",
+                        "architecture_test_completed_with_selected_anchors",
                         "verified_for_mapping_no_direct_import",
                     },
                 )
@@ -134,7 +135,7 @@ class BadrIngestionQueueTests(unittest.TestCase):
                     candidates_by_id[source_id]["ingestion_status"],
                 )
                 self.assertEqual(
-                    "partially_ingested_verified_paraphrases",
+                    "architecture_test_completed_with_selected_anchors",
                     first_batch_items[source_id]["status"],
                 )
                 self.assertTrue(first_batch_items[source_id]["ingested_passage_ids"])

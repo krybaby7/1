@@ -16,6 +16,11 @@ WAQIDI_PASSAGE_IDS = {
     "passage:waqidi-badr-named-angels",
     "passage:waqidi-badr-prisoners-and-ransom",
 }
+WAQIDI_COMPLETION_PASSAGE_IDS = WAQIDI_PASSAGE_IDS | {
+    "passage:waqidi-badr-scouting-water-carriers",
+    "passage:waqidi-badr-single-combat",
+    "passage:waqidi-badr-spoils-distribution",
+}
 WAQIDI_CLAIM_IDS = {
     "claim:waqidi-badr-date-17-ramadan",
     "claim:waqidi-badr-caravan-economic-stakes",
@@ -131,9 +136,9 @@ class BadrThirdBatchIngestionTests(unittest.TestCase):
         )
 
         self.assertEqual("partially_ingested_verified_paraphrases", waqidi_candidate["ingestion_status"])
-        self.assertEqual("partially_ingested_verified_paraphrases", waqidi_queue_item["status"])
+        self.assertEqual("architecture_test_completed_with_selected_anchors", waqidi_queue_item["status"])
         self.assertEqual(WAQIDI_PASSAGE_IDS, set(waqidi_candidate["ingested_passage_ids"]))
-        self.assertEqual(WAQIDI_PASSAGE_IDS, set(waqidi_queue_item["ingested_passage_ids"]))
+        self.assertEqual(WAQIDI_COMPLETION_PASSAGE_IDS, set(waqidi_queue_item["ingested_passage_ids"]))
 
 
 if __name__ == "__main__":

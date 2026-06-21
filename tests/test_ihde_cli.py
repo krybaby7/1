@@ -18,9 +18,9 @@ class CliTests(unittest.TestCase):
         self.assertIn("Source works: 19", stdout.getvalue())
         self.assertIn("Entities: 78", stdout.getvalue())
         self.assertIn("Witnesses: 19", stdout.getvalue())
-        self.assertIn("Passages: 47", stdout.getvalue())
-        self.assertIn("Claims: 60", stdout.getvalue())
-        self.assertIn("Assertions: 60", stdout.getvalue())
+        self.assertIn("Passages: 66", stdout.getvalue())
+        self.assertIn("Claims: 83", stdout.getvalue())
+        self.assertIn("Assertions: 83", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
 
     def test_ask_command_returns_zero_for_grounded_answer(self):

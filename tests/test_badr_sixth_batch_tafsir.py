@@ -177,7 +177,7 @@ class BadrSixthBatchTafsirTests(unittest.TestCase):
             )
 
             self.assertEqual("partially_ingested_verified_paraphrases", candidate["ingestion_status"])
-            self.assertEqual("partially_ingested_verified_paraphrases", queue_item["status"])
+            self.assertEqual("architecture_test_completed_with_selected_anchors", queue_item["status"])
             self.assertEqual(passage_ids, set(candidate["ingested_passage_ids"]))
             self.assertEqual(passage_ids, set(queue_item["ingested_passage_ids"]))
             self.assertEqual("2026-06-20", candidate["verified_date"])
@@ -209,20 +209,34 @@ class BadrSixthBatchTafsirTests(unittest.TestCase):
             dependencies["dependency:later-synthesis-tabari-ibn-kathir"]["evidence_passage_ids"],
         )
         self.assertEqual(
-            "partially_supported_by_batch_six_tafsir_contrast",
+            "architecture_test_completed_with_selected_anchors",
             disagreements["disagreement:angels-at-badr"]["status"],
         )
         self.assertEqual(
             [
-                "claim:ibn-kathir-badr-angel-numbers-harmonized",
+                "claim:quran-badr-angelic-reinforcement-1000",
+                "claim:quran-badr-angelic-reinforcement-3000-5000",
+                "claim:quran-badr-angels-strike-terror",
+                "claim:bukhari-angels-participated-at-badr",
+                "claim:bukhari-gabriel-equipped-at-badr",
+                "claim:muslim-badr-angelic-assistance",
+                "claim:waqidi-badr-named-angels",
                 "claim:tabari-tafsir-badr-angel-count-limited-to-1000",
+                "claim:ibn-kathir-badr-angel-numbers-harmonized",
             ],
             disagreements["disagreement:angels-at-badr"]["evidence_claim_ids"],
         )
         self.assertEqual(
             [
-                "assertion:ibn-kathir-badr-angel-numbers-harmonized",
+                "assertion:quran-8-9-angels-1000",
+                "assertion:quran-badr-angelic-reinforcement-3000-5000",
+                "assertion:quran-badr-angels-strike-terror",
+                "assertion:bukhari-3992-angels-participated",
+                "assertion:bukhari-3995-gabriel-equipped",
+                "assertion:muslim-badr-angelic-assistance",
+                "assertion:waqidi-badr-named-angels",
                 "assertion:tabari-tafsir-badr-angel-count-limited-to-1000",
+                "assertion:ibn-kathir-badr-angel-numbers-harmonized",
             ],
             disagreements["disagreement:angels-at-badr"]["evidence_assertion_ids"],
         )

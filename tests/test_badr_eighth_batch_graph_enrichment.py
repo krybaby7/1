@@ -130,18 +130,19 @@ class BadrEighthBatchGraphEnrichmentTests(unittest.TestCase):
             disagreements["disagreement:quraysh-force-size"]["evidence_claim_ids"],
         )
         self.assertEqual(
-            "supported_by_batch_eight_entity_graph",
+            "architecture_test_completed_with_selected_anchors",
             disagreements["disagreement:well-control-strategy"]["status"],
         )
         self.assertEqual(
             [
                 "claim:ibn-hisham-badr-well-control-hubab",
                 "claim:waqidi-badr-well-control-hubab",
+                "claim:waqidi-badr-scouting-water-carriers",
             ],
             disagreements["disagreement:well-control-strategy"]["evidence_claim_ids"],
         )
         self.assertEqual(
-            HUBAB_WELL_ASSERTION_IDS,
+            HUBAB_WELL_ASSERTION_IDS + ["assertion:waqidi-badr-scouting-water-carriers"],
             disagreements["disagreement:well-control-strategy"]["evidence_assertion_ids"],
         )
         self.assertTrue(
@@ -149,14 +150,16 @@ class BadrEighthBatchGraphEnrichmentTests(unittest.TestCase):
             <= set(self.corpus.assertions)
         )
         self.assertEqual(
-            "supported_by_batch_eight_entity_graph",
+            "architecture_test_completed_with_selected_anchors",
             disagreements["disagreement:prisoner-ransom-policy"]["status"],
         )
         self.assertEqual(
             [
-                "claim:ibn-abi-shayba-badr-prisoner-policy-debate",
+                "claim:quran-badr-prisoners-ransom-warning",
                 "claim:muslim-badr-prisoner-ransom-debate",
                 "claim:waqidi-badr-prisoner-ransom-choice",
+                "claim:ibn-hisham-badr-prisoner-ransom-material",
+                "claim:ibn-abi-shayba-badr-captive-policy-legal-anchor",
             ],
             disagreements["disagreement:prisoner-ransom-policy"]["evidence_claim_ids"],
         )
