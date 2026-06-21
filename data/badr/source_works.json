@@ -222,8 +222,14 @@
         "https://quran.com/en/ali-imran/123-127",
         "https://quran.com/en/al-anfal/1",
         "https://quran.com/en/al-anfal/9",
+        "https://quran.com/en/al-anfal/11",
+        "https://quran.com/en/al-anfal/12",
+        "https://quran.com/en/al-anfal/17",
+        "https://quran.com/en/al-anfal/19",
         "https://quran.com/en/al-anfal/41",
-        "https://quran.com/en/al-anfal/42"
+        "https://quran.com/en/al-anfal/42",
+        "https://quran.com/en/al-anfal/43-44",
+        "https://quran.com/en/al-anfal/67-69"
       ]
     }
   },
@@ -242,6 +248,9 @@
       "provider": "Sunnah.com",
       "verified_urls": [
         "https://sunnah.com/bukhari:3953",
+        "https://sunnah.com/bukhari:3961",
+        "https://sunnah.com/bukhari:3976",
+        "https://sunnah.com/bukhari:3983",
         "https://sunnah.com/bukhari:3992",
         "https://sunnah.com/bukhari:3995"
       ]
