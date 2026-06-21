@@ -104,6 +104,7 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
                 self.assertEqual(1, len(evidence), claim_id)
                 self.assertEqual(passage_id, evidence[0].assertion.passage_id)
                 self.assertEqual(passage_id, evidence[0].passage.id)
+                self.assertEqual("supports", evidence[0].assertion.assertion_type.value)
                 self.assertEqual("seeded", evidence[0].assertion.review_status.value)
 
     def _queue_items_by_source(self):
@@ -201,15 +202,19 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
                 missing_claim_ids = claim_ids - set(self.corpus.claims)
                 self.assertEqual(set(), missing_claim_ids)
 
-                missing_source_layer_claim_ids = {
-                    claim_id
-                    for claim_id in claim_ids
-                    if "source_layer" not in self.corpus.claims[claim_id].qualifiers
-                }
-                self.assertEqual(set(), missing_source_layer_claim_ids)
+                invalid_source_layers = {}
+                for claim_id in claim_ids:
+                    source_layer = self.corpus.claims[claim_id].qualifiers.get("source_layer")
+                    if (
+                        not isinstance(source_layer, str)
+                        or not source_layer.strip()
+                        or source_layer.strip().lower() == "unknown"
+                    ):
+                        invalid_source_layers[claim_id] = source_layer
+                self.assertEqual({}, invalid_source_layers)
 
                 layers = {
-                    self.corpus.claims[claim_id].qualifiers["source_layer"]
+                    self.corpus.claims[claim_id].qualifiers["source_layer"].strip()
                     for claim_id in claim_ids
                 }
                 self.assertGreaterEqual(len(layers), 3, cluster_name)
@@ -254,6 +259,8 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
                     if key == "entity_ids":
                         missing.extend((child_path, item) for item in child if item not in self.corpus.entities)
                     if key == "evidence_passage_ids":
+                        missing.extend((child_path, item) for item in child if item not in self.corpus.passages)
+                    if key == "ingested_passage_ids":
                         missing.extend((child_path, item) for item in child if item not in self.corpus.passages)
                     if key == "evidence_claim_ids":
                         missing.extend((child_path, item) for item in child if item not in self.corpus.claims)
