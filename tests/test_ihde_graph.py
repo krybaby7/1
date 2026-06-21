@@ -11,6 +11,8 @@ FIXTURE_ROOT = Path("data/badr")
 ANGELIC_SUPPORT_EVIDENCE_IDS = [
     "assertion:ibn-kathir-badr-angel-numbers-harmonized",
     "assertion:modern-angelic-motif",
+    "assertion:muslim-badr-angelic-assistance",
+    "assertion:quran-badr-angelic-reinforcement-3000-5000",
     "assertion:tabari-tafsir-badr-angel-count-limited-to-1000",
     "assertion:waqidi-badr-named-angels",
 ]
