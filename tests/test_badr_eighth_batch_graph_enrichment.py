@@ -72,8 +72,8 @@ class BadrEighthBatchGraphEnrichmentTests(unittest.TestCase):
         self.assertGreater(len(all_claim_refs), len(self.corpus.entities))
         self.assertIn("object:abu_sufyan_caravan", all_claim_refs)
         self.assertNotIn("object:abu_sufyan_caravan", unmodeled_refs)
-        self.assertIn("count:319", unmodeled_refs)
-        self.assertIn("concept:meccan_commercial_investment", unmodeled_refs)
+        self.assertNotIn("count:319", unmodeled_refs)
+        self.assertNotIn("concept:meccan_commercial_investment", unmodeled_refs)
 
     def test_graph_returns_evidence_touching_an_entity_with_source_layers(self):
         evidence = self.graph.evidence_touching_entity("person:al_hubab_ibn_al_mundhir")
