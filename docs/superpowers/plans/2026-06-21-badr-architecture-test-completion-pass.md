@@ -164,7 +164,7 @@ Add these passage IDs:
 ```python
 CLASSICAL_PASSAGE_IDS = {
     "passage:ibn-hisham-badr-single-combat",
-    "passage:ibn-hisham-badr-prisoner-consultation",
+    "passage:ibn-hisham-badr-prisoner-ransom-material",
     "passage:ibn-hisham-badr-quraysh-casualties",
     "passage:tabari-badr-prisoners-spoils-casualties",
     "passage:tabari-badr-isnad-variant-source-chain",
@@ -180,7 +180,7 @@ Add these claim IDs:
 ```python
 CLASSICAL_CLAIM_IDS = {
     "claim:ibn-hisham-badr-single-combat",
-    "claim:ibn-hisham-badr-prisoner-consultation",
+    "claim:ibn-hisham-badr-prisoner-ransom-material",
     "claim:ibn-hisham-badr-quraysh-casualties",
     "claim:tabari-badr-prisoners-spoils-variant",
     "claim:tabari-badr-isnad-source-variant",
@@ -285,7 +285,7 @@ FOUNDATIONAL_CLAIM_IDS = {
 
 CLASSICAL_PASSAGE_IDS = {
     "passage:ibn-hisham-badr-single-combat",
-    "passage:ibn-hisham-badr-prisoner-consultation",
+    "passage:ibn-hisham-badr-prisoner-ransom-material",
     "passage:ibn-hisham-badr-quraysh-casualties",
     "passage:tabari-badr-prisoners-spoils-casualties",
     "passage:tabari-badr-isnad-variant-source-chain",
@@ -297,7 +297,7 @@ CLASSICAL_PASSAGE_IDS = {
 
 CLASSICAL_CLAIM_IDS = {
     "claim:ibn-hisham-badr-single-combat",
-    "claim:ibn-hisham-badr-prisoner-consultation",
+    "claim:ibn-hisham-badr-prisoner-ransom-material",
     "claim:ibn-hisham-badr-quraysh-casualties",
     "claim:tabari-badr-prisoners-spoils-variant",
     "claim:tabari-badr-isnad-source-variant",
@@ -748,10 +748,10 @@ CLAIM_SHAPES = {
         "object_ids": ["group:quraysh"],
         "source_layer": "seerah_maghazi",
     },
-    "claim:ibn-hisham-badr-prisoner-consultation": {
+    "claim:ibn-hisham-badr-prisoner-ransom-material": {
         "subject_ids": ["event:badr", "subevent:badr_prisoner_ransom"],
-        "predicate": "reports_prisoner_consultation",
-        "object_ids": ["person:abu_bakr", "person:umar", "group:badr_prisoners", "policy:ransom", "policy:execution"],
+        "predicate": "reports_prisoner_ransom_material",
+        "object_ids": ["group:badr_prisoners", "policy:ransom", "concept:quranic_prisoner_warning"],
         "source_layer": "seerah_maghazi",
     },
     "claim:ibn-hisham-badr-quraysh-casualties": {

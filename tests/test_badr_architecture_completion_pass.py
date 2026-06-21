@@ -67,7 +67,7 @@ FOUNDATIONAL_CLAIM_IDS = set(FOUNDATIONAL_CLAIM_TO_PASSAGE_ID)
 
 CLASSICAL_CLAIM_TO_PASSAGE_ID = {
     "claim:ibn-hisham-badr-single-combat": "passage:ibn-hisham-badr-single-combat",
-    "claim:ibn-hisham-badr-prisoner-consultation": "passage:ibn-hisham-badr-prisoner-consultation",
+    "claim:ibn-hisham-badr-prisoner-ransom-material": "passage:ibn-hisham-badr-prisoner-ransom-material",
     "claim:ibn-hisham-badr-quraysh-casualties": "passage:ibn-hisham-badr-quraysh-casualties",
     "claim:tabari-badr-prisoners-spoils-variant": "passage:tabari-badr-prisoners-spoils-casualties",
     "claim:tabari-badr-isnad-source-variant": "passage:tabari-badr-isnad-variant-source-chain",
