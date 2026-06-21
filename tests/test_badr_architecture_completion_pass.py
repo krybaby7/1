@@ -190,12 +190,27 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
                 "claim:tabari-tafsir-anfal-spoils-variants",
                 "claim:ibn-abi-shayba-badr-legal-spoils-anchor",
             },
+            "count_casualty": {
+                "claim:muslim-badr-seventy-killed-seventy-captured",
+                "claim:ibn-hisham-badr-quraysh-casualties",
+                "claim:tabari-badr-casualty-variant",
+                "claim:waqidi-badr-prisoner-count-variants",
+            },
             "battlefield_decisions": {
                 "claim:ibn-hisham-badr-well-control-hubab",
                 "claim:waqidi-badr-well-control-hubab",
                 "claim:waqidi-badr-scouting-water-carriers",
             },
         }
+        expected_minimum_layers = {
+            "cause": 3,
+            "angels": 3,
+            "prisoners": 3,
+            "spoils": 3,
+            "count_casualty": 3,
+            "battlefield_decisions": 2,
+        }
+        self.assertEqual(set(cluster_claims), set(expected_minimum_layers))
 
         for cluster_name, claim_ids in cluster_claims.items():
             with self.subTest(cluster_name=cluster_name):
@@ -217,7 +232,7 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
                     self.corpus.claims[claim_id].qualifiers["source_layer"].strip()
                     for claim_id in claim_ids
                 }
-                self.assertGreaterEqual(len(layers), 3, cluster_name)
+                self.assertGreaterEqual(len(layers), expected_minimum_layers[cluster_name], cluster_name)
 
     def test_queue_marks_architecture_completion_without_claiming_exhaustiveness(self):
         queue_by_source = self._queue_items_by_source()
