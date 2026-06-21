@@ -48,59 +48,46 @@ COMPLETION_ENTITY_IDS = {
     "verse:quran_8_67_69",
 }
 
-FOUNDATIONAL_PASSAGE_IDS = {
-    "passage:quran-3-124-127-angel-reassurance",
-    "passage:quran-8-11-rain-security",
-    "passage:quran-8-12-angelic-terror",
-    "passage:quran-8-17-dust-throwing",
-    "passage:quran-8-19-victory-judgment",
-    "passage:quran-8-43-44-mutual-underestimation",
-    "passage:quran-8-67-69-prisoners-ransom-warning",
-    "passage:bukhari-badr-abu-jahl-death",
-    "passage:bukhari-badr-dead-cast-into-well",
-    "passage:bukhari-badr-hatib-badri-merit",
+FOUNDATIONAL_CLAIM_TO_PASSAGE_ID = {
+    "claim:quran-badr-angelic-reinforcement-3000-5000": "passage:quran-3-124-127-angel-reassurance",
+    "claim:quran-badr-rain-security": "passage:quran-8-11-rain-security",
+    "claim:quran-badr-angels-strike-terror": "passage:quran-8-12-angelic-terror",
+    "claim:quran-badr-dust-throwing-divine-agency": "passage:quran-8-17-dust-throwing",
+    "claim:quran-badr-victory-judgment": "passage:quran-8-19-victory-judgment",
+    "claim:quran-badr-mutual-underestimation": "passage:quran-8-43-44-mutual-underestimation",
+    "claim:quran-badr-prisoners-ransom-warning": "passage:quran-8-67-69-prisoners-ransom-warning",
+    "claim:bukhari-badr-abu-jahl-death": "passage:bukhari-badr-abu-jahl-death",
+    "claim:bukhari-badr-dead-cast-into-well": "passage:bukhari-badr-dead-cast-into-well",
+    "claim:bukhari-badr-hatib-badri-merit": "passage:bukhari-badr-hatib-badri-merit",
+    "claim:muslim-badr-angelic-assistance": "passage:muslim-1763-badr-counts-prisoners",
 }
 
-FOUNDATIONAL_CLAIM_IDS = {
-    "claim:quran-badr-angelic-reinforcement-3000-5000",
-    "claim:quran-badr-rain-security",
-    "claim:quran-badr-angels-strike-terror",
-    "claim:quran-badr-dust-throwing-divine-agency",
-    "claim:quran-badr-victory-judgment",
-    "claim:quran-badr-mutual-underestimation",
-    "claim:quran-badr-prisoners-ransom-warning",
-    "claim:bukhari-badr-abu-jahl-death",
-    "claim:bukhari-badr-dead-cast-into-well",
-    "claim:bukhari-badr-hatib-badri-merit",
-    "claim:muslim-badr-angelic-assistance",
+FOUNDATIONAL_PASSAGE_IDS = set(FOUNDATIONAL_CLAIM_TO_PASSAGE_ID.values())
+FOUNDATIONAL_CLAIM_IDS = set(FOUNDATIONAL_CLAIM_TO_PASSAGE_ID)
+
+CLASSICAL_CLAIM_TO_PASSAGE_ID = {
+    "claim:ibn-hisham-badr-single-combat": "passage:ibn-hisham-badr-single-combat",
+    "claim:ibn-hisham-badr-prisoner-consultation": "passage:ibn-hisham-badr-prisoner-consultation",
+    "claim:ibn-hisham-badr-quraysh-casualties": "passage:ibn-hisham-badr-quraysh-casualties",
+    "claim:tabari-badr-prisoners-spoils-variant": "passage:tabari-badr-prisoners-spoils-casualties",
+    "claim:tabari-badr-isnad-source-variant": "passage:tabari-badr-isnad-variant-source-chain",
+    "claim:tabari-badr-casualty-variant": "passage:tabari-badr-prisoners-spoils-casualties",
+    "claim:waqidi-badr-scouting-water-carriers": "passage:waqidi-badr-scouting-water-carriers",
+    "claim:waqidi-badr-single-combat": "passage:waqidi-badr-single-combat",
+    "claim:waqidi-badr-spoils-distribution": "passage:waqidi-badr-spoils-distribution",
+    "claim:ibn-sad-badri-prosopography-selected-tribes": (
+        "passage:ibn-sad-badri-selected-tribal-prosopography"
+    ),
+    "claim:ibn-abi-shayba-badr-legal-spoils-anchor": (
+        "passage:ibn-abi-shayba-badr-spoils-and-prisoner-policy"
+    ),
+    "claim:ibn-abi-shayba-badr-captive-policy-legal-anchor": (
+        "passage:ibn-abi-shayba-badr-spoils-and-prisoner-policy"
+    ),
 }
 
-CLASSICAL_PASSAGE_IDS = {
-    "passage:ibn-hisham-badr-single-combat",
-    "passage:ibn-hisham-badr-prisoner-consultation",
-    "passage:ibn-hisham-badr-quraysh-casualties",
-    "passage:tabari-badr-prisoners-spoils-casualties",
-    "passage:tabari-badr-isnad-variant-source-chain",
-    "passage:waqidi-badr-scouting-water-carriers",
-    "passage:waqidi-badr-single-combat",
-    "passage:waqidi-badr-spoils-distribution",
-    "passage:ibn-sad-badri-selected-tribal-prosopography",
-}
-
-CLASSICAL_CLAIM_IDS = {
-    "claim:ibn-hisham-badr-single-combat",
-    "claim:ibn-hisham-badr-prisoner-consultation",
-    "claim:ibn-hisham-badr-quraysh-casualties",
-    "claim:tabari-badr-prisoners-spoils-variant",
-    "claim:tabari-badr-isnad-source-variant",
-    "claim:tabari-badr-casualty-variant",
-    "claim:waqidi-badr-scouting-water-carriers",
-    "claim:waqidi-badr-single-combat",
-    "claim:waqidi-badr-spoils-distribution",
-    "claim:ibn-sad-badri-prosopography-selected-tribes",
-    "claim:ibn-abi-shayba-badr-legal-spoils-anchor",
-    "claim:ibn-abi-shayba-badr-captive-policy-legal-anchor",
-}
+CLASSICAL_PASSAGE_IDS = set(CLASSICAL_CLAIM_TO_PASSAGE_ID.values())
+CLASSICAL_CLAIM_IDS = set(CLASSICAL_CLAIM_TO_PASSAGE_ID)
 
 
 class BadrArchitectureCompletionPassTests(unittest.TestCase):
@@ -110,8 +97,30 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
         cls.graph = ResearchGraph(cls.corpus)
         cls.queue = json.loads((FIXTURE_ROOT / "ingestion_queue.json").read_text(encoding="utf-8"))
 
+    def _assert_expected_evidence_anchors(self, claim_to_passage_id):
+        for claim_id, passage_id in claim_to_passage_id.items():
+            with self.subTest(claim_id=claim_id):
+                evidence = self.graph.evidence_for_claim(claim_id)
+                self.assertEqual(1, len(evidence), claim_id)
+                self.assertEqual(passage_id, evidence[0].assertion.passage_id)
+                self.assertEqual(passage_id, evidence[0].passage.id)
+                self.assertEqual("seeded", evidence[0].assertion.review_status.value)
+
+    def _queue_items_by_source(self):
+        queue_by_source = {}
+        duplicates = []
+        for batch in self.queue["batches"]:
+            for item in batch["items"]:
+                source_id = item["source_id"]
+                if source_id in queue_by_source:
+                    duplicates.append(source_id)
+                queue_by_source[source_id] = item
+
+        self.assertEqual([], duplicates)
+        return queue_by_source
+
     def test_completion_entities_are_loaded(self):
-        self.assertTrue(COMPLETION_ENTITY_IDS <= set(self.corpus.entities))
+        self.assertEqual(set(), COMPLETION_ENTITY_IDS - set(self.corpus.entities))
         for entity_id in COMPLETION_ENTITY_IDS:
             self.assertEqual(
                 "batch:badr-09-architecture-test-completion",
@@ -119,20 +128,28 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
             )
 
     def test_foundational_architecture_test_anchors_are_loaded(self):
-        self.assertTrue(FOUNDATIONAL_PASSAGE_IDS <= set(self.corpus.passages))
-        self.assertTrue(FOUNDATIONAL_CLAIM_IDS <= set(self.corpus.claims))
-        for claim_id in FOUNDATIONAL_CLAIM_IDS:
-            evidence = self.graph.evidence_for_claim(claim_id)
-            self.assertEqual(1, len(evidence), claim_id)
-            self.assertEqual("seeded", evidence[0].assertion.review_status.value)
+        missing_passage_ids = FOUNDATIONAL_PASSAGE_IDS - set(self.corpus.passages)
+        missing_claim_ids = FOUNDATIONAL_CLAIM_IDS - set(self.corpus.claims)
+        with self.subTest("passage_ids"):
+            self.assertEqual(set(), missing_passage_ids)
+        with self.subTest("claim_ids"):
+            self.assertEqual(set(), missing_claim_ids)
+        if missing_passage_ids or missing_claim_ids:
+            return
+
+        self._assert_expected_evidence_anchors(FOUNDATIONAL_CLAIM_TO_PASSAGE_ID)
 
     def test_classical_architecture_test_anchors_are_loaded(self):
-        self.assertTrue(CLASSICAL_PASSAGE_IDS <= set(self.corpus.passages))
-        self.assertTrue(CLASSICAL_CLAIM_IDS <= set(self.corpus.claims))
-        for claim_id in CLASSICAL_CLAIM_IDS:
-            evidence = self.graph.evidence_for_claim(claim_id)
-            self.assertEqual(1, len(evidence), claim_id)
-            self.assertEqual("seeded", evidence[0].assertion.review_status.value)
+        missing_passage_ids = CLASSICAL_PASSAGE_IDS - set(self.corpus.passages)
+        missing_claim_ids = CLASSICAL_CLAIM_IDS - set(self.corpus.claims)
+        with self.subTest("passage_ids"):
+            self.assertEqual(set(), missing_passage_ids)
+        with self.subTest("claim_ids"):
+            self.assertEqual(set(), missing_claim_ids)
+        if missing_passage_ids or missing_claim_ids:
+            return
+
+        self._assert_expected_evidence_anchors(CLASSICAL_CLAIM_TO_PASSAGE_ID)
 
     def test_completion_pass_reaches_target_density(self):
         self.assertEqual(19, len(self.corpus.source_works))
@@ -180,18 +197,25 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
         }
 
         for cluster_name, claim_ids in cluster_claims.items():
-            layers = {
-                self.corpus.claims[claim_id].qualifiers.get("source_layer", "unknown")
-                for claim_id in claim_ids
-            }
-            self.assertGreaterEqual(len(layers), 3, cluster_name)
+            with self.subTest(cluster_name=cluster_name):
+                missing_claim_ids = claim_ids - set(self.corpus.claims)
+                self.assertEqual(set(), missing_claim_ids)
+
+                missing_source_layer_claim_ids = {
+                    claim_id
+                    for claim_id in claim_ids
+                    if "source_layer" not in self.corpus.claims[claim_id].qualifiers
+                }
+                self.assertEqual(set(), missing_source_layer_claim_ids)
+
+                layers = {
+                    self.corpus.claims[claim_id].qualifiers["source_layer"]
+                    for claim_id in claim_ids
+                }
+                self.assertGreaterEqual(len(layers), 3, cluster_name)
 
     def test_queue_marks_architecture_completion_without_claiming_exhaustiveness(self):
-        queue_by_source = {
-            item["source_id"]: item
-            for batch in self.queue["batches"]
-            for item in batch["items"]
-        }
+        queue_by_source = self._queue_items_by_source()
 
         completed_sources = {
             "work:quran",
@@ -235,6 +259,10 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
                         missing.extend((child_path, item) for item in child if item not in self.corpus.claims)
                     if key == "evidence_assertion_ids":
                         missing.extend((child_path, item) for item in child if item not in self.corpus.assertions)
+                    if key == "source_id" and (
+                        not isinstance(child, str) or child not in self.corpus.source_works
+                    ):
+                        missing.append((child_path, child))
                     walk(child, child_path)
             elif isinstance(value, list):
                 for index, child in enumerate(value):
@@ -249,13 +277,16 @@ class BadrArchitectureCompletionPassTests(unittest.TestCase):
             for item in self.queue["graph_modeling_targets"]["source_dependencies"]
         }
 
-        musa = dependencies["dependency:musa-zuhri-ibn-ishaq"]
-        urwa = dependencies["dependency:urwa-letters-sira-maghazi"]
-
-        self.assertFalse(musa["usable_as_answer_evidence"])
-        self.assertFalse(urwa["usable_as_answer_evidence"])
-        self.assertEqual("source_lead_only_needs_direct_text", musa["direct_text_status"])
-        self.assertEqual("source_lead_only_needs_direct_text", urwa["direct_text_status"])
+        for dependency_id in [
+            "dependency:musa-zuhri-ibn-ishaq",
+            "dependency:urwa-letters-sira-maghazi",
+        ]:
+            with self.subTest(dependency_id=dependency_id):
+                dependency = dependencies[dependency_id]
+                missing_fields = {"usable_as_answer_evidence", "direct_text_status"} - set(dependency)
+                self.assertEqual(set(), missing_fields)
+                self.assertFalse(dependency["usable_as_answer_evidence"])
+                self.assertEqual("source_lead_only_needs_direct_text", dependency["direct_text_status"])
 
 
 if __name__ == "__main__":
