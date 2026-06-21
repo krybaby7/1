@@ -43,7 +43,7 @@ class RepositoryLoadingTests(unittest.TestCase):
             corpus = load_corpus(root)
 
         self.assertEqual(19, len(corpus.source_works))
-        self.assertEqual(41, len(corpus.entities))
+        self.assertEqual(78, len(corpus.entities))
         self.assertEqual(19, len(corpus.witnesses))
         self.assertEqual(47, len(corpus.passages))
         self.assertEqual(60, len(corpus.assertions))
