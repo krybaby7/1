@@ -17,7 +17,8 @@ from .llm import (
 from .render import render_response
 from .repository import load_corpus
 from .retrieval import VectorRetrievalConfigurationError
-from .retrieval_eval import evaluate_retrieval, render_retrieval_eval_report
+from .retrieval_compare import compare_retrieval_modes, render_retrieval_comparison_report
+from .retrieval_eval import badr_retrieval_cases, evaluate_retrieval, render_retrieval_eval_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,7 +41,31 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Vector retrieval mode for the benchmark comparison",
     )
+    eval_retrieval.add_argument(
+        "--case-set",
+        choices=("default", "semantic", "all"),
+        default="default",
+        help="Retrieval benchmark case set",
+    )
     eval_retrieval.add_argument("--json", action="store_true", help="Render the retrieval report as JSON")
+
+    compare_retrieval = subparsers.add_parser(
+        "compare-retrieval",
+        help="Compare retrieval benchmark results across vector modes",
+    )
+    compare_retrieval.add_argument("--corpus", default="data/badr")
+    compare_retrieval.add_argument(
+        "--modes",
+        default="none,tfidf",
+        help="Comma-separated vector retrieval modes to compare against none",
+    )
+    compare_retrieval.add_argument(
+        "--case-set",
+        choices=("default", "semantic", "all"),
+        default="default",
+        help="Retrieval benchmark case set",
+    )
+    compare_retrieval.add_argument("--json", action="store_true", help="Render the comparison report as JSON")
 
     return parser
 
@@ -95,7 +120,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "eval-retrieval":
         try:
-            report = evaluate_retrieval(corpus, vector_mode=args.vector_mode)
+            report = evaluate_retrieval(
+                corpus,
+                cases=badr_retrieval_cases(args.case_set),
+                vector_mode=args.vector_mode,
+            )
         except VectorRetrievalConfigurationError as exc:
             print(str(exc), file=sys.stderr)
             return 1
@@ -103,6 +132,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
         else:
             rendered = render_retrieval_eval_report(report)
+            print(rendered, end="" if rendered.endswith("\n") else "\n")
+        return 0 if report.passed else 1
+
+    if args.command == "compare-retrieval":
+        try:
+            report = compare_retrieval_modes(
+                corpus,
+                args.modes,
+                badr_retrieval_cases(args.case_set),
+            )
+        except VectorRetrievalConfigurationError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
+        else:
+            rendered = render_retrieval_comparison_report(report)
             print(rendered, end="" if rendered.endswith("\n") else "\n")
         return 0 if report.passed else 1
 

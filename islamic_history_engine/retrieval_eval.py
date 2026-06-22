@@ -52,6 +52,9 @@ class RetrievalCaseResult:
     source_family_summary: dict[str, int]
     source_family_count: int
     route_summary: dict[str, int]
+    candidate_assertion_ids: list[str]
+    candidate_count: int
+    candidate_route_summary: dict[str, int]
     variant_cluster_ids: list[str]
     variant_cluster_count: int
     cautioned_assertion_ids: list[str]
@@ -79,6 +82,9 @@ class RetrievalCaseResult:
             "source_family_summary": self.source_family_summary,
             "source_family_count": self.source_family_count,
             "route_summary": self.route_summary,
+            "candidate_assertion_ids": self.candidate_assertion_ids,
+            "candidate_count": self.candidate_count,
+            "candidate_route_summary": self.candidate_route_summary,
             "variant_cluster_ids": self.variant_cluster_ids,
             "variant_cluster_count": self.variant_cluster_count,
             "cautioned_assertion_ids": self.cautioned_assertion_ids,
@@ -222,6 +228,90 @@ def default_badr_retrieval_cases() -> list[RetrievalBenchmarkCase]:
     ]
 
 
+def default_badr_semantic_stress_cases() -> list[RetrievalBenchmarkCase]:
+    return [
+        RetrievalBenchmarkCase(
+            id="semantic-material-command-restraint",
+            question="At Badr, how do material allocation, captives, and divine command fit together?",
+            expected_assertion_ids=(
+                "assertion:quran-8-1-spoils",
+                "assertion:quran-badr-prisoners-ransom-warning",
+                "assertion:quran-badr-dust-throwing-divine-agency",
+            ),
+            min_source_work_count=3,
+            min_source_family_count=2,
+            max_selected_assertion_count=16,
+            max_direct_assertion_count=16,
+            max_prompt_char_count=30000,
+        ),
+        RetrievalBenchmarkCase(
+            id="semantic-source-boundaries",
+            question="At Badr, which source-dependency boundaries around Urwa and Musa matter?",
+            expected_source_lead_assertion_ids=(
+                "assertion:ibn-sad-badri-source-dependency",
+                "assertion:tabari-badr-isnad-source-variant",
+            ),
+            min_source_work_count=2,
+            min_source_family_count=2,
+            max_selected_assertion_count=12,
+            max_direct_assertion_count=0,
+            max_prompt_char_count=30000,
+            expect_no_direct_evidence=True,
+        ),
+        RetrievalBenchmarkCase(
+            id="semantic-opposing-losses-captives",
+            question="At Badr, how are opposing-side casualties and captives represented?",
+            expected_assertion_ids=(
+                "assertion:ibn-hisham-badr-quraysh-casualties",
+                "assertion:tabari-badr-casualty-variant",
+            ),
+            min_source_work_count=3,
+            min_source_family_count=2,
+            max_selected_assertion_count=16,
+            max_direct_assertion_count=16,
+            max_prompt_char_count=30000,
+        ),
+        RetrievalBenchmarkCase(
+            id="semantic-water-positioning",
+            question="At Badr, what does the corpus preserve about tactical control of water access before fighting?",
+            expected_assertion_ids=(
+                "assertion:ibn-hisham-badr-well-control-hubab",
+                "assertion:waqidi-badr-well-control-hubab",
+            ),
+            min_source_work_count=2,
+            min_source_family_count=1,
+            max_selected_assertion_count=16,
+            max_direct_assertion_count=16,
+            max_prompt_char_count=30000,
+        ),
+        RetrievalBenchmarkCase(
+            id="semantic-human-divine-agency",
+            question="At Badr, where does evidence distinguish human action from divine agency in fighting?",
+            expected_assertion_ids=(
+                "assertion:quran-badr-dust-throwing-divine-agency",
+                "assertion:ibn-kathir-badr-dust-divine-agency",
+                "assertion:tabari-tafsir-badr-dust-divine-agency",
+            ),
+            min_source_work_count=3,
+            min_source_family_count=2,
+            max_selected_assertion_count=16,
+            max_direct_assertion_count=16,
+            max_prompt_char_count=30000,
+        ),
+    ]
+
+
+def badr_retrieval_cases(case_set: str = "default") -> list[RetrievalBenchmarkCase]:
+    normalized = case_set.strip().lower()
+    if normalized == "default":
+        return default_badr_retrieval_cases()
+    if normalized == "semantic":
+        return default_badr_semantic_stress_cases()
+    if normalized == "all":
+        return [*default_badr_retrieval_cases(), *default_badr_semantic_stress_cases()]
+    raise ValueError("case_set must be one of: default, semantic, all")
+
+
 def evaluate_retrieval(
     corpus: Corpus,
     cases: Iterable[RetrievalBenchmarkCase] | None = None,
@@ -261,9 +351,11 @@ def render_retrieval_eval_report(report: RetrievalEvalReport) -> str:
                 f"Question: {result.question}",
                 f"Selected claims: {len(result.selected_claim_ids)}",
                 f"Selected assertions: {len(result.selected_assertion_ids)}",
+                f"Candidate assertions: {result.candidate_count}",
                 f"Source works: {result.source_work_count}",
                 f"Source families: {result.source_family_count}",
                 f"Routes: {_format_summary(result.route_summary)}",
+                f"Candidate routes: {_format_summary(result.candidate_route_summary)}",
                 f"Variant clusters: {result.variant_cluster_count}",
                 f"Prompt characters: {result.prompt_char_count}",
             ]
@@ -298,6 +390,8 @@ def _evaluate_case(
     source_work_ids = _source_work_ids(corpus, package.evidence_records)
     source_family_summary = _source_family_summary(corpus, package.evidence_records)
     route_summary = _route_summary(package)
+    candidate_assertion_ids = _candidate_assertion_ids(package)
+    candidate_route_summary = _candidate_route_summary(package)
     variant_cluster_ids = package.variant_cluster_ids
     prompt_ids = _prompt_ids(prompt_package)
     prompt_char_count = len(prompt_package.prompt)
@@ -352,6 +446,9 @@ def _evaluate_case(
         source_family_summary=source_family_summary,
         source_family_count=len(source_family_summary),
         route_summary=route_summary,
+        candidate_assertion_ids=candidate_assertion_ids,
+        candidate_count=len(candidate_assertion_ids),
+        candidate_route_summary=candidate_route_summary,
         variant_cluster_ids=variant_cluster_ids,
         variant_cluster_count=len(variant_cluster_ids),
         cautioned_assertion_ids=cautioned_assertion_ids,
@@ -517,6 +614,20 @@ def _route_summary(package: EvidencePackage) -> dict[str, int]:
     for candidate in package.candidates:
         if candidate.assertion_id not in selected_assertion_ids:
             continue
+        for route in candidate.route.split("+"):
+            if not route:
+                continue
+            summary[route] = summary.get(route, 0) + 1
+    return dict(sorted(summary.items()))
+
+
+def _candidate_assertion_ids(package: EvidencePackage) -> list[str]:
+    return [candidate.assertion_id for candidate in package.candidates]
+
+
+def _candidate_route_summary(package: EvidencePackage) -> dict[str, int]:
+    summary: dict[str, int] = {}
+    for candidate in package.candidates:
         for route in candidate.route.split("+"):
             if not route:
                 continue

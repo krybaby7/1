@@ -231,6 +231,21 @@ class CliTests(unittest.TestCase):
         self.assertEqual(6, payload["case_count"])
         self.assertEqual("broad-disagreement", payload["results"][0]["case_id"])
         self.assertIn("selected_claim_ids", payload["results"][0])
+        self.assertIn("candidate_assertion_ids", payload["results"][0])
+        self.assertIn("candidate_count", payload["results"][0])
+        self.assertIn("candidate_route_summary", payload["results"][0])
+        self.assertEqual("", stderr.getvalue())
+
+    def test_eval_retrieval_command_accepts_case_set_all(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            exit_code = main(["eval-retrieval", "--corpus", "data/badr", "--case-set", "all"])
+
+        self.assertEqual(0, exit_code)
+        self.assertIn("Cases: 11/11 passed", stdout.getvalue())
+        self.assertIn("semantic-human-divine-agency", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
 
     def test_eval_retrieval_embedding_mode_reports_configuration_errors_without_traceback(self):
@@ -263,6 +278,72 @@ class CliTests(unittest.TestCase):
 
         self.assertEqual(1, exit_code)
         self.assertEqual("failed report\n", stdout.getvalue())
+        self.assertEqual("", stderr.getvalue())
+
+    def test_compare_retrieval_command_renders_text_report(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            exit_code = main(
+                ["compare-retrieval", "--corpus", "data/badr", "--modes", "none,tfidf", "--case-set", "all"]
+            )
+
+        self.assertEqual(0, exit_code)
+        self.assertIn("# Retrieval Mode Comparison", stdout.getvalue())
+        self.assertIn("Baseline: none", stdout.getvalue())
+        self.assertIn("## none: PASS", stdout.getvalue())
+        self.assertIn("## tfidf: PASS", stdout.getvalue())
+        self.assertIn("semantic-human-divine-agency", stdout.getvalue())
+        self.assertEqual("", stderr.getvalue())
+
+    def test_compare_retrieval_json_output_shape(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            exit_code = main(
+                ["compare-retrieval", "--corpus", "data/badr", "--modes", "none,tfidf", "--json"]
+            )
+
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(0, exit_code)
+        self.assertTrue(payload["passed"])
+        self.assertEqual("none", payload["baseline_mode"])
+        self.assertEqual(["none", "tfidf"], [mode["mode"] for mode in payload["mode_reports"]])
+        self.assertIn("candidate_assertions_added", payload["mode_reports"][1]["cases"][0])
+        self.assertEqual("", stderr.getvalue())
+
+    def test_compare_retrieval_embedding_mode_reports_configuration_errors_without_traceback(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with patch.dict(os.environ, {"IHDE_EMBEDDING_MODEL": ""}, clear=False):
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                exit_code = main(
+                    ["compare-retrieval", "--corpus", "data/badr", "--modes", "none,embedding"]
+                )
+
+        self.assertEqual(1, exit_code)
+        self.assertEqual("", stdout.getvalue())
+        self.assertIn("IHDE_EMBEDDING_MODEL is required", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
+
+    def test_compare_retrieval_returns_one_when_report_fails(self):
+        @dataclass(frozen=True)
+        class FakeReport:
+            passed: bool = False
+
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with patch("islamic_history_engine.cli.compare_retrieval_modes", return_value=FakeReport()):
+            with patch("islamic_history_engine.cli.render_retrieval_comparison_report", return_value="failed comparison"):
+                with redirect_stdout(stdout), redirect_stderr(stderr):
+                    exit_code = main(["compare-retrieval", "--corpus", "data/badr", "--modes", "none,tfidf"])
+
+        self.assertEqual(1, exit_code)
+        self.assertEqual("failed comparison\n", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
 
 

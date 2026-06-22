@@ -6,7 +6,9 @@ from islamic_history_engine.repository import load_corpus
 from islamic_history_engine.retrieval import FakeEmbeddingProvider
 from islamic_history_engine.retrieval_eval import (
     RetrievalBenchmarkCase,
+    badr_retrieval_cases,
     default_badr_retrieval_cases,
+    default_badr_semantic_stress_cases,
     evaluate_retrieval,
     render_retrieval_eval_report,
 )
@@ -53,6 +55,46 @@ class RetrievalEvaluationTests(unittest.TestCase):
         out_of_corpus = next(case for case in cases if case.id == "out-of-corpus")
         self.assertTrue(out_of_corpus.expect_refusal)
 
+    def test_semantic_case_list_ids_and_expectations(self):
+        cases = default_badr_semantic_stress_cases()
+
+        self.assertEqual(
+            [
+                "semantic-material-command-restraint",
+                "semantic-source-boundaries",
+                "semantic-opposing-losses-captives",
+                "semantic-water-positioning",
+                "semantic-human-divine-agency",
+            ],
+            [case.id for case in cases],
+        )
+        material = cases[0]
+        self.assertIn("assertion:quran-8-1-spoils", material.expected_assertion_ids)
+        self.assertIn("assertion:quran-badr-prisoners-ransom-warning", material.expected_assertion_ids)
+        self.assertIn("assertion:quran-badr-dust-throwing-divine-agency", material.expected_assertion_ids)
+        boundary = next(case for case in cases if case.id == "semantic-source-boundaries")
+        self.assertEqual((), boundary.expected_assertion_ids)
+        self.assertIn(
+            "assertion:ibn-sad-badri-source-dependency",
+            boundary.expected_source_lead_assertion_ids,
+        )
+        self.assertEqual(0, boundary.max_direct_assertion_count)
+        self.assertTrue(boundary.expect_no_direct_evidence)
+
+    def test_badr_retrieval_case_sets_select_expected_cases(self):
+        default_cases = badr_retrieval_cases("default")
+        semantic_cases = badr_retrieval_cases("semantic")
+        all_cases = badr_retrieval_cases("all")
+
+        self.assertEqual(default_badr_retrieval_cases(), default_cases)
+        self.assertEqual(default_badr_semantic_stress_cases(), semantic_cases)
+        self.assertEqual(
+            [case.id for case in default_cases] + [case.id for case in semantic_cases],
+            [case.id for case in all_cases],
+        )
+        with self.assertRaises(ValueError):
+            badr_retrieval_cases("unknown")
+
     def test_report_passes_on_current_badr_fixture(self):
         report = evaluate_retrieval(self.corpus)
 
@@ -71,6 +113,32 @@ class RetrievalEvaluationTests(unittest.TestCase):
         self.assertLessEqual(broad_result.prompt_char_count, 30000)
         self.assertIn("source_family_summary", broad_result.to_dict())
         self.assertIn("route_summary", broad_result.to_dict())
+        self.assertIn("candidate_assertion_ids", broad_result.to_dict())
+        self.assertIn("candidate_count", broad_result.to_dict())
+        self.assertIn("candidate_route_summary", broad_result.to_dict())
+
+    def test_report_tracks_candidate_routes_separately_from_selected_routes(self):
+        report = evaluate_retrieval(self.corpus, vector_mode="tfidf")
+        natural_angels = next(result for result in report.results if result.case_id == "natural-angels")
+        rendered = render_retrieval_eval_report(report)
+
+        self.assertTrue(report.passed)
+        self.assertGreater(natural_angels.candidate_count, len(natural_angels.selected_assertion_ids))
+        self.assertIn("vector_tfidf", natural_angels.candidate_route_summary)
+        self.assertIn("candidate_route_summary", natural_angels.to_dict())
+        self.assertIn("Candidate assertions:", rendered)
+        self.assertIn("Candidate routes:", rendered)
+
+    def test_semantic_stress_cases_pass_for_none_and_tfidf_modes(self):
+        cases = badr_retrieval_cases("semantic")
+
+        none_report = evaluate_retrieval(self.corpus, cases=cases, vector_mode="none")
+        tfidf_report = evaluate_retrieval(self.corpus, cases=cases, vector_mode="tfidf")
+
+        self.assertTrue(none_report.passed)
+        self.assertTrue(tfidf_report.passed)
+        self.assertEqual(len(cases), none_report.case_count)
+        self.assertEqual(len(cases), tfidf_report.case_count)
 
     def test_report_tracks_route_contributions_without_breaking_package_caps(self):
         report = evaluate_retrieval(self.corpus)
