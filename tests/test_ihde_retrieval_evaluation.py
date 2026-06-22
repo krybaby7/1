@@ -1,0 +1,178 @@
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from islamic_history_engine.repository import load_corpus
+from islamic_history_engine.retrieval_eval import (
+    RetrievalBenchmarkCase,
+    default_badr_retrieval_cases,
+    evaluate_retrieval,
+    render_retrieval_eval_report,
+)
+
+
+FIXTURE_ROOT = Path("data/badr")
+
+
+class RetrievalEvaluationTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(FIXTURE_ROOT)
+
+    def test_default_case_list_ids_and_expectations(self):
+        cases = default_badr_retrieval_cases()
+
+        self.assertEqual(
+            [
+                "broad-disagreement",
+                "natural-angels",
+                "theme-synthesis",
+                "source-boundaries",
+                "out-of-corpus",
+                "llm-prompt-gating",
+            ],
+            [case.id for case in cases],
+        )
+        broad = cases[0]
+        self.assertIn("claim:badr-muslim-count-313", broad.expected_claim_ids)
+        self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", broad.expected_claim_ids)
+        self.assertGreaterEqual(broad.min_variant_cluster_count, 2)
+        self.assertEqual(20, broad.max_direct_assertion_count)
+        self.assertEqual(30000, broad.max_prompt_char_count)
+        angels = next(case for case in cases if case.id == "natural-angels")
+        self.assertEqual(16, angels.max_direct_assertion_count)
+        self.assertGreaterEqual(angels.min_source_family_count, 2)
+        boundary = next(case for case in cases if case.id == "source-boundaries")
+        self.assertIn(
+            "assertion:ibn-sad-badri-source-dependency",
+            boundary.expected_source_lead_assertion_ids,
+        )
+        self.assertFalse(boundary.expect_refusal)
+        self.assertEqual(12, boundary.max_selected_assertion_count)
+        self.assertEqual(0, boundary.max_direct_assertion_count)
+        out_of_corpus = next(case for case in cases if case.id == "out-of-corpus")
+        self.assertTrue(out_of_corpus.expect_refusal)
+
+    def test_report_passes_on_current_badr_fixture(self):
+        report = evaluate_retrieval(self.corpus)
+
+        self.assertTrue(report.passed)
+        self.assertEqual(6, report.case_count)
+        self.assertEqual(6, report.passed_count)
+        self.assertEqual(0, report.failed_count)
+        rendered = render_retrieval_eval_report(report)
+        self.assertIn("# Retrieval Evaluation Report", rendered)
+        self.assertIn("Overall: PASS", rendered)
+        self.assertIn("broad-disagreement", rendered)
+        broad_result = next(result for result in report.results if result.case_id == "broad-disagreement")
+        self.assertLessEqual(len(broad_result.direct_assertion_ids), 20)
+        self.assertLessEqual(broad_result.prompt_char_count, 30000)
+        self.assertIn("source_family_summary", broad_result.to_dict())
+        self.assertIn("route_summary", broad_result.to_dict())
+
+    def test_missing_expected_claims_and_assertions_are_reported(self):
+        case = RetrievalBenchmarkCase(
+            id="missing-evidence",
+            question="What evidence mentions angels at Badr?",
+            expected_claim_ids=("claim:not-in-package",),
+            expected_assertion_ids=("assertion:not-in-package",),
+        )
+
+        report = evaluate_retrieval(self.corpus, cases=[case])
+        result = report.results[0]
+
+        self.assertFalse(report.passed)
+        self.assertFalse(result.passed)
+        self.assertEqual(["claim:not-in-package"], result.missing_claim_ids)
+        self.assertEqual(["assertion:not-in-package"], result.missing_assertion_ids)
+        self.assertIn("missing expected claim IDs", result.failures[0])
+
+    def test_source_lead_assertions_stay_separated_from_direct_records(self):
+        case = next(case for case in default_badr_retrieval_cases() if case.id == "source-boundaries")
+
+        result = evaluate_retrieval(self.corpus, cases=[case]).results[0]
+
+        self.assertTrue(result.passed)
+        self.assertEqual([], result.direct_assertion_ids)
+        self.assertLessEqual(len(result.source_lead_assertion_ids), 12)
+        self.assertIn(
+            "assertion:ibn-sad-badri-source-dependency",
+            result.source_lead_assertion_ids,
+        )
+        self.assertIn(
+            "assertion:tabari-badr-isnad-source-variant",
+            result.source_lead_assertion_ids,
+        )
+
+    def test_cautioned_evidence_preserves_caution_metadata(self):
+        case = RetrievalBenchmarkCase(
+            id="waqidi-caution",
+            question="What evidence mentions angels at Badr?",
+            expected_cautioned_assertion_ids=("assertion:waqidi-badr-named-angels",),
+        )
+
+        result = evaluate_retrieval(self.corpus, cases=[case]).results[0]
+
+        self.assertTrue(result.passed)
+        self.assertIn("assertion:waqidi-badr-named-angels", result.cautioned_assertion_ids)
+
+    def test_precision_caps_are_reported_when_exceeded(self):
+        case = RetrievalBenchmarkCase(
+            id="too-small-package",
+            question="What evidence mentions angels at Badr?",
+            max_selected_assertion_count=2,
+            max_direct_assertion_count=2,
+            max_prompt_char_count=200,
+        )
+
+        result = evaluate_retrieval(self.corpus, cases=[case]).results[0]
+
+        self.assertFalse(result.passed)
+        self.assertGreater(result.prompt_char_count, 200)
+        self.assertTrue(
+            any("expected at most 2 selected assertions" in failure for failure in result.failures)
+        )
+        self.assertTrue(
+            any("expected prompt package at most 200 characters" in failure for failure in result.failures)
+        )
+
+    def test_forbidden_prompt_ids_do_not_appear_in_llm_prompt_package(self):
+        case = next(case for case in default_badr_retrieval_cases() if case.id == "llm-prompt-gating")
+
+        result = evaluate_retrieval(self.corpus, cases=[case]).results[0]
+
+        self.assertTrue(result.passed)
+        self.assertNotIn("assertion:quran-8-1-spoils", result.prompt_ids)
+        self.assertNotIn("claim:quran-anfal-spoils-assigned-to-allah-and-messenger", result.prompt_ids)
+
+    def test_forbidden_prompt_ids_are_reported_when_present(self):
+        case = RetrievalBenchmarkCase(
+            id="prompt-leak",
+            question="What evidence mentions angels at Badr?",
+            forbidden_prompt_ids=("assertion:bukhari-3992-angels-participated",),
+        )
+
+        result = evaluate_retrieval(self.corpus, cases=[case]).results[0]
+
+        self.assertFalse(result.passed)
+        self.assertEqual(
+            ["assertion:bukhari-3992-angels-participated"],
+            result.forbidden_prompt_ids_present,
+        )
+
+    def test_out_of_corpus_case_passes_only_when_no_evidence_is_selected(self):
+        passing_case = next(case for case in default_badr_retrieval_cases() if case.id == "out-of-corpus")
+        failing_case = replace(
+            passing_case,
+            question="What evidence mentions angels at Badr?",
+        )
+
+        passing_result = evaluate_retrieval(self.corpus, cases=[passing_case]).results[0]
+        failing_result = evaluate_retrieval(self.corpus, cases=[failing_case]).results[0]
+
+        self.assertTrue(passing_result.passed)
+        self.assertFalse(failing_result.passed)
+        self.assertIn("expected refusal/no evidence", failing_result.failures[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

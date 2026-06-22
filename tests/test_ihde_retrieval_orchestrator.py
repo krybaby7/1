@@ -1,0 +1,109 @@
+import unittest
+from pathlib import Path
+
+from islamic_history_engine.agent import AgentMode, ResearchAgent
+from islamic_history_engine.llm import build_grounded_prompt_package
+from islamic_history_engine.repository import load_corpus
+from islamic_history_engine.retrieval import RetrievalOrchestrator
+
+
+FIXTURE_ROOT = Path("data/badr")
+
+
+class RetrievalOrchestratorTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(FIXTURE_ROOT)
+        self.orchestrator = RetrievalOrchestrator.from_corpus(self.corpus)
+
+    def test_broad_disagreement_question_retrieves_multiple_variant_clusters(self):
+        package = self.orchestrator.retrieve("Where do sources disagree or vary about Badr?")
+
+        self.assertTrue(package.has_evidence)
+        self.assertGreaterEqual(len(package.variant_cluster_ids), 2)
+        self.assertLessEqual(len(package.direct_records), 20)
+        self.assertIn("claim:badr-muslim-count-313", package.claim_ids)
+        self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", package.claim_ids)
+        self.assertIn("claim:tabari-badr-date-19-ramadan", package.claim_ids)
+
+    def test_natural_angel_question_expands_to_source_diverse_evidence(self):
+        package = self.orchestrator.retrieve("What evidence mentions angels at Badr?")
+        source_work_ids = {
+            self.corpus.witnesses[self.corpus.passages[record.passage_id].witness_id].source_work_id
+            for record in package.direct_records
+        }
+
+        self.assertTrue(package.has_evidence)
+        self.assertIn("claim:quran-badr-angelic-reinforcement-1000", package.claim_ids)
+        self.assertIn("claim:bukhari-angels-participated-at-badr", package.claim_ids)
+        self.assertIn("claim:muslim-badr-angelic-assistance", package.claim_ids)
+        self.assertLessEqual(len(package.direct_records), 16)
+        self.assertGreaterEqual(len(source_work_ids), 3)
+
+    def test_theme_question_gathers_spoils_prisoners_and_divine_command(self):
+        package = self.orchestrator.retrieve(
+            "What themes connect spoils, prisoners, and divine command at Badr?"
+        )
+
+        self.assertTrue(package.has_evidence)
+        self.assertLessEqual(len(package.direct_records), 16)
+        self.assertIn("claim:quran-anfal-spoils-assigned-to-allah-and-messenger", package.claim_ids)
+        self.assertIn("claim:quran-badr-prisoners-ransom-warning", package.claim_ids)
+        self.assertIn("claim:quran-badr-angels-strike-terror", package.claim_ids)
+
+    def test_source_boundary_question_keeps_musa_and_urwa_as_source_leads(self):
+        package = self.orchestrator.retrieve(
+            "What source leads does the corpus preserve for Musa ibn Uqba and Urwa?"
+        )
+
+        self.assertTrue(package.has_evidence)
+        self.assertEqual([], [record.assertion_id for record in package.direct_records])
+        self.assertLessEqual(len(package.source_lead_records), 12)
+        self.assertIn(
+            "assertion:ibn-sad-badri-source-dependency",
+            [record.assertion_id for record in package.source_lead_records],
+        )
+        self.assertIn(
+            "assertion:tabari-badr-isnad-source-variant",
+            [record.assertion_id for record in package.source_lead_records],
+        )
+
+    def test_out_of_corpus_question_returns_empty_package(self):
+        package = self.orchestrator.retrieve("What does this corpus say about the conquest of Andalusia?")
+
+        self.assertFalse(package.has_evidence)
+        self.assertEqual([], package.claim_ids)
+        self.assertEqual([], package.evidence_records)
+
+
+class RetrievalOrchestratorAgentIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(FIXTURE_ROOT)
+        self.agent = ResearchAgent.from_corpus(self.corpus)
+
+    def test_agent_uses_orchestrator_for_broad_disagreement_questions(self):
+        response = self.agent.answer("Where do sources disagree or vary about Badr?")
+
+        self.assertEqual(AgentMode.COMPARE, response.mode)
+        self.assertEqual("disagreement_map", response.output_type)
+        self.assertTrue(response.disagreement_first)
+        self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
+        self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", response.claim_ids)
+
+    def test_llm_prompt_contains_only_orchestrator_selected_evidence(self):
+        response = self.agent.answer("What evidence mentions angels at Badr?")
+        package = build_grounded_prompt_package(
+            "What evidence mentions angels at Badr?",
+            response,
+            self.corpus,
+        )
+
+        self.assertEqual(
+            [record.assertion_id for record in response.evidence_records],
+            [item.assertion_id for item in package.evidence_items],
+        )
+        self.assertNotIn("assertion:quran-8-1-spoils", package.prompt)
+        self.assertNotIn("claim:quran-anfal-spoils-assigned-to-allah-and-messenger", package.prompt)
+
+
+if __name__ == "__main__":
+    unittest.main()

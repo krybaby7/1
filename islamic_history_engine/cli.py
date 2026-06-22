@@ -1,13 +1,22 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from typing import Sequence
 
 from .agent import ResearchAgent
+from .llm import (
+    LLMConfigurationError,
+    LLMRuntimeError,
+    configured_llm_client,
+    draft_grounded_answer,
+    render_llm_draft,
+)
 from .render import render_response
 from .repository import load_corpus
+from .retrieval_eval import evaluate_retrieval, render_retrieval_eval_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -19,7 +28,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     ask = subparsers.add_parser("ask", help="Ask a grounded research question")
     ask.add_argument("--corpus", default="data/badr")
+    ask.add_argument("--llm", action="store_true", help="Draft an optional LLM answer from selected evidence")
     ask.add_argument("question")
+
+    eval_retrieval = subparsers.add_parser("eval-retrieval", help="Run deterministic retrieval benchmark cases")
+    eval_retrieval.add_argument("--corpus", default="data/badr")
+    eval_retrieval.add_argument("--json", action="store_true", help="Render the retrieval report as JSON")
 
     return parser
 
@@ -46,6 +60,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "ask":
         agent = ResearchAgent.from_corpus(corpus)
         response = agent.answer(args.question)
+        if args.llm:
+            try:
+                client = configured_llm_client()
+            except LLMConfigurationError as exc:
+                print(str(exc), file=sys.stderr)
+                return 1
+            if client is not None:
+                try:
+                    draft = draft_grounded_answer(args.question, response, corpus, client)
+                    print(render_llm_draft(draft))
+                except (ValueError, LLMRuntimeError) as exc:
+                    print(str(exc), file=sys.stderr)
+                    return 1
+                return 0
         try:
             rendered = render_response(response, corpus)
         except ValueError as exc:
@@ -53,6 +81,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         print(rendered)
         return 0
+
+    if args.command == "eval-retrieval":
+        report = evaluate_retrieval(corpus)
+        if args.json:
+            print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
+        else:
+            rendered = render_retrieval_eval_report(report)
+            print(rendered, end="" if rendered.endswith("\n") else "\n")
+        return 0 if report.passed else 1
 
     parser.error(f"unsupported command {args.command}")
     return 2

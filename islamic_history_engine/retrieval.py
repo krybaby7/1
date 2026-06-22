@@ -1,0 +1,1293 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Iterable, Protocol
+
+from .graph import COUNTER_ASSERTION_TYPES, SUPPORT_ASSERTION_TYPES, ResearchGraph
+from .models import Assertion, AssertionType, Claim, Entity, EntityType, ReviewStatus, SourceFamily
+from .repository import Corpus
+from .search import SearchEngine
+
+
+TOKEN_RE = re.compile(r"[\w']+", re.UNICODE)
+
+STOPWORDS = {
+    "a",
+    "about",
+    "after",
+    "an",
+    "and",
+    "are",
+    "around",
+    "as",
+    "at",
+    "be",
+    "been",
+    "being",
+    "before",
+    "by",
+    "corpus",
+    "do",
+    "does",
+    "did",
+    "for",
+    "from",
+    "how",
+    "in",
+    "into",
+    "is",
+    "of",
+    "on",
+    "or",
+    "say",
+    "should",
+    "source",
+    "sources",
+    "the",
+    "this",
+    "to",
+    "was",
+    "were",
+    "what",
+    "where",
+    "which",
+    "with",
+}
+
+COMPARE_TOKENS = {
+    "compare",
+    "comparison",
+    "conflict",
+    "different",
+    "difference",
+    "differ",
+    "disagree",
+    "disagreement",
+    "variant",
+    "variation",
+    "vary",
+}
+DISCOVERY_TOKENS = {"discover", "discovery"}
+RELATIONSHIP_TOKENS = {"connect", "connection", "motif", "pattern", "relationship", "theme"}
+COUNT_TOKENS = {"count", "many", "number", "size", "total"}
+SOURCE_BOUNDARY_TOKENS = {
+    "authority",
+    "candidate",
+    "dependency",
+    "direct",
+    "isnad",
+    "lead",
+    "source",
+    "transmission",
+}
+DIRECT_EVIDENCE_TOKENS = {"evidence", "mention", "report", "say"}
+OPPOSING_SIDE_TERMS = {"enemy", "meccan", "nonmuslim", "opposing", "pagan", "quraysh", "qurayshi"}
+WEAK_NAME_TOKENS = {"abu", "al", "b", "bin", "ibn"}
+SHAPING_TOPIC_STOPWORDS = {"frame", "framing", "source", "sources"}
+WEAK_COUNT_TOKENS = {
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "hundred",
+    "thousand",
+}
+
+SYNONYMS = {
+    "anfal": {"booty", "khum", "khums", "spoil"},
+    "angel": {"angelic"},
+    "angelic": {"angel"},
+    "army": {"force", "participant", "troop", "warrior"},
+    "booty": {"anfal", "spoil"},
+    "captive": {"prisoner"},
+    "command": {"address", "authority", "order"},
+    "count": {"many", "number", "size", "total"},
+    "divine": {"allah", "god"},
+    "enemy": {"meccan", "opposing", "quraysh"},
+    "force": {"army", "participant", "troop"},
+    "khum": {"anfal", "khums", "one", "fifth", "spoil"},
+    "khums": {"anfal", "khum", "one", "fifth", "spoil"},
+    "lead": {"candidate", "dependency", "source", "transmission"},
+    "meccan": {"enemy", "opposing", "quraysh"},
+    "muslim": {"believer"},
+    "opposing": {"enemy", "meccan", "quraysh"},
+    "prisoner": {"captive"},
+    "quraysh": {"enemy", "meccan", "opposing", "qurayshi"},
+    "report": {"account", "evidence", "mention"},
+    "spoil": {"anfal", "booty", "khum", "khums"},
+    "troop": {"army", "force", "participant", "warrior"},
+    "urwa": {"zubayr"},
+    "variant": {"different", "variation", "vary"},
+}
+
+DEFAULT_DIRECT_RECORD_CAP = 16
+DEFAULT_COMPARE_DIRECT_RECORD_CAP = 19
+DEFAULT_SOURCE_LEAD_RECORD_CAP = 12
+
+
+@dataclass(frozen=True)
+class RetrievalPlan:
+    query: str
+    terms: tuple[str, ...]
+    expanded_terms: tuple[str, ...]
+    intent: str
+    target_entity_ids: tuple[str, ...]
+    unknown_terms: tuple[str, ...] = field(default_factory=tuple)
+    source_boundary: bool = False
+    count_query: bool = False
+    ambiguous_metric: bool = False
+    broad: bool = False
+    direct_evidence_query: bool = False
+
+
+@dataclass(frozen=True)
+class RetrievalCandidate:
+    assertion_id: str
+    claim_id: str
+    passage_id: str
+    score: float
+    route: str
+    matched_terms: tuple[str, ...] = field(default_factory=tuple)
+    variant_cluster_id: str = ""
+
+
+@dataclass(frozen=True)
+class RetrievalEvidenceRecord:
+    assertion_id: str
+    claim_id: str
+    passage_id: str
+    assertion_type: AssertionType
+    confidence: float
+    review_status: ReviewStatus
+    evidence_role: str = "direct"
+
+
+@dataclass(frozen=True)
+class EvidencePackage:
+    plan: RetrievalPlan
+    direct_records: list[RetrievalEvidenceRecord] = field(default_factory=list)
+    source_lead_records: list[RetrievalEvidenceRecord] = field(default_factory=list)
+    variant_cluster_ids: list[str] = field(default_factory=list)
+    candidates: list[RetrievalCandidate] = field(default_factory=list)
+
+    @property
+    def evidence_records(self) -> list[RetrievalEvidenceRecord]:
+        return [*self.direct_records, *self.source_lead_records]
+
+    @property
+    def has_evidence(self) -> bool:
+        return bool(self.evidence_records)
+
+    @property
+    def assertion_ids(self) -> list[str]:
+        return [record.assertion_id for record in self.evidence_records]
+
+    @property
+    def claim_ids(self) -> list[str]:
+        return sorted({record.claim_id for record in self.evidence_records})
+
+    @property
+    def passage_ids(self) -> list[str]:
+        return sorted({record.passage_id for record in self.evidence_records})
+
+
+class VectorRetriever(Protocol):
+    def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
+        """Return vector candidates for a plan."""
+
+
+class LearnedSparseRetriever(Protocol):
+    def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
+        """Return learned sparse candidates for a plan."""
+
+
+class NullVectorRetriever:
+    def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
+        return []
+
+
+class NullLearnedSparseRetriever:
+    def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
+        return []
+
+
+class QueryPlanner:
+    def __init__(self, corpus: Corpus):
+        self.corpus = corpus
+
+    def plan(self, query: str) -> RetrievalPlan:
+        terms = sorted(_tokens(query))
+        expanded_terms = sorted(_expand_terms(terms, query))
+        intent = _intent_for_terms(terms)
+        target_entity_ids = tuple(self._target_entity_ids(query, set(expanded_terms)))
+        unknown_terms = tuple(sorted(set(terms) - self._known_corpus_terms() - COMPARE_TOKENS - DIRECT_EVIDENCE_TOKENS))
+        source_boundary = bool(set(terms) & SOURCE_BOUNDARY_TOKENS)
+        count_query = _is_count_query(query, set(terms))
+        ambiguous_metric = self._is_ambiguous_metric_query(set(terms), target_entity_ids, count_query)
+        direct_evidence_query = bool(set(terms) & DIRECT_EVIDENCE_TOKENS)
+        broad = self._is_broad_query(set(terms), target_entity_ids, intent)
+        return RetrievalPlan(
+            query=query,
+            terms=tuple(terms),
+            expanded_terms=tuple(expanded_terms),
+            intent=intent,
+            target_entity_ids=target_entity_ids,
+            unknown_terms=unknown_terms,
+            source_boundary=source_boundary,
+            count_query=count_query,
+            ambiguous_metric=ambiguous_metric,
+            broad=broad,
+            direct_evidence_query=direct_evidence_query,
+        )
+
+    def _known_corpus_terms(self) -> set[str]:
+        values: list[str] = []
+        for entity in self.corpus.entities.values():
+            values.extend([entity.id, entity.label, *entity.aliases, str(entity.metadata)])
+        for claim in self.corpus.claims.values():
+            values.extend([claim.id, claim.text, claim.predicate, str(claim.qualifiers), *claim.subject_ids, *claim.object_ids])
+        for passage in self.corpus.passages.values():
+            values.extend([passage.id, passage.text, str(passage.metadata)])
+        for source_work in self.corpus.source_works.values():
+            values.extend([source_work.id, source_work.title, source_work.author, str(source_work.metadata)])
+        return _tokens(" ".join(values))
+
+    def _target_entity_ids(self, query: str, expanded_terms: set[str]) -> list[str]:
+        lowered_query = query.lower()
+        core_event_terms = {
+            term
+            for entity in self.corpus.entities.values()
+            if entity.entity_type is EntityType.EVENT and entity.id.startswith("event:")
+            for term in _tokens(" ".join([entity.label, *entity.aliases]))
+        }
+        matches: list[tuple[float, str]] = []
+        for entity in self.corpus.entities.values():
+            label_texts = [entity.id, entity.label, *entity.aliases]
+            label_terms = _tokens(" ".join(label_texts))
+            if not label_terms:
+                continue
+            phrase_hit = any(
+                label.lower() in lowered_query
+                for label in [entity.label, *entity.aliases]
+                if len(label.strip()) > 2
+            )
+            matched = expanded_terms & label_terms
+            distinctive = matched - STOPWORDS - {"event", "concept", "entity", "source"}
+            if not entity.id.startswith("event:"):
+                distinctive -= core_event_terms
+            if not phrase_hit and distinctive and distinctive <= WEAK_NAME_TOKENS:
+                continue
+            if (
+                entity.entity_type is EntityType.COUNT
+                and not phrase_hit
+                and distinctive
+                and distinctive <= WEAK_COUNT_TOKENS
+            ):
+                continue
+            if not phrase_hit and not distinctive:
+                continue
+            score = float(len(distinctive))
+            if phrase_hit:
+                score += 4.0
+            if entity.entity_type is EntityType.EVENT and entity.id.startswith("event:") and distinctive:
+                score += 1.0
+            matches.append((-score, entity.id))
+        return [entity_id for _, entity_id in sorted(matches)]
+
+    def _is_ambiguous_metric_query(
+        self,
+        terms: set[str],
+        target_entity_ids: tuple[str, ...],
+        count_query: bool,
+    ) -> bool:
+        if not count_query:
+            return False
+        target_entity_terms = set()
+        for entity_id in target_entity_ids:
+            entity = self.corpus.entities.get(entity_id)
+            if entity is None:
+                continue
+            if entity.entity_type is EntityType.EVENT:
+                target_entity_terms.update(_tokens(entity.label))
+                for alias in entity.aliases:
+                    target_entity_terms.update(_tokens(alias))
+        topic_terms = terms - COUNT_TOKENS - target_entity_terms
+        topic_terms -= {"report", "reported", "source", "sources"}
+        return not topic_terms
+
+    def _is_broad_query(self, terms: set[str], target_entity_ids: tuple[str, ...], intent: str) -> bool:
+        if intent == "compare" and any(_is_event_entity(self.corpus, entity_id) for entity_id in target_entity_ids):
+            non_event_targets = [
+                entity_id for entity_id in target_entity_ids if not _is_event_entity(self.corpus, entity_id)
+            ]
+            return not non_event_targets
+        return False
+
+
+class HybridRetriever:
+    def __init__(self, corpus: Corpus, graph: ResearchGraph, search: SearchEngine):
+        self.corpus = corpus
+        self.graph = graph
+        self.search = search
+
+    def retrieve(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
+        candidates: list[RetrievalCandidate] = []
+        candidates.extend(self._claim_lexical_candidates(plan))
+        candidates.extend(self._passage_lexical_candidates(plan))
+        candidates.extend(self._assertion_lexical_candidates(plan))
+        candidates.extend(self._entity_candidates(plan))
+        return candidates
+
+    def _claim_lexical_candidates(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
+        candidates: list[RetrievalCandidate] = []
+        query_terms = set(plan.expanded_terms)
+        for claim in self.corpus.claims.values():
+            claim_terms = _claim_terms(claim, self.corpus)
+            matched = sorted(query_terms & claim_terms)
+            if not matched:
+                continue
+            score = 1.5 * len(matched)
+            if any(entity_id in claim.subject_ids or entity_id in claim.object_ids for entity_id in plan.target_entity_ids):
+                score += 2.0
+            if plan.count_query and _claim_is_count_related(claim, self.corpus):
+                score += 2.0
+            if plan.source_boundary and _claim_is_source_boundary_related(claim):
+                score += 3.0
+            candidates.extend(
+                self._candidates_for_claim(claim.id, score, "claim_lexical", matched)
+            )
+        return candidates
+
+    def _passage_lexical_candidates(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
+        candidates: list[RetrievalCandidate] = []
+        query_terms = set(plan.expanded_terms)
+        for result in self.search.search(plan.query, limit=25):
+            passage_terms = _tokens(
+                " ".join(
+                    [
+                        result.passage.text,
+                        str(result.passage.metadata),
+                        result.source_work.title,
+                        result.source_work.author,
+                        str(result.source_work.metadata),
+                    ]
+                )
+            )
+            matched = sorted(query_terms & passage_terms)
+            score = 1.0 + result.score + 0.8 * len(matched)
+            for assertion in self.corpus.assertions.values():
+                if assertion.passage_id != result.passage.id:
+                    continue
+                candidates.append(
+                    RetrievalCandidate(
+                        assertion_id=assertion.id,
+                        claim_id=assertion.claim_id,
+                        passage_id=assertion.passage_id,
+                        score=score,
+                        route="passage_lexical",
+                        matched_terms=tuple(matched),
+                    )
+                )
+        return candidates
+
+    def _assertion_lexical_candidates(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
+        candidates: list[RetrievalCandidate] = []
+        query_terms = set(plan.expanded_terms)
+        for assertion in self.corpus.assertions.values():
+            text = " ".join([assertion.id, assertion.notes, assertion.extraction_method])
+            matched = sorted(query_terms & _tokens(text))
+            if not matched:
+                continue
+            candidates.append(
+                RetrievalCandidate(
+                    assertion_id=assertion.id,
+                    claim_id=assertion.claim_id,
+                    passage_id=assertion.passage_id,
+                    score=0.8 + 0.5 * len(matched),
+                    route="assertion_lexical",
+                    matched_terms=tuple(matched),
+                )
+            )
+        return candidates
+
+    def _entity_candidates(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
+        candidates: list[RetrievalCandidate] = []
+        target_entity_ids = list(plan.target_entity_ids)
+        non_event_targets = [
+            entity_id for entity_id in target_entity_ids if not _is_event_entity(self.corpus, entity_id)
+        ]
+        active_targets = non_event_targets or target_entity_ids
+        if plan.broad:
+            return candidates
+        for entity_id in active_targets:
+            entity = self.corpus.entities.get(entity_id)
+            if entity is None:
+                continue
+            for claim in self.graph.claims_touching_entity(entity_id):
+                matched = sorted(set(plan.expanded_terms) & _claim_terms(claim, self.corpus))
+                score = 2.5 + 0.8 * len(matched)
+                if entity.entity_type is EntityType.MOTIF:
+                    score += 1.0
+                candidates.extend(
+                    self._candidates_for_claim(claim.id, score, f"entity:{entity_id}", matched)
+                )
+        return candidates
+
+    def _candidates_for_claim(
+        self,
+        claim_id: str,
+        score: float,
+        route: str,
+        matched_terms: list[str],
+    ) -> list[RetrievalCandidate]:
+        candidates: list[RetrievalCandidate] = []
+        for record in self.graph.evidence_for_claim(claim_id):
+            candidates.append(
+                RetrievalCandidate(
+                    assertion_id=record.assertion.id,
+                    claim_id=claim_id,
+                    passage_id=record.assertion.passage_id,
+                    score=score,
+                    route=route,
+                    matched_terms=tuple(matched_terms),
+                )
+            )
+        return candidates
+
+
+class GraphExpander:
+    def __init__(self, corpus: Corpus, graph: ResearchGraph):
+        self.corpus = corpus
+        self.graph = graph
+
+    def expand(self, plan: RetrievalPlan, candidates: list[RetrievalCandidate]) -> list[RetrievalCandidate]:
+        expanded = list(candidates)
+        expanded.extend(self._same_predicate_variants(plan, candidates))
+        expanded.extend(self._broad_event_variants(plan))
+        expanded.extend(self._target_entity_neighborhoods(plan))
+        return expanded
+
+    def _same_predicate_variants(
+        self,
+        plan: RetrievalPlan,
+        candidates: list[RetrievalCandidate],
+    ) -> list[RetrievalCandidate]:
+        if not candidates:
+            return []
+        expanded: list[RetrievalCandidate] = []
+        seen_clusters: set[str] = set()
+        for candidate in candidates:
+            claim = self.corpus.claims.get(candidate.claim_id)
+            if claim is None:
+                continue
+            for subject_id in claim.subject_ids:
+                qualifier_filters = _variant_qualifier_filters(claim)
+                for qualifier_filter in qualifier_filters:
+                    cluster_id = _cluster_id(subject_id, claim.predicate, qualifier_filter)
+                    if cluster_id in seen_clusters:
+                        continue
+                    seen_clusters.add(cluster_id)
+                    clustered_claims = self.graph.claims_for_subject_predicate(
+                        subject_id,
+                        claim.predicate,
+                        qualifier_filter,
+                    )
+                    support_backed = [
+                        clustered_claim
+                        for clustered_claim in clustered_claims
+                        if _support_records_for_claim(self.graph, clustered_claim.id)
+                    ]
+                    if len(support_backed) < 2:
+                        continue
+                    if not _should_expand_cluster(plan, claim, support_backed, self.corpus):
+                        continue
+                    expanded.extend(
+                        self._cluster_candidates(
+                            cluster_id,
+                            support_backed,
+                            score=2.2 if plan.intent == "compare" else 1.2,
+                        )
+                    )
+        return expanded
+
+    def _broad_event_variants(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
+        if plan.intent != "compare":
+            return []
+        event_targets = [
+            entity_id for entity_id in plan.target_entity_ids if _is_event_entity(self.corpus, entity_id)
+        ]
+        if not event_targets:
+            return []
+        expanded: list[RetrievalCandidate] = []
+        seen_clusters: set[str] = set()
+        for event_id in event_targets:
+            claims = [
+                claim
+                for claim in self.corpus.claims.values()
+                if event_id in claim.subject_ids
+            ]
+            grouped: dict[tuple[str, str], list[Claim]] = {}
+            for claim in claims:
+                discriminator = str(claim.qualifiers.get("side") or claim.qualifiers.get("variant_cluster") or "")
+                grouped.setdefault((claim.predicate, discriminator), []).append(claim)
+            for (predicate, discriminator), grouped_claims in grouped.items():
+                support_backed = [
+                    claim for claim in grouped_claims if _support_records_for_claim(self.graph, claim.id)
+                ]
+                if len(support_backed) < 2:
+                    continue
+                qualifier_filter = {"side": discriminator} if discriminator and predicate == "reports_participant_count" else {}
+                cluster_id = _cluster_id(event_id, predicate, qualifier_filter or {"group": discriminator} if discriminator else {})
+                if cluster_id in seen_clusters:
+                    continue
+                seen_clusters.add(cluster_id)
+                expanded.extend(self._cluster_candidates(cluster_id, support_backed, score=2.8))
+        return expanded
+
+    def _target_entity_neighborhoods(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
+        expanded: list[RetrievalCandidate] = []
+        non_event_targets = [
+            entity_id for entity_id in plan.target_entity_ids if not _is_event_entity(self.corpus, entity_id)
+        ]
+        if not non_event_targets:
+            return expanded
+        for entity_id in non_event_targets:
+            claims = self.graph.claims_touching_entity(entity_id)
+            if not claims:
+                continue
+            cluster_id = f"neighborhood:{entity_id}"
+            score = 2.0 if plan.intent == "compare" else 1.5
+            expanded.extend(self._cluster_candidates(cluster_id, claims, score=score))
+        return expanded
+
+    def _cluster_candidates(
+        self,
+        cluster_id: str,
+        claims: list[Claim],
+        score: float,
+    ) -> list[RetrievalCandidate]:
+        candidates: list[RetrievalCandidate] = []
+        for claim in claims:
+            for record in self.graph.evidence_for_claim(claim.id):
+                candidates.append(
+                    RetrievalCandidate(
+                        assertion_id=record.assertion.id,
+                        claim_id=claim.id,
+                        passage_id=record.assertion.passage_id,
+                        score=score,
+                        route="graph_expansion",
+                        matched_terms=(),
+                        variant_cluster_id=cluster_id,
+                    )
+                )
+        return candidates
+
+
+class EvidencePackageBuilder:
+    def __init__(self, corpus: Corpus):
+        self.corpus = corpus
+
+    def build(self, plan: RetrievalPlan, candidates: list[RetrievalCandidate]) -> EvidencePackage:
+        has_context_target = any(
+            _is_context_entity(self.corpus, entity_id)
+            for entity_id in plan.target_entity_ids
+        )
+        if plan.ambiguous_metric or (plan.unknown_terms and not has_context_target):
+            return EvidencePackage(plan=plan)
+        fused = _fuse_candidates(candidates)
+        direct_records: list[RetrievalEvidenceRecord] = []
+        source_lead_records: list[RetrievalEvidenceRecord] = []
+        seen_assertions: set[str] = set()
+        for candidate in fused:
+            assertion = self.corpus.assertions.get(candidate.assertion_id)
+            claim = self.corpus.claims.get(candidate.claim_id)
+            if assertion is None or claim is None:
+                continue
+            allowed_assertion_types = (
+                SUPPORT_ASSERTION_TYPES | COUNTER_ASSERTION_TYPES
+                if plan.intent == "discovery"
+                else SUPPORT_ASSERTION_TYPES
+            )
+            if assertion.assertion_type not in allowed_assertion_types:
+                continue
+            if plan.count_query and not self._claim_matches_count_query(plan, claim):
+                continue
+            if not self._claim_matches_topic_when_needed(plan, claim):
+                continue
+            if candidate.assertion_id in seen_assertions:
+                continue
+            seen_assertions.add(candidate.assertion_id)
+            record = _evidence_record(assertion, evidence_role="source_lead" if self._is_source_lead(claim, assertion) else "direct")
+            if record.evidence_role == "source_lead":
+                if plan.source_boundary:
+                    source_lead_records.append(record)
+                continue
+            if plan.source_boundary:
+                continue
+            direct_records.append(record)
+
+        if plan.intent == "compare":
+            direct_records = self._compare_records_with_cluster_support(direct_records, fused)
+            if not direct_records and not source_lead_records:
+                return EvidencePackage(plan=plan, candidates=fused)
+        direct_records = self._shape_direct_records(plan, direct_records, fused)
+        source_lead_records = self._shape_source_lead_records(plan, source_lead_records, fused)
+        variant_cluster_ids = _selected_variant_cluster_ids(
+            [*direct_records, *source_lead_records],
+            fused,
+        )
+        return EvidencePackage(
+            plan=plan,
+            direct_records=direct_records,
+            source_lead_records=source_lead_records,
+            variant_cluster_ids=variant_cluster_ids,
+            candidates=fused,
+        )
+
+    def _shape_direct_records(
+        self,
+        plan: RetrievalPlan,
+        records: list[RetrievalEvidenceRecord],
+        fused: list[RetrievalCandidate],
+    ) -> list[RetrievalEvidenceRecord]:
+        cap = _direct_record_cap(plan)
+        if len(records) <= cap:
+            return _sort_records(records)
+        return _sort_records(self._shape_records(plan, records, fused, cap))
+
+    def _shape_source_lead_records(
+        self,
+        plan: RetrievalPlan,
+        records: list[RetrievalEvidenceRecord],
+        fused: list[RetrievalCandidate],
+    ) -> list[RetrievalEvidenceRecord]:
+        cap = _source_lead_record_cap(plan)
+        if len(records) <= cap:
+            return _sort_records(records)
+        return _sort_records(self._shape_records(plan, records, fused, cap))
+
+    def _shape_records(
+        self,
+        plan: RetrievalPlan,
+        records: list[RetrievalEvidenceRecord],
+        fused: list[RetrievalCandidate],
+        cap: int,
+    ) -> list[RetrievalEvidenceRecord]:
+        if cap <= 0:
+            return []
+        candidate_by_assertion = {candidate.assertion_id: candidate for candidate in fused}
+        grouped: dict[str, list[RetrievalEvidenceRecord]] = {}
+        for record in records:
+            candidate = candidate_by_assertion.get(record.assertion_id)
+            cluster_id = candidate.variant_cluster_id if candidate and candidate.variant_cluster_id else f"record:{record.assertion_id}"
+            grouped.setdefault(cluster_id, []).append(record)
+        ordered_groups = {
+            cluster_id: self._representative_order(plan, group_records, candidate_by_assertion)
+            for cluster_id, group_records in grouped.items()
+        }
+        slots: list[tuple[float, int, str, str, RetrievalEvidenceRecord]] = []
+        for cluster_id, group_records in ordered_groups.items():
+            signature_count = len({_variant_signature(self.corpus, record) for record in group_records})
+            for representative_index, record in enumerate(group_records):
+                quality = (
+                    self._record_quality(plan, record, candidate_by_assertion)
+                    + _compare_variant_representative_bonus(
+                        plan,
+                        cluster_id,
+                        representative_index,
+                        signature_count,
+                    )
+                    - _cluster_repeat_penalty(representative_index)
+                )
+                slots.append((-quality, representative_index, cluster_id, record.assertion_id, record))
+        return [record for *_, record in sorted(slots)[:cap]]
+
+    def _representative_order(
+        self,
+        plan: RetrievalPlan,
+        records: list[RetrievalEvidenceRecord],
+        candidate_by_assertion: dict[str, RetrievalCandidate],
+    ) -> list[RetrievalEvidenceRecord]:
+        remaining = sorted(
+            records,
+            key=lambda record: self._record_quality_key(plan, record, candidate_by_assertion),
+        )
+        ordered: list[RetrievalEvidenceRecord] = []
+        seen_signatures: set[tuple[str, ...]] = set()
+        while remaining:
+            choice_index = 0
+            for index, record in enumerate(remaining):
+                signature = _variant_signature(self.corpus, record)
+                if signature not in seen_signatures:
+                    choice_index = index
+                    break
+            record = remaining.pop(choice_index)
+            ordered.append(record)
+            seen_signatures.add(_variant_signature(self.corpus, record))
+        return ordered
+
+    def _record_quality_key(
+        self,
+        plan: RetrievalPlan,
+        record: RetrievalEvidenceRecord,
+        candidate_by_assertion: dict[str, RetrievalCandidate],
+    ) -> tuple[float, str]:
+        return (-self._record_quality(plan, record, candidate_by_assertion), record.assertion_id)
+
+    def _record_quality(
+        self,
+        plan: RetrievalPlan,
+        record: RetrievalEvidenceRecord,
+        candidate_by_assertion: dict[str, RetrievalCandidate],
+    ) -> float:
+        candidate = candidate_by_assertion.get(record.assertion_id)
+        score = candidate.score if candidate else 0.0
+        support_bonus = 0.5 if record.assertion_type in SUPPORT_ASSERTION_TYPES else 0.0
+        review_bonus = _review_status_bonus(record.review_status)
+        claim = self.corpus.claims[record.claim_id]
+        return score + record.confidence + support_bonus + review_bonus + _topicality_bonus(plan, claim, self.corpus)
+
+    def _claim_matches_count_query(self, plan: RetrievalPlan, claim: Claim) -> bool:
+        if _has_non_muslim_phrase(plan.query) and claim.qualifiers.get("side") == "muslim":
+            return False
+        if not _claim_is_count_related(claim, self.corpus):
+            return False
+        topic_terms = _count_topic_terms(plan, self.corpus)
+        if not topic_terms:
+            return False
+        claim_terms = _claim_terms(claim, self.corpus)
+        force_count_terms = {"army", "force", "participant", "troop", "warrior"}
+        if topic_terms & force_count_terms and claim.predicate != "reports_participant_count":
+            return False
+        if "muslim" in topic_terms and not _has_non_muslim_phrase(plan.query):
+            if topic_terms & OPPOSING_SIDE_TERMS:
+                return claim.qualifiers.get("side") in {"muslim", "opposing_force"}
+            return claim.qualifiers.get("side") == "muslim"
+        if topic_terms & OPPOSING_SIDE_TERMS:
+            return claim.qualifiers.get("side") == "opposing_force"
+        if "participant" in topic_terms and claim.predicate == "reports_participant_count":
+            return True
+        return bool(topic_terms & claim_terms)
+
+    def _claim_matches_topic_when_needed(self, plan: RetrievalPlan, claim: Claim) -> bool:
+        if plan.source_boundary:
+            return True
+        event_targets = {
+            entity_id for entity_id in plan.target_entity_ids if _is_event_entity(self.corpus, entity_id)
+        }
+        core_event_targets = {
+            entity_id
+            for entity_id in plan.target_entity_ids
+            if _is_core_event_entity(self.corpus, entity_id)
+        }
+        context_targets = core_event_targets or {
+            entity_id
+            for entity_id in plan.target_entity_ids
+            if _is_context_entity(self.corpus, entity_id)
+        }
+        non_event_targets = [
+            entity_id for entity_id in plan.target_entity_ids if entity_id not in event_targets
+        ]
+        topic_targets = [
+            entity_id
+            for entity_id in plan.target_entity_ids
+            if entity_id not in context_targets
+            and _is_topic_entity(self.corpus, entity_id)
+        ]
+        topic_terms = set(plan.expanded_terms) - _entity_terms_for_ids(self.corpus, context_targets)
+        topic_terms -= DIRECT_EVIDENCE_TOKENS | RELATIONSHIP_TOKENS | COUNT_TOKENS
+        claim_terms = _claim_terms(claim, self.corpus)
+        if context_targets and not _claim_touches_any(claim, context_targets):
+            if not (_is_secondary_contextual_analysis(claim) and topic_terms & claim_terms):
+                return False
+        if topic_targets:
+            if not _claim_touches_any(claim, topic_targets) and not (topic_terms & claim_terms):
+                return False
+        if plan.intent == "compare" or plan.broad:
+            return True
+        if non_event_targets:
+            specific_terms = set(plan.expanded_terms) - _entity_terms_for_ids(self.corpus, context_targets)
+            specific_terms -= DIRECT_EVIDENCE_TOKENS | RELATIONSHIP_TOKENS | COUNT_TOKENS
+            return any(
+                entity_id in claim.subject_ids or entity_id in claim.object_ids
+                for entity_id in non_event_targets
+            ) or bool(specific_terms & _claim_terms(claim, self.corpus))
+        specific_terms = set(plan.expanded_terms) - _entity_terms_for_ids(self.corpus, context_targets)
+        specific_terms -= DIRECT_EVIDENCE_TOKENS | RELATIONSHIP_TOKENS | COUNT_TOKENS
+        if not specific_terms:
+            return False
+        return bool(specific_terms & _claim_terms(claim, self.corpus))
+
+    def _is_source_lead(self, claim: Claim, assertion: Assertion) -> bool:
+        passage = self.corpus.passages[assertion.passage_id]
+        witness = self.corpus.witnesses[passage.witness_id]
+        source_work = self.corpus.source_works[witness.source_work_id]
+        if source_work.family is SourceFamily.DATASET:
+            return True
+        text = " ".join(
+            [
+                claim.id,
+                claim.text,
+                claim.predicate,
+                str(claim.subject_ids),
+                str(claim.object_ids),
+                str(claim.qualifiers),
+                str(passage.metadata),
+                str(source_work.metadata),
+                assertion.notes,
+            ]
+        ).lower()
+        source_lead_markers = {
+            "declares_source_dependency",
+            "not_independent_direct_event_confirmation",
+            "preserves_transmission_variant",
+            "publisher_metadata_and_toc_source_critical_lead",
+            "source_candidate_needs_text",
+            "source_dependency",
+            "source_lead",
+            "source_transmission",
+        }
+        if any(marker in text for marker in source_lead_markers):
+            return True
+        return any(
+            self.corpus.entities.get(entity_id)
+            and self.corpus.entities[entity_id].metadata.get("usable_as_answer_evidence") is False
+            for entity_id in [*claim.subject_ids, *claim.object_ids]
+        )
+
+    def _compare_records_with_cluster_support(
+        self,
+        records: list[RetrievalEvidenceRecord],
+        fused: list[RetrievalCandidate],
+    ) -> list[RetrievalEvidenceRecord]:
+        assertion_to_clusters: dict[str, set[str]] = {}
+        for candidate in fused:
+            if candidate.variant_cluster_id:
+                assertion_to_clusters.setdefault(candidate.assertion_id, set()).add(candidate.variant_cluster_id)
+        cluster_to_claims: dict[str, set[str]] = {}
+        for record in records:
+            for cluster_id in assertion_to_clusters.get(record.assertion_id, set()):
+                cluster_to_claims.setdefault(cluster_id, set()).add(record.claim_id)
+        usable_clusters = {
+            cluster_id for cluster_id, claim_ids in cluster_to_claims.items() if len(claim_ids) >= 2
+        }
+        if not usable_clusters:
+            return []
+        return [
+            record
+            for record in records
+            if assertion_to_clusters.get(record.assertion_id, set()) & usable_clusters
+        ]
+
+
+class RetrievalOrchestrator:
+    def __init__(
+        self,
+        corpus: Corpus,
+        search: SearchEngine,
+        graph: ResearchGraph,
+        vector_retriever: VectorRetriever | None = None,
+        learned_sparse_retriever: LearnedSparseRetriever | None = None,
+    ):
+        self.corpus = corpus
+        self.search = search
+        self.graph = graph
+        self.planner = QueryPlanner(corpus)
+        self.hybrid_retriever = HybridRetriever(corpus, graph, search)
+        self.graph_expander = GraphExpander(corpus, graph)
+        self.package_builder = EvidencePackageBuilder(corpus)
+        self.vector_retriever = vector_retriever or NullVectorRetriever()
+        self.learned_sparse_retriever = learned_sparse_retriever or NullLearnedSparseRetriever()
+
+    @classmethod
+    def from_corpus(cls, corpus: Corpus) -> "RetrievalOrchestrator":
+        return cls(corpus=corpus, search=SearchEngine(corpus), graph=ResearchGraph(corpus))
+
+    def retrieve(self, query: str) -> EvidencePackage:
+        plan = self.planner.plan(query)
+        candidates: list[RetrievalCandidate] = []
+        candidates.extend(self.hybrid_retriever.retrieve(plan))
+        candidates.extend(self.vector_retriever.retrieve(plan))
+        candidates.extend(self.learned_sparse_retriever.retrieve(plan))
+        expanded = self.graph_expander.expand(plan, candidates)
+        return self.package_builder.build(plan, expanded)
+
+
+def _intent_for_terms(terms: list[str]) -> str:
+    term_set = set(terms)
+    if term_set & DISCOVERY_TOKENS:
+        return "discovery"
+    if term_set & COMPARE_TOKENS:
+        return "compare"
+    return "answer"
+
+
+def _is_count_query(query: str, terms: set[str]) -> bool:
+    return bool(terms & COUNT_TOKENS) or _has_token_phrase(query, ["how", "many"])
+
+
+def _count_topic_terms(plan: RetrievalPlan, corpus: Corpus) -> set[str]:
+    terms = set(plan.expanded_terms) - COUNT_TOKENS - COMPARE_TOKENS - DIRECT_EVIDENCE_TOKENS
+    event_targets = {
+        entity_id for entity_id in plan.target_entity_ids if _is_event_entity(corpus, entity_id)
+    }
+    terms -= _entity_terms_for_ids(corpus, event_targets)
+    terms -= {"report", "reported", "source", "sources"}
+    if _has_non_muslim_phrase(plan.query):
+        terms |= OPPOSING_SIDE_TERMS
+        terms.discard("muslim")
+    return terms
+
+
+def _topicality_bonus(plan: RetrievalPlan, claim: Claim, corpus: Corpus) -> float:
+    event_targets = {
+        entity_id for entity_id in plan.target_entity_ids if _is_event_entity(corpus, entity_id)
+    }
+    topic_terms = set(plan.expanded_terms) - _entity_terms_for_ids(corpus, event_targets)
+    topic_terms -= DIRECT_EVIDENCE_TOKENS | RELATIONSHIP_TOKENS | COUNT_TOKENS | COMPARE_TOKENS
+    topic_terms -= SHAPING_TOPIC_STOPWORDS
+    if not topic_terms:
+        return 0.0
+    matches = topic_terms & _claim_surface_terms(claim)
+    return min(9.0, 3.0 * len(matches))
+
+
+def _claim_surface_terms(claim: Claim) -> set[str]:
+    values = [
+        claim.id,
+        claim.text,
+        claim.predicate,
+        str(claim.qualifiers),
+        *claim.object_ids,
+    ]
+    return _tokens(" ".join(values))
+
+
+def _entity_terms_for_ids(corpus: Corpus, entity_ids: Iterable[str]) -> set[str]:
+    terms: set[str] = set()
+    for entity_id in entity_ids:
+        entity = corpus.entities.get(entity_id)
+        if entity is None:
+            continue
+        terms.update(_tokens(" ".join([entity.id, entity.label, *entity.aliases])))
+    return terms
+
+
+def _tokens(text: str) -> set[str]:
+    terms: set[str] = set()
+    for token in TOKEN_RE.findall(text.replace("_", " ").replace("-", " ")):
+        lowered = token.lower().strip("'")
+        if not lowered:
+            continue
+        normalized = _normalize_token(lowered)
+        if normalized in STOPWORDS:
+            continue
+        terms.add(normalized)
+    return terms
+
+
+def _expand_terms(terms: Iterable[str], query: str) -> set[str]:
+    expanded = set(terms)
+    if _has_non_muslim_phrase(query):
+        expanded.add("nonmuslim")
+        expanded.update(OPPOSING_SIDE_TERMS)
+    for term in list(expanded):
+        expanded.update(SYNONYMS.get(term, set()))
+    return {_normalize_token(term) for term in expanded if term not in STOPWORDS}
+
+
+def _normalize_token(token: str) -> str:
+    lowered = token.lower()
+    if lowered == "angels":
+        return "angel"
+    if lowered == "angelic":
+        return "angel"
+    if lowered == "captives":
+        return "captive"
+    if lowered == "prisoners":
+        return "prisoner"
+    if lowered == "spoils":
+        return "spoil"
+    if len(lowered) > 4 and lowered.endswith("ies"):
+        return f"{lowered[:-3]}y"
+    if len(lowered) > 3 and lowered.endswith("s"):
+        return lowered[:-1]
+    return lowered
+
+
+def _has_token_phrase(text: str, phrase: list[str]) -> bool:
+    tokens = [_normalize_token(token.lower()) for token in TOKEN_RE.findall(text)]
+    phrase_length = len(phrase)
+    return any(
+        tokens[index : index + phrase_length] == phrase
+        for index in range(len(tokens) - phrase_length + 1)
+    )
+
+
+def _has_non_muslim_phrase(query: str) -> bool:
+    normalized = query.lower().replace("-", " ")
+    return "non muslim" in normalized or "nonmuslim" in normalized
+
+
+def _claim_terms(claim: Claim, corpus: Corpus) -> set[str]:
+    values = [
+        claim.id,
+        claim.text,
+        claim.predicate,
+        str(claim.qualifiers),
+        *claim.subject_ids,
+        *claim.object_ids,
+    ]
+    for entity_id in [*claim.subject_ids, *claim.object_ids]:
+        entity = corpus.entities.get(entity_id)
+        if entity is None:
+            continue
+        values.extend([entity.label, *entity.aliases, str(entity.metadata)])
+    return _tokens(" ".join(values))
+
+
+def _claim_is_count_related(claim: Claim, corpus: Corpus) -> bool:
+    if "count" in _tokens(claim.predicate):
+        return True
+    if any(object_id.startswith("count:") for object_id in claim.object_ids):
+        return True
+    return any(
+        corpus.entities.get(object_id)
+        and corpus.entities[object_id].entity_type is EntityType.COUNT
+        for object_id in claim.object_ids
+    )
+
+
+def _claim_is_source_boundary_related(claim: Claim) -> bool:
+    text = " ".join(
+        [
+            claim.id,
+            claim.text,
+            claim.predicate,
+            str(claim.subject_ids),
+            str(claim.object_ids),
+            str(claim.qualifiers),
+        ]
+    ).lower()
+    return bool(_tokens(text) & SOURCE_BOUNDARY_TOKENS) or "source_boundary" in text
+
+
+def _is_event_entity(corpus: Corpus, entity_id: str) -> bool:
+    entity = corpus.entities.get(entity_id)
+    return entity is not None and entity.entity_type is EntityType.EVENT
+
+
+def _is_core_event_entity(corpus: Corpus, entity_id: str) -> bool:
+    entity = corpus.entities.get(entity_id)
+    return entity is not None and entity.entity_type is EntityType.EVENT and entity.id.startswith("event:")
+
+
+def _is_context_entity(corpus: Corpus, entity_id: str) -> bool:
+    entity = corpus.entities.get(entity_id)
+    return entity is not None and entity.entity_type in {EntityType.EVENT, EntityType.PLACE}
+
+
+def _is_topic_entity(corpus: Corpus, entity_id: str) -> bool:
+    entity = corpus.entities.get(entity_id)
+    if entity is None:
+        return False
+    if entity.entity_type is EntityType.EVENT:
+        return not entity.id.startswith("event:")
+    return entity.entity_type not in {EntityType.PLACE, EntityType.WORK}
+
+
+def _claim_touches_any(claim: Claim, entity_ids: Iterable[str]) -> bool:
+    entity_id_set = set(entity_ids)
+    return bool(entity_id_set & set(claim.subject_ids)) or bool(entity_id_set & set(claim.object_ids))
+
+
+def _is_secondary_contextual_analysis(claim: Claim) -> bool:
+    text = " ".join([claim.predicate, str(claim.qualifiers)]).lower()
+    return "modern_academic_secondary_analysis_only" in text or "contextual_" in text
+
+
+def _variant_qualifier_filters(claim: Claim) -> list[dict[str, str]]:
+    filters: list[dict[str, str]] = [{}]
+    side = claim.qualifiers.get("side")
+    if isinstance(side, str) and side:
+        filters.append({"side": side})
+    return filters
+
+
+def _cluster_id(subject_id: str, predicate: str, qualifiers: dict[str, str]) -> str:
+    qualifier_suffix = "".join(f":{key}={value}" for key, value in sorted(qualifiers.items()))
+    return f"variant:{subject_id}:{predicate}{qualifier_suffix}"
+
+
+def _support_records_for_claim(graph: ResearchGraph, claim_id: str):
+    return [
+        record
+        for record in graph.evidence_for_claim(claim_id)
+        if record.assertion.assertion_type in SUPPORT_ASSERTION_TYPES
+    ]
+
+
+def _should_expand_cluster(
+    plan: RetrievalPlan,
+    seed_claim: Claim,
+    clustered_claims: list[Claim],
+    corpus: Corpus,
+) -> bool:
+    if plan.intent == "compare":
+        return True
+    if plan.count_query:
+        return True
+    if "variant" in seed_claim.qualifiers or seed_claim.qualifiers.get("side"):
+        return True
+    core_event_targets = {
+        entity_id for entity_id in plan.target_entity_ids if _is_core_event_entity(corpus, entity_id)
+    }
+    topic_terms = set(plan.expanded_terms) - _entity_terms_for_ids(corpus, core_event_targets)
+    topic_terms -= DIRECT_EVIDENCE_TOKENS | RELATIONSHIP_TOKENS | COUNT_TOKENS
+    cluster_terms = set().union(*(_claim_terms(claim, corpus) for claim in clustered_claims))
+    if topic_terms & cluster_terms:
+        return True
+    return any("variant" in str(claim.qualifiers).lower() for claim in clustered_claims)
+
+
+def _fuse_candidates(candidates: list[RetrievalCandidate]) -> list[RetrievalCandidate]:
+    aggregate: dict[str, dict[str, object]] = {}
+    for candidate in candidates:
+        bucket = aggregate.setdefault(
+            candidate.assertion_id,
+            {
+                "candidate": candidate,
+                "score": 0.0,
+                "routes": set(),
+                "matched_terms": set(),
+                "clusters": set(),
+            },
+        )
+        bucket["score"] = float(bucket["score"]) + candidate.score + _route_bonus(candidate.route)
+        bucket["routes"].add(candidate.route)
+        bucket["matched_terms"].update(candidate.matched_terms)
+        if candidate.variant_cluster_id:
+            bucket["clusters"].add(candidate.variant_cluster_id)
+    fused: list[RetrievalCandidate] = []
+    for bucket in aggregate.values():
+        candidate = bucket["candidate"]
+        clusters = sorted(bucket["clusters"])
+        variant_clusters = [cluster for cluster in clusters if cluster.startswith("variant:")]
+        chosen_cluster = variant_clusters[0] if variant_clusters else (clusters[0] if clusters else "")
+        fused.append(
+            RetrievalCandidate(
+                assertion_id=candidate.assertion_id,
+                claim_id=candidate.claim_id,
+                passage_id=candidate.passage_id,
+                score=float(bucket["score"]) + 0.25 * len(bucket["routes"]),
+                route="+".join(sorted(bucket["routes"])),
+                matched_terms=tuple(sorted(bucket["matched_terms"])),
+                variant_cluster_id=chosen_cluster,
+            )
+        )
+    return sorted(fused, key=lambda item: (-item.score, item.assertion_id))
+
+
+def _route_bonus(route: str) -> float:
+    if route.startswith("entity:"):
+        return 0.4
+    if route == "graph_expansion":
+        return 0.3
+    if route == "claim_lexical":
+        return 0.2
+    return 0.0
+
+
+def _evidence_record(assertion: Assertion, evidence_role: str) -> RetrievalEvidenceRecord:
+    return RetrievalEvidenceRecord(
+        assertion_id=assertion.id,
+        claim_id=assertion.claim_id,
+        passage_id=assertion.passage_id,
+        assertion_type=assertion.assertion_type,
+        confidence=assertion.confidence,
+        review_status=assertion.review_status,
+        evidence_role=evidence_role,
+    )
+
+
+def _sort_records(records: list[RetrievalEvidenceRecord]) -> list[RetrievalEvidenceRecord]:
+    return sorted(records, key=lambda record: record.assertion_id)
+
+
+def _direct_record_cap(plan: RetrievalPlan) -> int:
+    if plan.source_boundary:
+        return 0
+    if plan.intent == "compare" or plan.broad:
+        return DEFAULT_COMPARE_DIRECT_RECORD_CAP
+    return DEFAULT_DIRECT_RECORD_CAP
+
+
+def _source_lead_record_cap(plan: RetrievalPlan) -> int:
+    if plan.source_boundary:
+        return DEFAULT_SOURCE_LEAD_RECORD_CAP
+    return 0
+
+
+def _cluster_repeat_penalty(representative_index: int) -> float:
+    return float(representative_index * 2)
+
+
+def _compare_variant_representative_bonus(
+    plan: RetrievalPlan,
+    cluster_id: str,
+    representative_index: int,
+    signature_count: int,
+) -> float:
+    if (
+        plan.intent == "compare"
+        and representative_index > 0
+        and signature_count > 1
+        and cluster_id.startswith("variant:")
+    ):
+        return 3.0
+    return 0.0
+
+
+def _variant_signature(corpus: Corpus, record: RetrievalEvidenceRecord) -> tuple[str, ...]:
+    claim = corpus.claims[record.claim_id]
+    if claim.object_ids:
+        return ("objects", *claim.object_ids)
+    variant = claim.qualifiers.get("variant")
+    if isinstance(variant, str) and variant:
+        return ("variant", variant)
+    side = claim.qualifiers.get("side")
+    if isinstance(side, str) and side:
+        return ("side", side)
+    return ("claim", claim.predicate, claim.text)
+
+
+def _review_status_bonus(review_status: ReviewStatus) -> float:
+    if review_status is ReviewStatus.REVIEWED:
+        return 0.3
+    if review_status is ReviewStatus.SEEDED:
+        return 0.2
+    if review_status is ReviewStatus.GENERATED:
+        return 0.0
+    return -1.0
+
+
+def _selected_variant_cluster_ids(
+    records: list[RetrievalEvidenceRecord],
+    fused: list[RetrievalCandidate],
+) -> list[str]:
+    selected_assertion_ids = {record.assertion_id for record in records}
+    return sorted(
+        {
+            candidate.variant_cluster_id
+            for candidate in fused
+            if candidate.assertion_id in selected_assertion_ids
+            and candidate.variant_cluster_id
+        }
+    )

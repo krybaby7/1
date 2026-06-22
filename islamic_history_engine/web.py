@@ -12,6 +12,13 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .agent import ResearchAgent
+from .llm import (
+    LLMConfigurationError,
+    LLMRuntimeError,
+    configured_llm_client,
+    draft_grounded_answer,
+    render_llm_draft,
+)
 from .render import render_response
 from .repository import Corpus, load_corpus
 
@@ -127,6 +134,10 @@ INDEX_HTML = """<!doctype html>
       font: inherit;
     }
 
+    input[type="checkbox"] {
+      width: auto;
+    }
+
     textarea {
       min-height: 142px;
       resize: vertical;
@@ -173,6 +184,16 @@ INDEX_HTML = """<!doctype html>
       gap: 8px;
       align-items: center;
       flex-wrap: wrap;
+    }
+
+    .mode-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0;
     }
 
     .message {
@@ -285,6 +306,10 @@ INDEX_HTML = """<!doctype html>
         <button type="button" data-question="Discover relationships around angelic support at Badr">Discovery: angelic support</button>
         <button type="button" data-question="What does this corpus say about the conquest of Andalusia?">Refusal: out of corpus</button>
       </div>
+      <label class="mode-option" for="use-llm">
+        <input id="use-llm" type="checkbox">
+        LLM-drafted answer
+      </label>
       <div class="actions">
         <button id="ask" class="primary" type="button">Ask the agent</button>
         <span id="message" class="message">Ready</span>
@@ -324,6 +349,7 @@ INDEX_HTML = """<!doctype html>
   <script>
     const corpusInput = document.getElementById("corpus");
     const questionInput = document.getElementById("question");
+    const useLlmInput = document.getElementById("use-llm");
     const askButton = document.getElementById("ask");
     const message = document.getElementById("message");
     const summary = document.getElementById("summary");
@@ -387,6 +413,7 @@ INDEX_HTML = """<!doctype html>
           body: JSON.stringify({
             corpus: corpusInput.value.trim() || "data/badr",
             question,
+            use_llm: useLlmInput.checked,
           }),
         });
         const data = await response.json();
@@ -399,7 +426,11 @@ INDEX_HTML = """<!doctype html>
         }
         answer.textContent = data.markdown;
         renderEvidence(data.response.evidence_records);
-        setMessage("Ready");
+        if (data.llm && data.llm.requested && !data.llm.used && data.llm.reason && data.llm.reason !== "insufficient_evidence") {
+          setMessage(`LLM unavailable: ${data.llm.reason}`, true);
+        } else {
+          setMessage("Ready");
+        }
         await loadSummary();
       } catch (error) {
         answer.textContent = String(error);
@@ -440,14 +471,51 @@ def build_summary_payload(corpus: Corpus, corpus_path: str) -> dict[str, Any]:
     }
 
 
-def build_ask_payload(corpus: Corpus, question: str) -> dict[str, Any]:
+def build_ask_payload(corpus: Corpus, question: str, use_llm: bool = False) -> dict[str, Any]:
     if not question.strip():
         raise ValueError("question is required")
     agent = ResearchAgent.from_corpus(corpus)
     response = agent.answer(question)
-    return {
+    payload = {
         "markdown": render_response(response, corpus),
         "response": _json_ready(response),
+        "llm": {"requested": use_llm, "used": False},
+    }
+    if not use_llm:
+        return payload
+
+    if response.output_type == "insufficient_evidence" or not response.evidence_records:
+        payload["llm"] = {"requested": True, "used": False, "reason": "insufficient_evidence"}
+        return payload
+
+    try:
+        client = configured_llm_client()
+    except LLMConfigurationError as exc:
+        payload["llm"] = {
+            "requested": True,
+            "used": False,
+            "reason": "configuration_error",
+            "error": str(exc),
+        }
+        return payload
+    if client is None:
+        payload["llm"] = {"requested": True, "used": False, "reason": "not_configured"}
+        return payload
+
+    try:
+        draft = draft_grounded_answer(question, response, corpus, client)
+    except LLMRuntimeError as exc:
+        payload["llm"] = {
+            "requested": True,
+            "used": False,
+            "reason": "runtime_error",
+            "error": str(exc),
+        }
+        return payload
+    return {
+        "markdown": render_llm_draft(draft),
+        "response": _json_ready(response),
+        "llm": {"requested": True, "used": True},
     }
 
 
@@ -489,6 +557,13 @@ def _required_string_field(data: dict[str, Any], field_name: str) -> str:
     return value
 
 
+def _optional_boolean_field(data: dict[str, Any], field_name: str, default: bool) -> bool:
+    value = data.get(field_name, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"{field_name} must be a boolean")
+    return value
+
+
 def create_handler(default_corpus_path: str = "data/badr") -> type[BaseHTTPRequestHandler]:
     default_corpus_value = html.escape(default_corpus_path, quote=True)
 
@@ -524,10 +599,11 @@ def create_handler(default_corpus_path: str = "data/badr") -> type[BaseHTTPReque
             try:
                 corpus_path = _optional_string_field(request, "corpus", default_corpus_path)
                 question = _required_string_field(request, "question")
+                use_llm = _optional_boolean_field(request, "use_llm", False)
             except ValueError as exc:
                 self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
                 return
-            self._handle_ask(corpus_path, question)
+            self._handle_ask(corpus_path, question, use_llm)
 
         def log_message(self, format: str, *args: Any) -> None:
             return
@@ -539,14 +615,14 @@ def create_handler(default_corpus_path: str = "data/badr") -> type[BaseHTTPReque
             except (OSError, ValueError) as exc:
                 self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
 
-        def _handle_ask(self, corpus_path: str, question: str) -> None:
+        def _handle_ask(self, corpus_path: str, question: str, use_llm: bool) -> None:
             try:
                 corpus = load_corpus(Path(corpus_path))
             except (OSError, ValueError) as exc:
                 self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
                 return
             try:
-                self._send_json(HTTPStatus.OK, build_ask_payload(corpus, question))
+                self._send_json(HTTPStatus.OK, build_ask_payload(corpus, question, use_llm=use_llm))
             except Exception as exc:
                 self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, f"agent response failed: {exc}")
 

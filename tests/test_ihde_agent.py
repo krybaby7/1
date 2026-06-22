@@ -156,7 +156,7 @@ class ResearchAgentTests(unittest.TestCase):
     def test_compare_mode_maps_disagreement_before_ranking(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
-        response = agent.answer("Compare the participant count reports for Badr")
+        response = agent.answer("Compare the Muslim participant count reports for Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
         self.assertTrue(response.disagreement_first)
@@ -190,7 +190,7 @@ class ResearchAgentTests(unittest.TestCase):
             )
         )
 
-        response = agent.answer("Compare the participant count reports for Badr")
+        response = agent.answer("Compare the Muslim participant count reports for Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
         self.assertEqual("disagreement_map", response.output_type)
@@ -257,7 +257,7 @@ class ResearchAgentTests(unittest.TestCase):
             )
         )
 
-        response = agent.answer("Compare the participant count reports for Badr")
+        response = agent.answer("Compare the Muslim participant count reports for Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
         self.assertEqual("insufficient_evidence", response.output_type)
@@ -348,14 +348,10 @@ class ResearchAgentTests(unittest.TestCase):
 
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("grounded_answer", response.output_type)
-        self.assertEqual(
-            ["passage:ibn-abi-shayba-badr-angels-and-markers", "passage:modern-badr-variant"],
-            response.evidence_passage_ids,
-        )
-        self.assertEqual(
-            ["claim:badr-angelic-support-motif", "claim:ibn-abi-shayba-badr-angelic-variants"],
-            response.claim_ids,
-        )
+        self.assertIn("passage:ibn-abi-shayba-badr-angels-and-markers", response.evidence_passage_ids)
+        self.assertIn("claim:ibn-abi-shayba-badr-angelic-variants", response.claim_ids)
+        self.assertIn("claim:bukhari-angels-participated-at-badr", response.claim_ids)
+        self.assertIn("claim:muslim-badr-angelic-assistance", response.claim_ids)
         self.assertNotIn("claim:badr-muslim-count-313", response.claim_ids)
         self.assertNotIn("claim:badr-muslim-count-rounded-larger", response.claim_ids)
         self.assertIn("angelic support", response.summary)
@@ -367,14 +363,10 @@ class ResearchAgentTests(unittest.TestCase):
 
         self.assertEqual(AgentMode.ANSWER, response.mode)
         self.assertEqual("grounded_answer", response.output_type)
-        self.assertEqual(
-            ["claim:badr-angelic-support-motif", "claim:ibn-abi-shayba-badr-angelic-variants"],
-            response.claim_ids,
-        )
-        self.assertEqual(
-            ["passage:ibn-abi-shayba-badr-angels-and-markers", "passage:modern-badr-variant"],
-            response.evidence_passage_ids,
-        )
+        self.assertIn("claim:ibn-abi-shayba-badr-angelic-variants", response.claim_ids)
+        self.assertIn("claim:bukhari-angels-participated-at-badr", response.claim_ids)
+        self.assertIn("claim:muslim-badr-angelic-assistance", response.claim_ids)
+        self.assertIn("passage:ibn-abi-shayba-badr-angels-and-markers", response.evidence_passage_ids)
 
     def test_answer_mode_includes_concrete_participant_count_claims(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -389,32 +381,35 @@ class ResearchAgentTests(unittest.TestCase):
     def test_compare_mode_refuses_unsupported_comparison(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
-        response = agent.answer("Compare trade reports for Mecca")
+        response = agent.answer("Compare trade reports for Andalusia")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
         self.assertEqual("insufficient_evidence", response.output_type)
         self.assertEqual([], response.claim_ids)
         self.assertEqual([], response.evidence_passage_ids)
 
-    def test_compare_mode_refuses_broad_badr_comparison(self):
+    def test_compare_mode_maps_broad_badr_disagreement_question(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
-        response = agent.answer("Compare Muslim accounts of Badr")
+        response = agent.answer("Where do sources disagree or vary about Badr?")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
-        self.assertEqual("insufficient_evidence", response.output_type)
-        self.assertEqual([], response.claim_ids)
-        self.assertEqual([], response.evidence_passage_ids)
+        self.assertEqual("disagreement_map", response.output_type)
+        self.assertTrue(response.disagreement_first)
+        self.assertIn("claim:badr-muslim-count-313", response.claim_ids)
+        self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", response.claim_ids)
+        self.assertIn("claim:tabari-badr-date-19-ramadan", response.claim_ids)
 
-    def test_compare_mode_refuses_angel_number_comparison(self):
+    def test_compare_mode_maps_angel_number_comparison(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
         response = agent.answer("Compare the number of angels at Badr")
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
-        self.assertEqual("insufficient_evidence", response.output_type)
-        self.assertEqual([], response.claim_ids)
-        self.assertEqual([], response.evidence_passage_ids)
+        self.assertEqual("disagreement_map", response.output_type)
+        self.assertIn("claim:quran-badr-angelic-reinforcement-3000-5000", response.claim_ids)
+        self.assertIn("claim:tabari-tafsir-badr-angel-count-limited-to-1000", response.claim_ids)
+        self.assertIn("claim:ibn-kathir-badr-angel-numbers-harmonized", response.claim_ids)
 
     def test_compare_mode_maps_enemy_force_count_once_waqidi_variant_exists(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -608,7 +603,7 @@ class RenderResponseTests(unittest.TestCase):
 
     def test_rendered_unsupported_compare_response_uses_insufficient_evidence_heading(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
-        response = agent.answer("Compare trade reports for Mecca")
+        response = agent.answer("Compare trade reports for Andalusia")
 
         markdown = render_response(response, agent.corpus)
 
