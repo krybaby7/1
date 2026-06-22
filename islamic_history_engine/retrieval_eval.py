@@ -245,6 +245,7 @@ def render_retrieval_eval_report(report: RetrievalEvalReport) -> str:
                 f"Selected assertions: {len(result.selected_assertion_ids)}",
                 f"Source works: {result.source_work_count}",
                 f"Source families: {result.source_family_count}",
+                f"Routes: {_format_summary(result.route_summary)}",
                 f"Variant clusters: {result.variant_cluster_count}",
                 f"Prompt characters: {result.prompt_char_count}",
             ]
@@ -254,6 +255,15 @@ def render_retrieval_eval_report(report: RetrievalEvalReport) -> str:
             lines.extend(f"- {failure}" for failure in result.failures)
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_summary(summary: dict[str, int]) -> str:
+    if not summary:
+        return "none"
+    return ", ".join(
+        f"{key}={value}"
+        for key, value in sorted(summary.items())
+    )
 
 
 def _evaluate_case(

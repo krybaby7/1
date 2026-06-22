@@ -2,9 +2,17 @@ import unittest
 from pathlib import Path
 
 from islamic_history_engine.agent import AgentMode, ResearchAgent
+from islamic_history_engine.graph import ResearchGraph
 from islamic_history_engine.llm import build_grounded_prompt_package
 from islamic_history_engine.repository import load_corpus
-from islamic_history_engine.retrieval import FieldedLexicalIndex, RetrievalOrchestrator
+from islamic_history_engine.retrieval import (
+    FieldedLexicalIndex,
+    NullVectorRetriever,
+    RetrievalOrchestrator,
+    TfidfVectorIndex,
+    TfidfVectorRetriever,
+)
+from islamic_history_engine.search import SearchEngine
 
 
 FIXTURE_ROOT = Path("data/badr")
@@ -129,6 +137,83 @@ class IndexedLexicalRetrievalTests(unittest.TestCase):
         )
         self.assertFalse(outside_package.has_evidence)
         self.assertEqual([], outside_package.evidence_records)
+
+
+class TfidfVectorRetrievalTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(FIXTURE_ROOT)
+        self.orchestrator = RetrievalOrchestrator.from_corpus(self.corpus)
+
+    def test_tfidf_vector_index_builds_assertion_level_documents(self):
+        index = TfidfVectorIndex.from_corpus(self.corpus)
+        documents_by_assertion_id = {
+            document.assertion_id: document
+            for document in index.documents
+        }
+
+        self.assertEqual(len(self.corpus.assertions), len(documents_by_assertion_id))
+        self.assertIn("assertion:quran-8-9-angels-1000", documents_by_assertion_id)
+        document = documents_by_assertion_id["assertion:quran-8-9-angels-1000"]
+        self.assertEqual("claim:quran-badr-angelic-reinforcement-1000", document.claim_id)
+        self.assertEqual("passage:quran-8-9-angelic-reinforcement", document.passage_id)
+        self.assertIn("angel", document.term_counts)
+        self.assertIn("reinforcement", document.term_counts)
+        self.assertTrue(index.vectors[document.assertion_id])
+
+    def test_tfidf_vector_retriever_returns_vector_route_candidates(self):
+        index = TfidfVectorIndex.from_corpus(self.corpus)
+        retriever = TfidfVectorRetriever(index)
+        plan = self.orchestrator.planner.plan("What evidence reports angelic help at Badr?")
+
+        candidates = list(retriever.retrieve(plan))
+        candidate_ids = {candidate.assertion_id for candidate in candidates}
+
+        self.assertTrue(candidates)
+        self.assertTrue(all(candidate.route == "vector_tfidf" for candidate in candidates))
+        self.assertIn("assertion:quran-8-9-angels-1000", candidate_ids)
+
+    def test_orchestrator_selected_evidence_includes_vector_route_and_lexical_fallback(self):
+        package = self.orchestrator.retrieve("What evidence mentions angels at Badr?")
+        selected_assertion_ids = set(package.assertion_ids)
+        selected_routes = [
+            candidate.route
+            for candidate in package.candidates
+            if candidate.assertion_id in selected_assertion_ids
+        ]
+
+        self.assertIn("claim:quran-badr-angelic-reinforcement-1000", package.claim_ids)
+        self.assertTrue(
+            any("vector_tfidf" in route.split("+") for route in selected_routes)
+        )
+        self.assertTrue(
+            any("indexed_lexical" in route.split("+") for route in selected_routes)
+        )
+        self.assertTrue(
+            any(
+                set(route.split("+"))
+                & {"claim_lexical", "passage_lexical", "assertion_lexical"}
+                for route in selected_routes
+            )
+        )
+
+    def test_null_vector_retriever_preserves_existing_lexical_behavior(self):
+        orchestrator = RetrievalOrchestrator(
+            corpus=self.corpus,
+            search=SearchEngine(self.corpus),
+            graph=ResearchGraph(self.corpus),
+            vector_retriever=NullVectorRetriever(),
+        )
+
+        package = orchestrator.retrieve("What evidence mentions angels at Badr?")
+
+        self.assertIn("claim:quran-badr-angelic-reinforcement-1000", package.claim_ids)
+        self.assertIn("claim:bukhari-angels-participated-at-badr", package.claim_ids)
+        self.assertTrue(
+            any("indexed_lexical" in candidate.route.split("+") for candidate in package.candidates)
+        )
+        self.assertFalse(
+            any("vector_tfidf" in candidate.route.split("+") for candidate in package.candidates)
+        )
 
 
 class RetrievalOrchestratorAgentIntegrationTests(unittest.TestCase):

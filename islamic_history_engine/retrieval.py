@@ -133,6 +133,7 @@ DEFAULT_DIRECT_RECORD_CAP = 16
 DEFAULT_COMPARE_DIRECT_RECORD_CAP = 19
 DEFAULT_SOURCE_LEAD_RECORD_CAP = 12
 INDEXED_LEXICAL_CANDIDATE_LIMIT = 80
+TFIDF_VECTOR_CANDIDATE_LIMIT = 80
 BM25_K1 = 1.2
 BM25_B = 0.75
 INDEX_FIELD_WEIGHTS = {
@@ -185,6 +186,14 @@ class _FieldedLexicalDocument:
     passage_id: str
     field_term_counts: dict[str, Counter[str]]
     field_lengths: dict[str, int]
+
+
+@dataclass(frozen=True)
+class _TfidfVectorDocument:
+    assertion_id: str
+    claim_id: str
+    passage_id: str
+    term_counts: Counter[str]
 
 
 @dataclass(frozen=True)
@@ -273,51 +282,9 @@ class FieldedLexicalIndex:
     def from_corpus(cls, corpus: Corpus) -> "FieldedLexicalIndex":
         documents: list[_FieldedLexicalDocument] = []
         for assertion in corpus.assertions.values():
-            claim = corpus.claims.get(assertion.claim_id)
-            passage = corpus.passages.get(assertion.passage_id)
-            if claim is None or passage is None:
+            fields = _assertion_index_fields(assertion, corpus)
+            if fields is None:
                 continue
-            witness = corpus.witnesses.get(passage.witness_id)
-            if witness is None:
-                continue
-            source_work = corpus.source_works.get(witness.source_work_id)
-            if source_work is None:
-                continue
-            fields = {
-                "claim": _claim_index_text(claim, corpus),
-                "passage": " ".join(
-                    [
-                        passage.id,
-                        passage.text,
-                        passage.normalized_text,
-                        str(passage.anchors),
-                        str(passage.metadata),
-                    ]
-                ),
-                "assertion": " ".join(
-                    [
-                        assertion.id,
-                        assertion.extraction_method,
-                        assertion.notes,
-                        assertion.assertion_type.value,
-                        assertion.review_status.value,
-                    ]
-                ),
-                "source": " ".join(
-                    [
-                        source_work.id,
-                        source_work.title,
-                        source_work.author,
-                        source_work.author_date,
-                        source_work.genre,
-                        source_work.family.value,
-                        str(source_work.metadata),
-                        witness.id,
-                        witness.label,
-                        str(witness.metadata),
-                    ]
-                ),
-            }
             field_term_counts = {
                 field_name: Counter(_token_list(field_text))
                 for field_name, field_text in fields.items()
@@ -391,6 +358,124 @@ class FieldedLexicalIndex:
         normalized_length = field_length / average_field_length if average_field_length else 0.0
         denominator = term_frequency + BM25_K1 * (1.0 - BM25_B + BM25_B * normalized_length)
         return idf * ((term_frequency * (BM25_K1 + 1.0)) / denominator)
+
+
+class TfidfVectorIndex:
+    def __init__(self, documents: Iterable[_TfidfVectorDocument]):
+        self.documents = list(documents)
+        self.document_count = len(self.documents)
+        self.document_frequency: Counter[str] = Counter()
+        for document in self.documents:
+            self.document_frequency.update(document.term_counts.keys())
+        self.idf = {
+            term: math.log((1.0 + self.document_count) / (1.0 + document_frequency)) + 1.0
+            for term, document_frequency in self.document_frequency.items()
+        }
+        self.vectors = {
+            document.assertion_id: self._normalized_vector(document.term_counts)
+            for document in self.documents
+        }
+
+    @classmethod
+    def from_corpus(cls, corpus: Corpus) -> "TfidfVectorIndex":
+        documents: list[_TfidfVectorDocument] = []
+        for assertion in corpus.assertions.values():
+            fields = _assertion_index_fields(assertion, corpus)
+            if fields is None:
+                continue
+            term_counts = Counter(_token_list(" ".join(fields.values())))
+            documents.append(
+                _TfidfVectorDocument(
+                    assertion_id=assertion.id,
+                    claim_id=assertion.claim_id,
+                    passage_id=assertion.passage_id,
+                    term_counts=term_counts,
+                )
+            )
+        return cls(documents)
+
+    def search(
+        self,
+        plan: RetrievalPlan,
+        *,
+        limit: int = TFIDF_VECTOR_CANDIDATE_LIMIT,
+    ) -> list[FieldedLexicalMatch]:
+        if limit <= 0 or not self.documents:
+            return []
+        query_vector = self._query_vector(plan)
+        if not query_vector:
+            return []
+        matches: list[FieldedLexicalMatch] = []
+        for document in self.documents:
+            document_vector = self.vectors.get(document.assertion_id, {})
+            score = sum(
+                query_weight * document_vector.get(term, 0.0)
+                for term, query_weight in query_vector.items()
+            )
+            if score <= 0.0:
+                continue
+            matches.append(
+                FieldedLexicalMatch(
+                    assertion_id=document.assertion_id,
+                    claim_id=document.claim_id,
+                    passage_id=document.passage_id,
+                    score=score,
+                    matched_terms=tuple(
+                        sorted(term for term in query_vector if term in document_vector)
+                    ),
+                )
+            )
+        return sorted(matches, key=lambda match: (-match.score, match.assertion_id))[:limit]
+
+    def _query_vector(self, plan: RetrievalPlan) -> dict[str, float]:
+        term_counts = Counter(
+            term
+            for term in plan.expanded_terms
+            if term in self.document_frequency
+        )
+        return self._normalized_vector(term_counts)
+
+    def _normalized_vector(self, term_counts: Counter[str]) -> dict[str, float]:
+        weighted = {
+            term: (1.0 + math.log(term_frequency)) * self.idf.get(term, 0.0)
+            for term, term_frequency in term_counts.items()
+            if term_frequency > 0 and self.idf.get(term, 0.0) > 0.0
+        }
+        norm = math.sqrt(sum(weight * weight for weight in weighted.values()))
+        if norm <= 0.0:
+            return {}
+        return {
+            term: weight / norm
+            for term, weight in weighted.items()
+        }
+
+
+class TfidfVectorRetriever:
+    def __init__(
+        self,
+        index: TfidfVectorIndex,
+        *,
+        limit: int = TFIDF_VECTOR_CANDIDATE_LIMIT,
+    ):
+        self.index = index
+        self.limit = limit
+
+    @classmethod
+    def from_corpus(cls, corpus: Corpus) -> "TfidfVectorRetriever":
+        return cls(TfidfVectorIndex.from_corpus(corpus))
+
+    def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
+        return [
+            RetrievalCandidate(
+                assertion_id=match.assertion_id,
+                claim_id=match.claim_id,
+                passage_id=match.passage_id,
+                score=match.score,
+                route="vector_tfidf",
+                matched_terms=match.matched_terms,
+            )
+            for match in self.index.search(plan, limit=self.limit)
+        ]
 
 
 class QueryPlanner:
@@ -1127,7 +1212,12 @@ class RetrievalOrchestrator:
 
     @classmethod
     def from_corpus(cls, corpus: Corpus) -> "RetrievalOrchestrator":
-        return cls(corpus=corpus, search=SearchEngine(corpus), graph=ResearchGraph(corpus))
+        return cls(
+            corpus=corpus,
+            search=SearchEngine(corpus),
+            graph=ResearchGraph(corpus),
+            vector_retriever=TfidfVectorRetriever.from_corpus(corpus),
+        )
 
     def retrieve(self, query: str) -> EvidencePackage:
         plan = self.planner.plan(query)
@@ -1271,6 +1361,54 @@ def _has_non_muslim_phrase(query: str) -> bool:
 
 def _claim_terms(claim: Claim, corpus: Corpus) -> set[str]:
     return _tokens(_claim_index_text(claim, corpus))
+
+
+def _assertion_index_fields(assertion: Assertion, corpus: Corpus) -> dict[str, str] | None:
+    claim = corpus.claims.get(assertion.claim_id)
+    passage = corpus.passages.get(assertion.passage_id)
+    if claim is None or passage is None:
+        return None
+    witness = corpus.witnesses.get(passage.witness_id)
+    if witness is None:
+        return None
+    source_work = corpus.source_works.get(witness.source_work_id)
+    if source_work is None:
+        return None
+    return {
+        "claim": _claim_index_text(claim, corpus),
+        "passage": " ".join(
+            [
+                passage.id,
+                passage.text,
+                passage.normalized_text,
+                str(passage.anchors),
+                str(passage.metadata),
+            ]
+        ),
+        "assertion": " ".join(
+            [
+                assertion.id,
+                assertion.extraction_method,
+                assertion.notes,
+                assertion.assertion_type.value,
+                assertion.review_status.value,
+            ]
+        ),
+        "source": " ".join(
+            [
+                source_work.id,
+                source_work.title,
+                source_work.author,
+                source_work.author_date,
+                source_work.genre,
+                source_work.family.value,
+                str(source_work.metadata),
+                witness.id,
+                witness.label,
+                str(witness.metadata),
+            ]
+        ),
+    }
 
 
 def _claim_index_text(claim: Claim, corpus: Corpus) -> str:
@@ -1441,6 +1579,8 @@ def _route_bonus(route: str) -> float:
         return 0.25
     if route == "claim_lexical":
         return 0.2
+    if route == "vector_tfidf":
+        return 0.1
     return 0.0
 
 
