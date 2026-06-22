@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections import Counter
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Iterable, Protocol
@@ -130,6 +132,15 @@ SYNONYMS = {
 DEFAULT_DIRECT_RECORD_CAP = 16
 DEFAULT_COMPARE_DIRECT_RECORD_CAP = 19
 DEFAULT_SOURCE_LEAD_RECORD_CAP = 12
+INDEXED_LEXICAL_CANDIDATE_LIMIT = 80
+BM25_K1 = 1.2
+BM25_B = 0.75
+INDEX_FIELD_WEIGHTS = {
+    "claim": 2.4,
+    "passage": 1.0,
+    "assertion": 0.7,
+    "source": 0.6,
+}
 
 
 @dataclass(frozen=True)
@@ -156,6 +167,24 @@ class RetrievalCandidate:
     route: str
     matched_terms: tuple[str, ...] = field(default_factory=tuple)
     variant_cluster_id: str = ""
+
+
+@dataclass(frozen=True)
+class FieldedLexicalMatch:
+    assertion_id: str
+    claim_id: str
+    passage_id: str
+    score: float
+    matched_terms: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _FieldedLexicalDocument:
+    assertion_id: str
+    claim_id: str
+    passage_id: str
+    field_term_counts: dict[str, Counter[str]]
+    field_lengths: dict[str, int]
 
 
 @dataclass(frozen=True)
@@ -216,6 +245,152 @@ class NullVectorRetriever:
 class NullLearnedSparseRetriever:
     def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
         return []
+
+
+class FieldedLexicalIndex:
+    def __init__(self, documents: Iterable[_FieldedLexicalDocument]):
+        self.documents = list(documents)
+        self.document_count = len(self.documents)
+        self.field_document_frequency: dict[str, Counter[str]] = {
+            field_name: Counter()
+            for field_name in INDEX_FIELD_WEIGHTS
+        }
+        field_lengths: dict[str, list[int]] = {
+            field_name: []
+            for field_name in INDEX_FIELD_WEIGHTS
+        }
+        for document in self.documents:
+            for field_name in INDEX_FIELD_WEIGHTS:
+                term_counts = document.field_term_counts.get(field_name, Counter())
+                self.field_document_frequency[field_name].update(term_counts.keys())
+                field_lengths[field_name].append(document.field_lengths.get(field_name, 0))
+        self.average_field_lengths = {
+            field_name: (sum(lengths) / len(lengths) if lengths else 0.0)
+            for field_name, lengths in field_lengths.items()
+        }
+
+    @classmethod
+    def from_corpus(cls, corpus: Corpus) -> "FieldedLexicalIndex":
+        documents: list[_FieldedLexicalDocument] = []
+        for assertion in corpus.assertions.values():
+            claim = corpus.claims.get(assertion.claim_id)
+            passage = corpus.passages.get(assertion.passage_id)
+            if claim is None or passage is None:
+                continue
+            witness = corpus.witnesses.get(passage.witness_id)
+            if witness is None:
+                continue
+            source_work = corpus.source_works.get(witness.source_work_id)
+            if source_work is None:
+                continue
+            fields = {
+                "claim": _claim_index_text(claim, corpus),
+                "passage": " ".join(
+                    [
+                        passage.id,
+                        passage.text,
+                        passage.normalized_text,
+                        str(passage.anchors),
+                        str(passage.metadata),
+                    ]
+                ),
+                "assertion": " ".join(
+                    [
+                        assertion.id,
+                        assertion.extraction_method,
+                        assertion.notes,
+                        assertion.assertion_type.value,
+                        assertion.review_status.value,
+                    ]
+                ),
+                "source": " ".join(
+                    [
+                        source_work.id,
+                        source_work.title,
+                        source_work.author,
+                        source_work.author_date,
+                        source_work.genre,
+                        source_work.family.value,
+                        str(source_work.metadata),
+                        witness.id,
+                        witness.label,
+                        str(witness.metadata),
+                    ]
+                ),
+            }
+            field_term_counts = {
+                field_name: Counter(_token_list(field_text))
+                for field_name, field_text in fields.items()
+            }
+            documents.append(
+                _FieldedLexicalDocument(
+                    assertion_id=assertion.id,
+                    claim_id=assertion.claim_id,
+                    passage_id=assertion.passage_id,
+                    field_term_counts=field_term_counts,
+                    field_lengths={
+                        field_name: sum(term_counts.values())
+                        for field_name, term_counts in field_term_counts.items()
+                    },
+                )
+            )
+        return cls(documents)
+
+    def search(self, plan: RetrievalPlan, *, limit: int = INDEXED_LEXICAL_CANDIDATE_LIMIT) -> list[FieldedLexicalMatch]:
+        if limit <= 0 or not self.documents:
+            return []
+        query_terms = set(plan.expanded_terms)
+        if not query_terms:
+            return []
+        matches: list[FieldedLexicalMatch] = []
+        for document in self.documents:
+            score = 0.0
+            matched_terms: set[str] = set()
+            for field_name, field_weight in INDEX_FIELD_WEIGHTS.items():
+                field_counts = document.field_term_counts.get(field_name, Counter())
+                field_length = document.field_lengths.get(field_name, 0)
+                average_field_length = self.average_field_lengths.get(field_name, 0.0)
+                if not field_counts or average_field_length <= 0:
+                    continue
+                for term in query_terms:
+                    term_frequency = field_counts.get(term, 0)
+                    if term_frequency <= 0:
+                        continue
+                    matched_terms.add(term)
+                    score += field_weight * self._bm25_term_score(
+                        term,
+                        term_frequency,
+                        field_length,
+                        average_field_length,
+                        field_name,
+                    )
+            if matched_terms:
+                matches.append(
+                    FieldedLexicalMatch(
+                        assertion_id=document.assertion_id,
+                        claim_id=document.claim_id,
+                        passage_id=document.passage_id,
+                        score=score,
+                        matched_terms=tuple(sorted(matched_terms)),
+                    )
+                )
+        return sorted(matches, key=lambda match: (-match.score, match.assertion_id))[:limit]
+
+    def _bm25_term_score(
+        self,
+        term: str,
+        term_frequency: int,
+        field_length: int,
+        average_field_length: float,
+        field_name: str,
+    ) -> float:
+        document_frequency = self.field_document_frequency[field_name].get(term, 0)
+        if document_frequency <= 0:
+            return 0.0
+        idf = math.log(1.0 + (self.document_count - document_frequency + 0.5) / (document_frequency + 0.5))
+        normalized_length = field_length / average_field_length if average_field_length else 0.0
+        denominator = term_frequency + BM25_K1 * (1.0 - BM25_B + BM25_B * normalized_length)
+        return idf * ((term_frequency * (BM25_K1 + 1.0)) / denominator)
 
 
 class QueryPlanner:
@@ -332,17 +507,52 @@ class QueryPlanner:
 
 
 class HybridRetriever:
-    def __init__(self, corpus: Corpus, graph: ResearchGraph, search: SearchEngine):
+    def __init__(
+        self,
+        corpus: Corpus,
+        graph: ResearchGraph,
+        search: SearchEngine,
+        lexical_index: FieldedLexicalIndex | None = None,
+        use_legacy_lexical_fallback: bool = True,
+    ):
         self.corpus = corpus
         self.graph = graph
         self.search = search
+        self.lexical_index = lexical_index or FieldedLexicalIndex.from_corpus(corpus)
+        self.use_legacy_lexical_fallback = use_legacy_lexical_fallback
 
     def retrieve(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
         candidates: list[RetrievalCandidate] = []
-        candidates.extend(self._claim_lexical_candidates(plan))
-        candidates.extend(self._passage_lexical_candidates(plan))
-        candidates.extend(self._assertion_lexical_candidates(plan))
+        candidates.extend(self._indexed_lexical_candidates(plan))
+        if self.use_legacy_lexical_fallback:
+            candidates.extend(self._claim_lexical_candidates(plan))
+            candidates.extend(self._passage_lexical_candidates(plan))
+            candidates.extend(self._assertion_lexical_candidates(plan))
         candidates.extend(self._entity_candidates(plan))
+        return candidates
+
+    def _indexed_lexical_candidates(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
+        candidates: list[RetrievalCandidate] = []
+        for match in self.lexical_index.search(plan):
+            claim = self.corpus.claims.get(match.claim_id)
+            score = match.score
+            if claim is not None:
+                if any(entity_id in claim.subject_ids or entity_id in claim.object_ids for entity_id in plan.target_entity_ids):
+                    score += 2.0
+                if plan.count_query and _claim_is_count_related(claim, self.corpus):
+                    score += 2.0
+                if plan.source_boundary and _claim_is_source_boundary_related(claim):
+                    score += 3.0
+            candidates.append(
+                RetrievalCandidate(
+                    assertion_id=match.assertion_id,
+                    claim_id=match.claim_id,
+                    passage_id=match.passage_id,
+                    score=score,
+                    route="indexed_lexical",
+                    matched_terms=match.matched_terms,
+                )
+            )
         return candidates
 
     def _claim_lexical_candidates(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
@@ -893,6 +1103,8 @@ class RetrievalOrchestrator:
         corpus: Corpus,
         search: SearchEngine,
         graph: ResearchGraph,
+        lexical_index: FieldedLexicalIndex | None = None,
+        use_legacy_lexical_fallback: bool = True,
         vector_retriever: VectorRetriever | None = None,
         learned_sparse_retriever: LearnedSparseRetriever | None = None,
     ):
@@ -900,7 +1112,14 @@ class RetrievalOrchestrator:
         self.search = search
         self.graph = graph
         self.planner = QueryPlanner(corpus)
-        self.hybrid_retriever = HybridRetriever(corpus, graph, search)
+        self.lexical_index = lexical_index or FieldedLexicalIndex.from_corpus(corpus)
+        self.hybrid_retriever = HybridRetriever(
+            corpus,
+            graph,
+            search,
+            lexical_index=self.lexical_index,
+            use_legacy_lexical_fallback=use_legacy_lexical_fallback,
+        )
         self.graph_expander = GraphExpander(corpus, graph)
         self.package_builder = EvidencePackageBuilder(corpus)
         self.vector_retriever = vector_retriever or NullVectorRetriever()
@@ -912,6 +1131,8 @@ class RetrievalOrchestrator:
 
     def retrieve(self, query: str) -> EvidencePackage:
         plan = self.planner.plan(query)
+        if _should_refuse_before_retrieval(plan, self.corpus):
+            return EvidencePackage(plan=plan)
         candidates: list[RetrievalCandidate] = []
         candidates.extend(self.hybrid_retriever.retrieve(plan))
         candidates.extend(self.vector_retriever.retrieve(plan))
@@ -927,6 +1148,14 @@ def _intent_for_terms(terms: list[str]) -> str:
     if term_set & COMPARE_TOKENS:
         return "compare"
     return "answer"
+
+
+def _should_refuse_before_retrieval(plan: RetrievalPlan, corpus: Corpus) -> bool:
+    has_context_target = any(
+        _is_context_entity(corpus, entity_id)
+        for entity_id in plan.target_entity_ids
+    )
+    return plan.ambiguous_metric or (bool(plan.unknown_terms) and not has_context_target)
 
 
 def _is_count_query(query: str, terms: set[str]) -> bool:
@@ -980,8 +1209,8 @@ def _entity_terms_for_ids(corpus: Corpus, entity_ids: Iterable[str]) -> set[str]
     return terms
 
 
-def _tokens(text: str) -> set[str]:
-    terms: set[str] = set()
+def _token_list(text: str) -> list[str]:
+    terms: list[str] = []
     for token in TOKEN_RE.findall(text.replace("_", " ").replace("-", " ")):
         lowered = token.lower().strip("'")
         if not lowered:
@@ -989,8 +1218,12 @@ def _tokens(text: str) -> set[str]:
         normalized = _normalize_token(lowered)
         if normalized in STOPWORDS:
             continue
-        terms.add(normalized)
+        terms.append(normalized)
     return terms
+
+
+def _tokens(text: str) -> set[str]:
+    return set(_token_list(text))
 
 
 def _expand_terms(terms: Iterable[str], query: str) -> set[str]:
@@ -1037,6 +1270,10 @@ def _has_non_muslim_phrase(query: str) -> bool:
 
 
 def _claim_terms(claim: Claim, corpus: Corpus) -> set[str]:
+    return _tokens(_claim_index_text(claim, corpus))
+
+
+def _claim_index_text(claim: Claim, corpus: Corpus) -> str:
     values = [
         claim.id,
         claim.text,
@@ -1050,7 +1287,7 @@ def _claim_terms(claim: Claim, corpus: Corpus) -> set[str]:
         if entity is None:
             continue
         values.extend([entity.label, *entity.aliases, str(entity.metadata)])
-    return _tokens(" ".join(values))
+    return " ".join(values)
 
 
 def _claim_is_count_related(claim: Claim, corpus: Corpus) -> bool:
@@ -1200,6 +1437,8 @@ def _route_bonus(route: str) -> float:
         return 0.4
     if route == "graph_expansion":
         return 0.3
+    if route == "indexed_lexical":
+        return 0.25
     if route == "claim_lexical":
         return 0.2
     return 0.0

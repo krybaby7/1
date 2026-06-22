@@ -69,6 +69,20 @@ class RetrievalEvaluationTests(unittest.TestCase):
         self.assertIn("source_family_summary", broad_result.to_dict())
         self.assertIn("route_summary", broad_result.to_dict())
 
+    def test_report_tracks_indexed_lexical_route_without_breaking_package_caps(self):
+        report = evaluate_retrieval(self.corpus)
+        natural_angels = next(result for result in report.results if result.case_id == "natural-angels")
+        source_boundaries = next(result for result in report.results if result.case_id == "source-boundaries")
+        out_of_corpus = next(result for result in report.results if result.case_id == "out-of-corpus")
+
+        self.assertTrue(report.passed)
+        self.assertIn("indexed_lexical", natural_angels.route_summary)
+        self.assertLessEqual(len(natural_angels.direct_assertion_ids), 16)
+        self.assertLessEqual(natural_angels.prompt_char_count, 22000)
+        self.assertEqual([], source_boundaries.direct_assertion_ids)
+        self.assertTrue(source_boundaries.source_lead_assertion_ids)
+        self.assertEqual([], out_of_corpus.selected_assertion_ids)
+
     def test_missing_expected_claims_and_assertions_are_reported(self):
         case = RetrievalBenchmarkCase(
             id="missing-evidence",

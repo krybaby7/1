@@ -4,7 +4,7 @@ from pathlib import Path
 from islamic_history_engine.agent import AgentMode, ResearchAgent
 from islamic_history_engine.llm import build_grounded_prompt_package
 from islamic_history_engine.repository import load_corpus
-from islamic_history_engine.retrieval import RetrievalOrchestrator
+from islamic_history_engine.retrieval import FieldedLexicalIndex, RetrievalOrchestrator
 
 
 FIXTURE_ROOT = Path("data/badr")
@@ -73,6 +73,62 @@ class RetrievalOrchestratorTests(unittest.TestCase):
         self.assertFalse(package.has_evidence)
         self.assertEqual([], package.claim_ids)
         self.assertEqual([], package.evidence_records)
+
+
+class IndexedLexicalRetrievalTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(FIXTURE_ROOT)
+        self.orchestrator = RetrievalOrchestrator.from_corpus(self.corpus)
+
+    def test_fielded_index_scores_claim_specific_terms_above_shared_passage_terms(self):
+        index = FieldedLexicalIndex.from_corpus(self.corpus)
+        plan = self.orchestrator.planner.plan("What evidence mentions khums one fifth spoils at Badr?")
+
+        matches = index.search(plan, limit=10)
+        score_by_assertion_id = {match.assertion_id: match.score for match in matches}
+
+        self.assertIn("assertion:quran-8-41-khums", score_by_assertion_id)
+        self.assertGreater(
+            score_by_assertion_id["assertion:quran-8-41-khums"],
+            score_by_assertion_id.get("assertion:quran-8-41-42-armies-caravan", 0.0),
+        )
+
+    def test_orchestrator_uses_indexed_route_and_keeps_legacy_lexical_fallback(self):
+        package = self.orchestrator.retrieve("What evidence mentions angels at Badr?")
+        selected_assertion_ids = set(package.assertion_ids)
+        selected_routes = [
+            candidate.route
+            for candidate in package.candidates
+            if candidate.assertion_id in selected_assertion_ids
+        ]
+
+        self.assertIn("claim:quran-badr-angelic-reinforcement-1000", package.claim_ids)
+        self.assertTrue(
+            any("indexed_lexical" in route.split("+") for route in selected_routes)
+        )
+        self.assertTrue(
+            any(
+                set(route.split("+"))
+                & {"claim_lexical", "passage_lexical", "assertion_lexical"}
+                for route in selected_routes
+            )
+        )
+
+    def test_indexed_route_preserves_source_boundaries_and_out_of_corpus_refusal(self):
+        boundary_package = self.orchestrator.retrieve(
+            "What source leads does the corpus preserve for Musa ibn Uqba and Urwa?"
+        )
+        outside_package = self.orchestrator.retrieve(
+            "What does this corpus say about the conquest of Andalusia?"
+        )
+
+        self.assertEqual([], [record.assertion_id for record in boundary_package.direct_records])
+        self.assertIn(
+            "assertion:ibn-sad-badri-source-dependency",
+            [record.assertion_id for record in boundary_package.source_lead_records],
+        )
+        self.assertFalse(outside_package.has_evidence)
+        self.assertEqual([], outside_package.evidence_records)
 
 
 class RetrievalOrchestratorAgentIntegrationTests(unittest.TestCase):
