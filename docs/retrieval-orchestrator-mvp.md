@@ -15,10 +15,13 @@ deterministic evidence-selection pipeline:
    separates source leads from direct evidence, preserves source-boundary
    cautions, and returns the evidence package consumed by `ResearchAgent`.
 
-The MVP intentionally stays local and deterministic. The fielded lexical index
-is in-memory and built from the loaded corpus; it does not call external vector
-or sparse-retrieval services. `VectorRetriever` and `LearnedSparseRetriever`
-protocols remain future extension points.
+The MVP intentionally stays local and deterministic by default. The fielded
+lexical index and `tfidf` vector retriever are in-memory and built from the
+loaded corpus. Optional embedding retrieval is available through
+`--vector-mode embedding` with a local sentence-transformers model configured by
+`IHDE_EMBEDDING_MODEL`; model loading is local-only at evaluation time.
+Provider/API embeddings are intentionally out of scope. `LearnedSparseRetriever`
+remains a future extension point.
 
 ## Source Boundaries
 
@@ -32,8 +35,13 @@ work, and assertion metadata into the LLM prompt package.
 ## Current Limits
 
 The MVP uses local fielded lexical scoring, simple token overlap fallback, alias
-matching, generated graph clusters, and deterministic fusion. It does not yet
-perform embeddings, learned sparse retrieval, semantic query rewriting, or
-calibrated reranking. Broad questions can still return generous packages; later
-iterations should add package shaping, coverage-aware caps, and faithfulness
-checks over the drafted answer text.
+matching, generated graph clusters, deterministic fusion, and optional local
+embedding retrieval. `tfidf` remains the default vector mode until the local
+embedding benchmark shows repeated improvements. The engine does not yet
+perform learned sparse retrieval, semantic query rewriting, or calibrated
+reranking. Broad questions can still return generous packages; later iterations
+should add package shaping, coverage-aware caps, and faithfulness checks over
+the drafted answer text.
+
+See `docs/local-embedding-retrieval-benchmark.md` for the local model benchmark
+workflow.
