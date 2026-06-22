@@ -6,7 +6,13 @@ from typing import Iterable
 from .agent import AgentEvidenceRecord, AgentMode, AgentResponse
 from .llm import GroundedPromptPackage, build_grounded_prompt_package
 from .repository import Corpus
-from .retrieval import EvidencePackage, RetrievalEvidenceRecord, RetrievalOrchestrator
+from .retrieval import (
+    EmbeddingProvider,
+    EvidencePackage,
+    RetrievalEvidenceRecord,
+    RetrievalOrchestrator,
+    resolved_vector_mode,
+)
 
 
 @dataclass(frozen=True)
@@ -87,6 +93,7 @@ class RetrievalCaseResult:
 @dataclass(frozen=True)
 class RetrievalEvalReport:
     results: list[RetrievalCaseResult]
+    vector_mode: str = "tfidf"
 
     @property
     def passed(self) -> bool:
@@ -107,6 +114,7 @@ class RetrievalEvalReport:
     def to_dict(self) -> dict[str, object]:
         return {
             "passed": self.passed,
+            "vector_mode": self.vector_mode,
             "case_count": self.case_count,
             "passed_count": self.passed_count,
             "failed_count": self.failed_count,
@@ -217,10 +225,19 @@ def default_badr_retrieval_cases() -> list[RetrievalBenchmarkCase]:
 def evaluate_retrieval(
     corpus: Corpus,
     cases: Iterable[RetrievalBenchmarkCase] | None = None,
+    *,
+    vector_mode: str | None = None,
+    embedding_provider: EmbeddingProvider | None = None,
 ) -> RetrievalEvalReport:
-    orchestrator = RetrievalOrchestrator.from_corpus(corpus)
+    resolved_mode = resolved_vector_mode(vector_mode)
+    orchestrator = RetrievalOrchestrator.from_corpus(
+        corpus,
+        vector_mode=resolved_mode,
+        embedding_provider=embedding_provider,
+    )
     benchmark_cases = list(default_badr_retrieval_cases() if cases is None else cases)
     return RetrievalEvalReport(
+        vector_mode=resolved_mode,
         results=[
             _evaluate_case(corpus, orchestrator, case)
             for case in benchmark_cases
@@ -232,6 +249,7 @@ def render_retrieval_eval_report(report: RetrievalEvalReport) -> str:
     lines = [
         "# Retrieval Evaluation Report",
         "",
+        f"Vector mode: {report.vector_mode}",
         f"Overall: {'PASS' if report.passed else 'FAIL'}",
         f"Cases: {report.passed_count}/{report.case_count} passed",
         "",

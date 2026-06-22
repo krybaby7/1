@@ -76,7 +76,14 @@ class ResearchAgent:
 
     @classmethod
     def from_corpus(cls, corpus: Corpus) -> "ResearchAgent":
-        return cls(corpus=corpus, search=SearchEngine(corpus), graph=ResearchGraph(corpus))
+        search = SearchEngine(corpus)
+        graph = ResearchGraph(corpus)
+        return cls(
+            corpus=corpus,
+            search=search,
+            graph=graph,
+            orchestrator=RetrievalOrchestrator.from_corpus(corpus),
+        )
 
     def answer(self, query: str) -> AgentResponse:
         mode = classify_query(query)

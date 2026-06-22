@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from collections import Counter
+import hashlib
 import math
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Iterable, Protocol
@@ -134,6 +136,7 @@ DEFAULT_COMPARE_DIRECT_RECORD_CAP = 19
 DEFAULT_SOURCE_LEAD_RECORD_CAP = 12
 INDEXED_LEXICAL_CANDIDATE_LIMIT = 80
 TFIDF_VECTOR_CANDIDATE_LIMIT = 80
+EMBEDDING_VECTOR_CANDIDATE_LIMIT = 80
 BM25_K1 = 1.2
 BM25_B = 0.75
 INDEX_FIELD_WEIGHTS = {
@@ -197,6 +200,14 @@ class _TfidfVectorDocument:
 
 
 @dataclass(frozen=True)
+class _EmbeddingVectorDocument:
+    assertion_id: str
+    claim_id: str
+    passage_id: str
+    text: str
+
+
+@dataclass(frozen=True)
 class RetrievalEvidenceRecord:
     assertion_id: str
     claim_id: str
@@ -241,9 +252,18 @@ class VectorRetriever(Protocol):
         """Return vector candidates for a plan."""
 
 
+class EmbeddingProvider(Protocol):
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        """Return one dense embedding for each input text."""
+
+
 class LearnedSparseRetriever(Protocol):
     def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
         """Return learned sparse candidates for a plan."""
+
+
+class VectorRetrievalConfigurationError(ValueError):
+    """Raised when the requested vector retrieval mode cannot be configured."""
 
 
 class NullVectorRetriever:
@@ -254,6 +274,64 @@ class NullVectorRetriever:
 class NullLearnedSparseRetriever:
     def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
         return []
+
+
+class FakeEmbeddingProvider:
+    def __init__(self, *, dimensions: int = 64):
+        if dimensions <= 0:
+            raise ValueError("FakeEmbeddingProvider dimensions must be positive")
+        self.dimensions = dimensions
+
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        return [self._embed_text(text) for text in texts]
+
+    def _embed_text(self, text: str) -> list[float]:
+        vector = [0.0] * self.dimensions
+        for term in _fake_embedding_terms(text):
+            digest = hashlib.sha256(term.encode("utf-8")).digest()
+            index = int.from_bytes(digest[:4], "big") % self.dimensions
+            vector[index] += 1.0
+        return _normalized_dense_vector(vector)
+
+
+class SentenceTransformersEmbeddingProvider:
+    def __init__(self, model_name: str):
+        model_name = model_name.strip()
+        if not model_name:
+            raise VectorRetrievalConfigurationError(
+                "IHDE_EMBEDDING_MODEL is required when IHDE_VECTOR_MODE=embedding"
+            )
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ModuleNotFoundError as exc:
+            raise VectorRetrievalConfigurationError(
+                "sentence-transformers is not installed; install it to use "
+                "IHDE_VECTOR_MODE=embedding"
+            ) from exc
+        try:
+            self.model = SentenceTransformer(model_name, local_files_only=True)
+        except TypeError as exc:
+            raise VectorRetrievalConfigurationError(
+                "installed sentence-transformers version does not support local-only "
+                "model loading; upgrade sentence-transformers or inject an embedding provider"
+            ) from exc
+        except Exception as exc:
+            raise VectorRetrievalConfigurationError(
+                f"failed to load embedding model '{model_name}' from local files: {exc}"
+            ) from exc
+
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        try:
+            embeddings = self.model.encode(
+                texts,
+                convert_to_numpy=False,
+                normalize_embeddings=False,
+            )
+        except Exception as exc:
+            raise VectorRetrievalConfigurationError(
+                f"failed to embed texts with configured model: {exc}"
+            ) from exc
+        return [_coerce_embedding_vector(embedding) for embedding in embeddings]
 
 
 class FieldedLexicalIndex:
@@ -472,6 +550,119 @@ class TfidfVectorRetriever:
                 passage_id=match.passage_id,
                 score=match.score,
                 route="vector_tfidf",
+                matched_terms=match.matched_terms,
+            )
+            for match in self.index.search(plan, limit=self.limit)
+        ]
+
+
+class EmbeddingVectorIndex:
+    def __init__(
+        self,
+        documents: Iterable[_EmbeddingVectorDocument],
+        provider: EmbeddingProvider,
+    ):
+        self.documents = list(documents)
+        self.provider = provider
+        embeddings = provider.embed_texts([document.text for document in self.documents])
+        if len(embeddings) != len(self.documents):
+            raise VectorRetrievalConfigurationError(
+                "embedding provider returned a different number of vectors than input texts"
+            )
+        self.vectors: dict[str, list[float]] = {}
+        vector_dimensions: int | None = None
+        for document, embedding in zip(self.documents, embeddings):
+            vector = _normalized_dense_vector(_coerce_embedding_vector(embedding))
+            if vector_dimensions is None:
+                vector_dimensions = len(vector)
+            elif len(vector) != vector_dimensions:
+                raise VectorRetrievalConfigurationError(
+                    "embedding provider returned vectors with inconsistent dimensions"
+                )
+            self.vectors[document.assertion_id] = vector
+
+    @classmethod
+    def from_corpus(
+        cls,
+        corpus: Corpus,
+        provider: EmbeddingProvider,
+    ) -> "EmbeddingVectorIndex":
+        documents: list[_EmbeddingVectorDocument] = []
+        for assertion in corpus.assertions.values():
+            fields = _assertion_index_fields(assertion, corpus)
+            if fields is None:
+                continue
+            documents.append(
+                _EmbeddingVectorDocument(
+                    assertion_id=assertion.id,
+                    claim_id=assertion.claim_id,
+                    passage_id=assertion.passage_id,
+                    text=" ".join(fields.values()),
+                )
+            )
+        return cls(documents, provider)
+
+    def search(
+        self,
+        plan: RetrievalPlan,
+        *,
+        limit: int = EMBEDDING_VECTOR_CANDIDATE_LIMIT,
+    ) -> list[FieldedLexicalMatch]:
+        if limit <= 0 or not self.documents:
+            return []
+        query_embedding = self.provider.embed_texts([_embedding_query_text(plan)])
+        if len(query_embedding) != 1:
+            raise VectorRetrievalConfigurationError(
+                "embedding provider returned an invalid query vector count"
+            )
+        query_vector = _normalized_dense_vector(_coerce_embedding_vector(query_embedding[0]))
+        if not query_vector:
+            return []
+        matches: list[FieldedLexicalMatch] = []
+        query_terms = set(plan.expanded_terms)
+        for document in self.documents:
+            document_vector = self.vectors.get(document.assertion_id, [])
+            score = _dense_cosine_similarity(query_vector, document_vector)
+            if score <= 0.0:
+                continue
+            matches.append(
+                FieldedLexicalMatch(
+                    assertion_id=document.assertion_id,
+                    claim_id=document.claim_id,
+                    passage_id=document.passage_id,
+                    score=score,
+                    matched_terms=tuple(sorted(query_terms & _tokens(document.text))),
+                )
+            )
+        return sorted(matches, key=lambda match: (-match.score, match.assertion_id))[:limit]
+
+
+class EmbeddingVectorRetriever:
+    def __init__(
+        self,
+        index: EmbeddingVectorIndex,
+        *,
+        limit: int = EMBEDDING_VECTOR_CANDIDATE_LIMIT,
+    ):
+        self.index = index
+        self.limit = limit
+
+    @classmethod
+    def from_corpus(
+        cls,
+        corpus: Corpus,
+        provider: EmbeddingProvider,
+    ) -> "EmbeddingVectorRetriever":
+        return cls(EmbeddingVectorIndex.from_corpus(corpus, provider))
+
+    def retrieve(self, plan: RetrievalPlan) -> Iterable[RetrievalCandidate]:
+        return [
+            RetrievalCandidate(
+                assertion_id=match.assertion_id,
+                claim_id=match.claim_id,
+                passage_id=match.passage_id,
+                score=match.score,
+                route="vector_embedding",
                 matched_terms=match.matched_terms,
             )
             for match in self.index.search(plan, limit=self.limit)
@@ -1211,12 +1402,24 @@ class RetrievalOrchestrator:
         self.learned_sparse_retriever = learned_sparse_retriever or NullLearnedSparseRetriever()
 
     @classmethod
-    def from_corpus(cls, corpus: Corpus) -> "RetrievalOrchestrator":
+    def from_corpus(
+        cls,
+        corpus: Corpus,
+        *,
+        vector_mode: str | None = None,
+        embedding_provider: EmbeddingProvider | None = None,
+        embedding_model: str | None = None,
+    ) -> "RetrievalOrchestrator":
         return cls(
             corpus=corpus,
             search=SearchEngine(corpus),
             graph=ResearchGraph(corpus),
-            vector_retriever=TfidfVectorRetriever.from_corpus(corpus),
+            vector_retriever=vector_retriever_from_corpus(
+                corpus,
+                vector_mode=vector_mode,
+                embedding_provider=embedding_provider,
+                embedding_model=embedding_model,
+            ),
         )
 
     def retrieve(self, query: str) -> EvidencePackage:
@@ -1229,6 +1432,51 @@ class RetrievalOrchestrator:
         candidates.extend(self.learned_sparse_retriever.retrieve(plan))
         expanded = self.graph_expander.expand(plan, candidates)
         return self.package_builder.build(plan, expanded)
+
+
+def vector_retriever_from_corpus(
+    corpus: Corpus,
+    *,
+    vector_mode: str | None = None,
+    embedding_provider: EmbeddingProvider | None = None,
+    embedding_model: str | None = None,
+) -> VectorRetriever:
+    mode = resolved_vector_mode(vector_mode)
+    if mode == "none":
+        return NullVectorRetriever()
+    if mode == "tfidf":
+        return TfidfVectorRetriever.from_corpus(corpus)
+    if mode == "embedding":
+        provider = embedding_provider or _sentence_transformers_provider(embedding_model)
+        return EmbeddingVectorRetriever.from_corpus(corpus, provider)
+    raise VectorRetrievalConfigurationError(
+        f"unsupported vector mode '{mode}'; expected one of: none, tfidf, embedding"
+    )
+
+
+def resolved_vector_mode(vector_mode: str | None = None) -> str:
+    raw_mode = vector_mode
+    if raw_mode is None:
+        raw_mode = os.environ.get("IHDE_VECTOR_MODE", "tfidf")
+    mode = raw_mode.strip().lower()
+    if not mode:
+        mode = "tfidf"
+    if mode not in {"none", "tfidf", "embedding"}:
+        raise VectorRetrievalConfigurationError(
+            f"unsupported vector mode '{raw_mode}'; expected one of: none, tfidf, embedding"
+        )
+    return mode
+
+
+def _sentence_transformers_provider(embedding_model: str | None) -> EmbeddingProvider:
+    model_name = embedding_model
+    if model_name is None:
+        model_name = os.environ.get("IHDE_EMBEDDING_MODEL", "")
+    if not model_name.strip():
+        raise VectorRetrievalConfigurationError(
+            "IHDE_EMBEDDING_MODEL is required when IHDE_VECTOR_MODE=embedding"
+        )
+    return SentenceTransformersEmbeddingProvider(model_name)
 
 
 def _intent_for_terms(terms: list[str]) -> str:
@@ -1312,6 +1560,14 @@ def _token_list(text: str) -> list[str]:
     return terms
 
 
+def _fake_embedding_terms(text: str) -> list[str]:
+    terms: list[str] = []
+    for term in _token_list(text):
+        terms.append(term)
+        terms.extend(sorted(SYNONYMS.get(term, set())))
+    return terms
+
+
 def _tokens(text: str) -> set[str]:
     return set(_token_list(text))
 
@@ -1357,6 +1613,44 @@ def _has_token_phrase(text: str, phrase: list[str]) -> bool:
 def _has_non_muslim_phrase(query: str) -> bool:
     normalized = query.lower().replace("-", " ")
     return "non muslim" in normalized or "nonmuslim" in normalized
+
+
+def _embedding_query_text(plan: RetrievalPlan) -> str:
+    return " ".join([plan.query, *plan.expanded_terms])
+
+
+def _coerce_embedding_vector(embedding: Iterable[object]) -> list[float]:
+    try:
+        values = [float(value) for value in embedding]
+    except TypeError as exc:
+        raise VectorRetrievalConfigurationError(
+            "embedding provider returned a non-iterable vector"
+        ) from exc
+    except ValueError as exc:
+        raise VectorRetrievalConfigurationError(
+            "embedding provider returned a vector with non-numeric values"
+        ) from exc
+    if not values:
+        raise VectorRetrievalConfigurationError("embedding provider returned an empty vector")
+    if any(math.isnan(value) or math.isinf(value) for value in values):
+        raise VectorRetrievalConfigurationError(
+            "embedding provider returned a vector with non-finite values"
+        )
+    return values
+
+
+def _normalized_dense_vector(vector: Iterable[float]) -> list[float]:
+    values = [float(value) for value in vector]
+    norm = math.sqrt(sum(value * value for value in values))
+    if norm <= 0.0:
+        return [0.0 for _ in values]
+    return [value / norm for value in values]
+
+
+def _dense_cosine_similarity(left: list[float], right: list[float]) -> float:
+    if not left or not right or len(left) != len(right):
+        return 0.0
+    return sum(left_value * right_value for left_value, right_value in zip(left, right))
 
 
 def _claim_terms(claim: Claim, corpus: Corpus) -> set[str]:
@@ -1580,6 +1874,8 @@ def _route_bonus(route: str) -> float:
     if route == "claim_lexical":
         return 0.2
     if route == "vector_tfidf":
+        return 0.1
+    if route == "vector_embedding":
         return 0.1
     return 0.0
 

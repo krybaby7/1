@@ -1,16 +1,23 @@
+import os
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from islamic_history_engine.agent import AgentMode, ResearchAgent
 from islamic_history_engine.graph import ResearchGraph
 from islamic_history_engine.llm import build_grounded_prompt_package
 from islamic_history_engine.repository import load_corpus
 from islamic_history_engine.retrieval import (
+    EmbeddingVectorIndex,
+    EmbeddingVectorRetriever,
     FieldedLexicalIndex,
+    FakeEmbeddingProvider,
     NullVectorRetriever,
     RetrievalOrchestrator,
+    SentenceTransformersEmbeddingProvider,
     TfidfVectorIndex,
     TfidfVectorRetriever,
+    VectorRetrievalConfigurationError,
 )
 from islamic_history_engine.search import SearchEngine
 
@@ -214,6 +221,92 @@ class TfidfVectorRetrievalTests(unittest.TestCase):
         self.assertFalse(
             any("vector_tfidf" in candidate.route.split("+") for candidate in package.candidates)
         )
+
+
+class EmbeddingVectorRetrievalTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(FIXTURE_ROOT)
+        self.orchestrator = RetrievalOrchestrator.from_corpus(self.corpus)
+
+    def test_embedding_vector_index_builds_assertion_level_documents(self):
+        provider = FakeEmbeddingProvider(dimensions=48)
+        index = EmbeddingVectorIndex.from_corpus(self.corpus, provider)
+        documents_by_assertion_id = {
+            document.assertion_id: document
+            for document in index.documents
+        }
+
+        self.assertEqual(len(self.corpus.assertions), len(documents_by_assertion_id))
+        self.assertIn("assertion:quran-8-9-angels-1000", documents_by_assertion_id)
+        document = documents_by_assertion_id["assertion:quran-8-9-angels-1000"]
+        self.assertEqual("claim:quran-badr-angelic-reinforcement-1000", document.claim_id)
+        self.assertEqual("passage:quran-8-9-angelic-reinforcement", document.passage_id)
+        self.assertTrue(document.text)
+        self.assertEqual(48, len(index.vectors[document.assertion_id]))
+
+    def test_fake_embedding_provider_produces_embedding_route_candidates(self):
+        provider = FakeEmbeddingProvider(dimensions=48)
+        index = EmbeddingVectorIndex.from_corpus(self.corpus, provider)
+        retriever = EmbeddingVectorRetriever(index)
+        plan = self.orchestrator.planner.plan("What evidence reports angelic help at Badr?")
+
+        candidates = list(retriever.retrieve(plan))
+        candidate_ids = {candidate.assertion_id for candidate in candidates}
+
+        self.assertTrue(candidates)
+        self.assertTrue(all(candidate.route == "vector_embedding" for candidate in candidates))
+        self.assertIn("assertion:quran-8-9-angels-1000", candidate_ids)
+
+    def test_embedding_mode_preserves_source_boundary_and_refusal_behavior(self):
+        orchestrator = RetrievalOrchestrator.from_corpus(
+            self.corpus,
+            vector_mode="embedding",
+            embedding_provider=FakeEmbeddingProvider(dimensions=48),
+        )
+
+        boundary_package = orchestrator.retrieve(
+            "What source leads does the corpus preserve for Musa ibn Uqba and Urwa?"
+        )
+        outside_package = orchestrator.retrieve(
+            "What does this corpus say about the conquest of Andalusia?"
+        )
+        boundary_candidate_routes = {
+            route
+            for candidate in boundary_package.candidates
+            for route in candidate.route.split("+")
+        }
+
+        self.assertEqual([], [record.assertion_id for record in boundary_package.direct_records])
+        self.assertIn(
+            "assertion:ibn-sad-badri-source-dependency",
+            [record.assertion_id for record in boundary_package.source_lead_records],
+        )
+        self.assertIn("vector_embedding", boundary_candidate_routes)
+        self.assertFalse(outside_package.has_evidence)
+        self.assertEqual([], outside_package.evidence_records)
+
+    def test_embedding_mode_requires_model_name_without_injected_provider(self):
+        with patch.dict(os.environ, {"IHDE_EMBEDDING_MODEL": ""}, clear=False):
+            with self.assertRaisesRegex(
+                VectorRetrievalConfigurationError,
+                "IHDE_EMBEDDING_MODEL is required",
+            ):
+                RetrievalOrchestrator.from_corpus(self.corpus, vector_mode="embedding")
+
+    def test_sentence_transformers_provider_reports_missing_dependency_cleanly(self):
+        original_import = __import__
+
+        def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
+            if name == "sentence_transformers":
+                raise ModuleNotFoundError("No module named 'sentence_transformers'")
+            return original_import(name, globals, locals, fromlist, level)
+
+        with patch("builtins.__import__", side_effect=fake_import):
+            with self.assertRaisesRegex(
+                VectorRetrievalConfigurationError,
+                "sentence-transformers is not installed",
+            ):
+                SentenceTransformersEmbeddingProvider("local-only-test-model")
 
 
 class RetrievalOrchestratorAgentIntegrationTests(unittest.TestCase):

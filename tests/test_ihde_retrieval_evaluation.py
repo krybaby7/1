@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from islamic_history_engine.repository import load_corpus
+from islamic_history_engine.retrieval import FakeEmbeddingProvider
 from islamic_history_engine.retrieval_eval import (
     RetrievalBenchmarkCase,
     default_badr_retrieval_cases,
@@ -56,11 +57,13 @@ class RetrievalEvaluationTests(unittest.TestCase):
         report = evaluate_retrieval(self.corpus)
 
         self.assertTrue(report.passed)
+        self.assertEqual("tfidf", report.vector_mode)
         self.assertEqual(6, report.case_count)
         self.assertEqual(6, report.passed_count)
         self.assertEqual(0, report.failed_count)
         rendered = render_retrieval_eval_report(report)
         self.assertIn("# Retrieval Evaluation Report", rendered)
+        self.assertIn("Vector mode: tfidf", rendered)
         self.assertIn("Overall: PASS", rendered)
         self.assertIn("broad-disagreement", rendered)
         broad_result = next(result for result in report.results if result.case_id == "broad-disagreement")
@@ -87,6 +90,46 @@ class RetrievalEvaluationTests(unittest.TestCase):
         self.assertEqual([], source_boundaries.direct_assertion_ids)
         self.assertTrue(source_boundaries.source_lead_assertion_ids)
         self.assertEqual([], out_of_corpus.selected_assertion_ids)
+
+    def test_none_tfidf_and_fake_embedding_modes_keep_default_badr_eval_passing(self):
+        none_report = evaluate_retrieval(self.corpus, vector_mode="none")
+        tfidf_report = evaluate_retrieval(self.corpus, vector_mode="tfidf")
+        embedding_report = evaluate_retrieval(
+            self.corpus,
+            vector_mode="embedding",
+            embedding_provider=FakeEmbeddingProvider(dimensions=48),
+        )
+
+        self.assertTrue(none_report.passed)
+        self.assertTrue(tfidf_report.passed)
+        self.assertTrue(embedding_report.passed)
+        self.assertEqual("none", none_report.vector_mode)
+        self.assertEqual("tfidf", tfidf_report.vector_mode)
+        self.assertEqual("embedding", embedding_report.vector_mode)
+
+    def test_route_summaries_distinguish_tfidf_from_embedding_mode(self):
+        tfidf_report = evaluate_retrieval(self.corpus, vector_mode="tfidf")
+        embedding_report = evaluate_retrieval(
+            self.corpus,
+            vector_mode="embedding",
+            embedding_provider=FakeEmbeddingProvider(dimensions=48),
+        )
+
+        tfidf_routes = {
+            route
+            for result in tfidf_report.results
+            for route in result.route_summary
+        }
+        embedding_routes = {
+            route
+            for result in embedding_report.results
+            for route in result.route_summary
+        }
+
+        self.assertIn("vector_tfidf", tfidf_routes)
+        self.assertNotIn("vector_embedding", tfidf_routes)
+        self.assertIn("vector_embedding", embedding_routes)
+        self.assertNotIn("vector_tfidf", embedding_routes)
 
     def test_missing_expected_claims_and_assertions_are_reported(self):
         case = RetrievalBenchmarkCase(

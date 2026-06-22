@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import unittest
 from dataclasses import dataclass
 from contextlib import redirect_stderr, redirect_stdout
@@ -204,6 +205,18 @@ class CliTests(unittest.TestCase):
         self.assertIn("broad-disagreement", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
 
+    def test_eval_retrieval_command_accepts_vector_mode_none(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            exit_code = main(["eval-retrieval", "--corpus", "data/badr", "--vector-mode", "none"])
+
+        self.assertEqual(0, exit_code)
+        self.assertIn("Vector mode: none", stdout.getvalue())
+        self.assertNotIn("vector_tfidf", stdout.getvalue())
+        self.assertEqual("", stderr.getvalue())
+
     def test_eval_retrieval_json_output_shape(self):
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -214,10 +227,26 @@ class CliTests(unittest.TestCase):
         payload = json.loads(stdout.getvalue())
         self.assertEqual(0, exit_code)
         self.assertTrue(payload["passed"])
+        self.assertEqual("tfidf", payload["vector_mode"])
         self.assertEqual(6, payload["case_count"])
         self.assertEqual("broad-disagreement", payload["results"][0]["case_id"])
         self.assertIn("selected_claim_ids", payload["results"][0])
         self.assertEqual("", stderr.getvalue())
+
+    def test_eval_retrieval_embedding_mode_reports_configuration_errors_without_traceback(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with patch.dict(os.environ, {"IHDE_EMBEDDING_MODEL": ""}, clear=False):
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                exit_code = main(
+                    ["eval-retrieval", "--corpus", "data/badr", "--vector-mode", "embedding"]
+                )
+
+        self.assertEqual(1, exit_code)
+        self.assertEqual("", stdout.getvalue())
+        self.assertIn("IHDE_EMBEDDING_MODEL is required", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
 
     def test_eval_retrieval_returns_one_when_report_fails(self):
         @dataclass(frozen=True)

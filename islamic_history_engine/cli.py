@@ -16,6 +16,7 @@ from .llm import (
 )
 from .render import render_response
 from .repository import load_corpus
+from .retrieval import VectorRetrievalConfigurationError
 from .retrieval_eval import evaluate_retrieval, render_retrieval_eval_report
 
 
@@ -33,6 +34,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     eval_retrieval = subparsers.add_parser("eval-retrieval", help="Run deterministic retrieval benchmark cases")
     eval_retrieval.add_argument("--corpus", default="data/badr")
+    eval_retrieval.add_argument(
+        "--vector-mode",
+        choices=("tfidf", "none", "embedding"),
+        default=None,
+        help="Vector retrieval mode for the benchmark comparison",
+    )
     eval_retrieval.add_argument("--json", action="store_true", help="Render the retrieval report as JSON")
 
     return parser
@@ -58,7 +65,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "ask":
-        agent = ResearchAgent.from_corpus(corpus)
+        try:
+            agent = ResearchAgent.from_corpus(corpus)
+        except VectorRetrievalConfigurationError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
         response = agent.answer(args.question)
         if args.llm:
             try:
@@ -83,7 +94,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "eval-retrieval":
-        report = evaluate_retrieval(corpus)
+        try:
+            report = evaluate_retrieval(corpus, vector_mode=args.vector_mode)
+        except VectorRetrievalConfigurationError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
         if args.json:
             print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
         else:
