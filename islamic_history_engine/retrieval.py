@@ -95,6 +95,14 @@ SOURCE_BOUNDARY_TOKENS = {
     "transmission",
 }
 DIRECT_EVIDENCE_TOKENS = {"evidence", "mention", "report", "say"}
+SOURCE_LEAD_PREDICATE_FRAGMENTS = {
+    "source_dependency",
+    "source_transmission",
+    "transmission_variant",
+}
+SOURCE_LEAD_MATERIAL_TYPES = {"source_lead", "source_dependency"}
+NOT_INDEPENDENT_MARKER = "not_independent_direct_event_confirmation"
+ANALYSIS_FAMILIES = {SourceFamily.MODERN_ACADEMIC, SourceFamily.MODERN_MUSLIM}
 REPORT_SCOPE_PHRASES = (
     "classical reports",
     "transmitted reports",
@@ -243,6 +251,10 @@ class RetrievalEvidenceRecord:
     confidence: float
     review_status: ReviewStatus
     evidence_role: str = "direct"
+    source_scope: SourceScope = SourceScope.REPORTS
+    variant_cluster_id: str = ""
+    citation_anchors: dict[str, str] = field(default_factory=dict)
+    analysis_relation_kind: str = ""
 
 
 @dataclass(frozen=True)
@@ -1149,16 +1161,39 @@ class EvidencePackageBuilder:
             if candidate.assertion_id in seen_assertions:
                 continue
             seen_assertions.add(candidate.assertion_id)
-            record = _evidence_record(assertion, evidence_role="source_lead" if self._is_source_lead(claim, assertion) else "direct")
+            passage = self.corpus.passages[assertion.passage_id]
+            witness = self.corpus.witnesses[passage.witness_id]
+            source_work = self.corpus.source_works[witness.source_work_id]
+            record = _evidence_record(
+                assertion,
+                evidence_role=(
+                    "source_lead"
+                    if self._is_source_lead(claim, assertion)
+                    else "direct"
+                ),
+                source_scope=_source_scope_for(
+                    claim,
+                    passage,
+                    witness,
+                    source_work,
+                ),
+                variant_cluster_id=candidate.variant_cluster_id,
+                citation_anchors=passage.anchors,
+            )
             if record.evidence_role == "source_lead":
                 if plan.source_boundary:
+                    source_lead_records.append(record)
+                elif (
+                    record.source_scope is SourceScope.ANALYSIS
+                    and plan.source_scope in {SourceScope.ANALYSIS, SourceScope.BOTH}
+                ):
                     source_lead_records.append(record)
                 continue
             if plan.source_boundary:
                 continue
             direct_records.append(record)
 
-        if plan.intent == "compare":
+        if plan.intent == "compare" and plan.source_scope is not SourceScope.ANALYSIS:
             direct_records = self._compare_records_with_cluster_support(direct_records, fused)
             if not direct_records and not source_lead_records:
                 return EvidencePackage(plan=plan, candidates=fused)
@@ -1354,37 +1389,21 @@ class EvidencePackageBuilder:
         passage = self.corpus.passages[assertion.passage_id]
         witness = self.corpus.witnesses[passage.witness_id]
         source_work = self.corpus.source_works[witness.source_work_id]
-        if source_work.family is SourceFamily.DATASET:
-            return True
-        text = " ".join(
-            [
-                claim.id,
-                claim.text,
-                claim.predicate,
-                str(claim.subject_ids),
-                str(claim.object_ids),
-                str(claim.qualifiers),
-                str(passage.metadata),
-                str(source_work.metadata),
-                assertion.notes,
-            ]
-        ).lower()
-        source_lead_markers = {
-            "declares_source_dependency",
-            "not_independent_direct_event_confirmation",
-            "preserves_transmission_variant",
-            "publisher_metadata_and_toc_source_critical_lead",
-            "source_candidate_needs_text",
-            "source_dependency",
-            "source_lead",
-            "source_transmission",
-        }
-        if any(marker in text for marker in source_lead_markers):
-            return True
-        return any(
-            self.corpus.entities.get(entity_id)
-            and self.corpus.entities[entity_id].metadata.get("usable_as_answer_evidence") is False
-            for entity_id in [*claim.subject_ids, *claim.object_ids]
+        predicate = claim.predicate.lower()
+        material_type = str(claim.qualifiers.get("material_type", "")).lower()
+        return (
+            source_work.family is SourceFamily.DATASET
+            or any(
+                fragment in predicate
+                for fragment in SOURCE_LEAD_PREDICATE_FRAGMENTS
+            )
+            or material_type in SOURCE_LEAD_MATERIAL_TYPES
+            or _metadata_marks_not_independent(
+                claim.qualifiers,
+                passage.metadata,
+                witness.metadata,
+                source_work.metadata,
+            )
         )
 
     def _compare_records_with_cluster_support(
@@ -1473,7 +1492,16 @@ class RetrievalOrchestrator:
         candidates.extend(self.hybrid_retriever.retrieve(plan))
         candidates.extend(self.vector_retriever.retrieve(plan))
         candidates.extend(self.learned_sparse_retriever.retrieve(plan))
-        expanded = self.graph_expander.expand(plan, candidates)
+        candidates = [
+            candidate
+            for candidate in candidates
+            if _candidate_matches_scope(self.corpus, candidate, plan.source_scope)
+        ]
+        expanded = [
+            candidate
+            for candidate in self.graph_expander.expand(plan, candidates)
+            if _candidate_matches_scope(self.corpus, candidate, plan.source_scope)
+        ]
         return self.package_builder.build(plan, expanded)
 
 
@@ -1520,6 +1548,64 @@ def _sentence_transformers_provider(embedding_model: str | None) -> EmbeddingPro
             "IHDE_EMBEDDING_MODEL is required when IHDE_VECTOR_MODE=embedding"
         )
     return SentenceTransformersEmbeddingProvider(model_name)
+
+
+def _metadata_marks_not_independent(
+    *metadata_values: dict[str, object],
+) -> bool:
+    for metadata in metadata_values:
+        if metadata.get("not_independent_confirmation") is True:
+            return True
+        if any(
+            NOT_INDEPENDENT_MARKER in str(value).lower()
+            for value in metadata.values()
+        ):
+            return True
+    return False
+
+
+def _source_scope_for(
+    claim: Claim,
+    passage,
+    witness,
+    source_work,
+) -> SourceScope:
+    if source_work.family in ANALYSIS_FAMILIES:
+        return SourceScope.ANALYSIS
+    if source_work.metadata.get("source_family_role") == "secondary_analysis":
+        return SourceScope.ANALYSIS
+    if passage.metadata.get("secondary_analysis") is True:
+        return SourceScope.ANALYSIS
+    qualifier_text = str(claim.qualifiers).lower()
+    if any(
+        marker in qualifier_text
+        for marker in ("modern_analysis", "methodological", "historiographical")
+    ):
+        return SourceScope.ANALYSIS
+    return SourceScope.REPORTS
+
+
+def _candidate_matches_scope(
+    corpus: Corpus,
+    candidate: RetrievalCandidate,
+    source_scope: SourceScope | None,
+) -> bool:
+    if source_scope in {None, SourceScope.BOTH}:
+        return True
+    assertion = corpus.assertions.get(candidate.assertion_id)
+    if assertion is None:
+        return False
+    claim = corpus.claims.get(assertion.claim_id)
+    passage = corpus.passages.get(assertion.passage_id)
+    if claim is None or passage is None:
+        return False
+    witness = corpus.witnesses.get(passage.witness_id)
+    if witness is None:
+        return False
+    source_work = corpus.source_works.get(witness.source_work_id)
+    if source_work is None:
+        return False
+    return _source_scope_for(claim, passage, witness, source_work) is source_scope
 
 
 def _intent_for_terms(terms: list[str]) -> str:
@@ -1934,7 +2020,14 @@ def _route_bonus(route: str) -> float:
     return 0.0
 
 
-def _evidence_record(assertion: Assertion, evidence_role: str) -> RetrievalEvidenceRecord:
+def _evidence_record(
+    assertion: Assertion,
+    evidence_role: str,
+    source_scope: SourceScope = SourceScope.REPORTS,
+    variant_cluster_id: str = "",
+    citation_anchors: dict[str, str] | None = None,
+    analysis_relation_kind: str = "",
+) -> RetrievalEvidenceRecord:
     return RetrievalEvidenceRecord(
         assertion_id=assertion.id,
         claim_id=assertion.claim_id,
@@ -1943,6 +2036,10 @@ def _evidence_record(assertion: Assertion, evidence_role: str) -> RetrievalEvide
         confidence=assertion.confidence,
         review_status=assertion.review_status,
         evidence_role=evidence_role,
+        source_scope=source_scope,
+        variant_cluster_id=variant_cluster_id,
+        citation_anchors=dict(citation_anchors or {}),
+        analysis_relation_kind=analysis_relation_kind,
     )
 
 

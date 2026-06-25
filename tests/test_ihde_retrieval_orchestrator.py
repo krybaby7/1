@@ -1,16 +1,18 @@
 import os
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from islamic_history_engine.agent import AgentMode, ResearchAgent
 from islamic_history_engine.graph import ResearchGraph
 from islamic_history_engine.llm import build_grounded_prompt_package
-from islamic_history_engine.models import SourceScope
+from islamic_history_engine.models import SourceFamily, SourceScope
 from islamic_history_engine.repository import load_corpus
 from islamic_history_engine.retrieval import (
     EmbeddingVectorIndex,
     EmbeddingVectorRetriever,
+    EvidencePackageBuilder,
     FieldedLexicalIndex,
     FakeEmbeddingProvider,
     NullVectorRetriever,
@@ -97,6 +99,118 @@ class RetrievalOrchestratorTests(unittest.TestCase):
 
         self.assertFalse(narrow.plan.clarification_required)
         self.assertFalse(explicit.plan.clarification_required)
+
+    def test_retrieval_records_keep_role_scope_cluster_and_anchors_independent(self):
+        package = self.orchestrator.retrieve(
+            "Compare classical reports about participant counts at Badr",
+            source_scope=SourceScope.REPORTS,
+        )
+
+        record = next(
+            item
+            for item in package.direct_records
+            if item.assertion_id == "assertion:muslim-1763-muslim-count-319"
+        )
+        self.assertEqual("direct", record.evidence_role)
+        self.assertIs(SourceScope.REPORTS, record.source_scope)
+        self.assertTrue(record.variant_cluster_id)
+        self.assertIn("hadith", record.citation_anchors)
+
+    def test_scope_filtering_keeps_reports_and_analysis_separate(self):
+        reports = self.orchestrator.retrieve(
+            "Where do classical reports vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
+        analysis = self.orchestrator.retrieve(
+            "Compare modern historians on Badr",
+            source_scope=SourceScope.ANALYSIS,
+        )
+
+        self.assertTrue(reports.direct_records)
+        self.assertTrue(analysis.evidence_records)
+        self.assertTrue(
+            all(record.source_scope is SourceScope.REPORTS for record in reports.evidence_records)
+        )
+        self.assertTrue(
+            all(record.source_scope is SourceScope.ANALYSIS for record in analysis.evidence_records)
+        )
+
+    def test_modern_secondary_analysis_is_not_automatically_a_source_lead(self):
+        package = self.orchestrator.retrieve(
+            "Compare modern historians on Badr",
+            source_scope=SourceScope.ANALYSIS,
+        )
+
+        watt = next(
+            item
+            for item in package.direct_records
+            if item.assertion_id == "assertion:watt-badr-caravan-commercial-stakes"
+        )
+        self.assertEqual("direct", watt.evidence_role)
+        self.assertIs(SourceScope.ANALYSIS, watt.source_scope)
+
+    def test_urwa_event_report_stays_direct_but_transmission_proposition_is_source_lead(self):
+        direct = self.orchestrator.retrieve(
+            "What classical reports describe the trigger of Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
+        leads = self.orchestrator.retrieve(
+            "What source leads does the corpus preserve for Urwa?"
+        )
+
+        self.assertIn(
+            "assertion:tabari-badr-trigger-amr-hadrami",
+            [record.assertion_id for record in direct.direct_records],
+        )
+        self.assertIn(
+            "assertion:tabari-badr-isnad-source-variant",
+            [record.assertion_id for record in leads.source_lead_records],
+        )
+
+    def test_names_and_claim_prose_do_not_create_source_leads(self):
+        builder = EvidencePackageBuilder(self.corpus)
+        assertion = self.corpus.assertions["assertion:tabari-badr-trigger-amr-hadrami"]
+        claim = replace(
+            self.corpus.claims[assertion.claim_id],
+            text="Urwa and Musa ibn Uqba transmit this direct event report.",
+        )
+
+        self.assertFalse(builder._is_source_lead(claim, assertion))
+
+    def test_structured_markers_create_source_leads(self):
+        assertion = self.corpus.assertions["assertion:tabari-badr-trigger-amr-hadrami"]
+        original_claim = self.corpus.claims[assertion.claim_id]
+        passage = self.corpus.passages[assertion.passage_id]
+        witness = self.corpus.witnesses[passage.witness_id]
+        source_work = self.corpus.source_works[witness.source_work_id]
+
+        cases = [
+            replace(original_claim, predicate="declares_source_dependency"),
+            replace(original_claim, predicate="frames_source_transmission"),
+            replace(original_claim, predicate="preserves_transmission_variant"),
+            replace(original_claim, qualifiers={"material_type": "source_lead"}),
+            replace(original_claim, qualifiers={"material_type": "source_dependency"}),
+            replace(
+                original_claim,
+                qualifiers={"not_independent_confirmation": True},
+            ),
+            replace(
+                original_claim,
+                qualifiers={
+                    "source_boundary": "not_independent_direct_event_confirmation"
+                },
+            ),
+        ]
+        builder = EvidencePackageBuilder(self.corpus)
+        for claim in cases:
+            with self.subTest(predicate=claim.predicate, qualifiers=claim.qualifiers):
+                self.assertTrue(builder._is_source_lead(claim, assertion))
+
+        self.corpus.source_works[source_work.id] = replace(
+            source_work,
+            family=SourceFamily.DATASET,
+        )
+        self.assertTrue(builder._is_source_lead(original_claim, assertion))
 
     def test_natural_angel_question_expands_to_source_diverse_evidence(self):
         package = self.orchestrator.retrieve("What evidence mentions angels at Badr?")
