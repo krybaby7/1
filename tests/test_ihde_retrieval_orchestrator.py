@@ -21,6 +21,8 @@ from islamic_history_engine.retrieval import (
     TfidfVectorIndex,
     TfidfVectorRetriever,
     VectorRetrievalConfigurationError,
+    _comparison_cluster_key,
+    _contrast_signature,
 )
 from islamic_history_engine.search import SearchEngine
 
@@ -41,7 +43,7 @@ class RetrievalOrchestratorTests(unittest.TestCase):
 
         self.assertTrue(package.has_evidence)
         self.assertGreaterEqual(len(package.variant_cluster_ids), 2)
-        self.assertLessEqual(len(package.direct_records), 20)
+        self.assertLessEqual(len(package.direct_records), 24)
         self.assertIn("claim:badr-muslim-count-313", package.claim_ids)
         self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", package.claim_ids)
         self.assertIn("claim:tabari-badr-date-19-ramadan", package.claim_ids)
@@ -49,10 +51,10 @@ class RetrievalOrchestratorTests(unittest.TestCase):
     def test_planner_resolves_explicit_scope_phrases(self):
         planner = self.orchestrator.planner
 
-        self.assertIs(
-            SourceScope.REPORTS,
-            planner.plan("Compare classical reports about Badr").source_scope,
-        )
+        reports_plan = planner.plan("Compare classical reports about Badr")
+        self.assertIs(SourceScope.REPORTS, reports_plan.source_scope)
+        self.assertEqual(("event:badr",), reports_plan.target_entity_ids)
+        self.assertTrue(reports_plan.broad)
         self.assertIs(
             SourceScope.ANALYSIS,
             planner.plan("Compare modern historians on Badr").source_scope,
@@ -211,6 +213,158 @@ class RetrievalOrchestratorTests(unittest.TestCase):
             family=SourceFamily.DATASET,
         )
         self.assertTrue(builder._is_source_lead(original_claim, assertion))
+
+    def test_participant_cluster_key_separates_muslim_and_opposing_sides(self):
+        muslim = self.corpus.claims["claim:muslim-badr-muslim-count-319"]
+        opposing = self.corpus.claims["claim:muslim-badr-enemy-count-1000"]
+
+        self.assertNotEqual(
+            _comparison_cluster_key(self.corpus, muslim),
+            _comparison_cluster_key(self.corpus, opposing),
+        )
+
+    def test_normalized_cluster_key_includes_ibn_sad_muslim_count_and_date_variants(self):
+        muslim = self.corpus.claims["claim:muslim-badr-muslim-count-319"]
+        ibn_sad = self.corpus.claims["claim:ibn-sad-badr-logistics-and-shares"]
+        tabari_date = self.corpus.claims["claim:tabari-badr-date-19-ramadan"]
+        ibn_abi_shayba_date = self.corpus.claims[
+            "claim:ibn-abi-shayba-badr-date-variants"
+        ]
+
+        self.assertEqual(
+            _comparison_cluster_key(self.corpus, muslim),
+            _comparison_cluster_key(self.corpus, ibn_sad),
+        )
+        self.assertEqual(
+            _comparison_cluster_key(self.corpus, tabari_date),
+            _comparison_cluster_key(self.corpus, ibn_abi_shayba_date),
+        )
+
+    def test_signature_excludes_provenance_variant_and_cautions(self):
+        left = self.corpus.claims["claim:badr-muslim-count-313"]
+        right = replace(
+            left,
+            qualifiers={
+                "side": "muslim",
+                "source_work": "Different source",
+                "source_layer": "hadith",
+                "collection": "Collection",
+                "transmitter": "Narrator",
+                "material_type": "report",
+                "variant": "313",
+                "variant_cluster": "legacy",
+                "rights_caution": "ignored",
+                "source_anchor_note": "ignored",
+            },
+        )
+
+        self.assertEqual(_contrast_signature(left), _contrast_signature(right))
+
+    def test_identical_signatures_are_corroboration_not_variant_clusters(self):
+        package = self.orchestrator.retrieve(
+            "Where do classical reports disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
+
+        self.assertTrue(package.variant_cluster_ids)
+        self.assertTrue(
+            all(
+                len(package.distinct_signatures_by_cluster[cluster_id]) >= 2
+                for cluster_id in package.variant_cluster_ids
+            )
+        )
+
+    def test_each_selected_report_cluster_has_two_distinct_representatives(self):
+        package = self.orchestrator.retrieve(
+            "Where do classical reports disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
+
+        for cluster_id in package.variant_cluster_ids:
+            records = [
+                record
+                for record in package.direct_records
+                if record.variant_cluster_id == cluster_id
+            ]
+            self.assertGreaterEqual(len(records), 2)
+            self.assertGreaterEqual(
+                len(
+                    {
+                        _contrast_signature(self.corpus.claims[record.claim_id])
+                        for record in records
+                    }
+                ),
+                2,
+            )
+
+    def test_broad_report_comparison_excludes_event_singletons(self):
+        package = self.orchestrator.retrieve(
+            "Where do classical reports disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
+
+        self.assertNotIn(
+            "assertion:quran-3-123-badr-victory-while-weak",
+            package.assertion_ids,
+        )
+
+    def test_broad_report_comparison_covers_required_count_date_and_outcome_sources(self):
+        package = self.orchestrator.retrieve(
+            "Where do classical reports disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
+
+        for assertion_id in (
+            "assertion:muslim-1763-muslim-count-319",
+            "assertion:ibn-sad-badr-logistics-and-shares",
+            "assertion:ibn-abi-shayba-badr-date-variants",
+            "assertion:tabari-badr-date-19-ramadan",
+            "assertion:muslim-1763-seventy-killed-captured",
+            "assertion:waqidi-badr-prisoner-count-variants",
+        ):
+            with self.subTest(assertion_id=assertion_id):
+                self.assertIn(assertion_id, package.assertion_ids)
+
+    def test_report_and_both_scope_caps(self):
+        reports = self.orchestrator.retrieve(
+            "Where do classical reports vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
+        both = self.orchestrator.retrieve(
+            "Compare both reports and modern analysis of Badr",
+            source_scope=SourceScope.BOTH,
+        )
+
+        self.assertLessEqual(
+            len(
+                [
+                    record
+                    for record in reports.direct_records
+                    if record.source_scope is SourceScope.REPORTS
+                ]
+            ),
+            24,
+        )
+        self.assertLessEqual(
+            len(
+                [
+                    record
+                    for record in both.direct_records
+                    if record.source_scope is SourceScope.REPORTS
+                ]
+            ),
+            18,
+        )
+        self.assertLessEqual(
+            len(
+                [
+                    record
+                    for record in both.direct_records
+                    if record.source_scope is SourceScope.ANALYSIS
+                ]
+            ),
+            6,
+        )
 
     def test_natural_angel_question_expands_to_source_diverse_evidence(self):
         package = self.orchestrator.retrieve("What evidence mentions angels at Badr?")

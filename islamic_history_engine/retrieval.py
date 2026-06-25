@@ -103,6 +103,68 @@ SOURCE_LEAD_PREDICATE_FRAGMENTS = {
 SOURCE_LEAD_MATERIAL_TYPES = {"source_lead", "source_dependency"}
 NOT_INDEPENDENT_MARKER = "not_independent_direct_event_confirmation"
 ANALYSIS_FAMILIES = {SourceFamily.MODERN_ACADEMIC, SourceFamily.MODERN_MUSLIM}
+COMPARISON_DIMENSIONS_BY_PREDICATE = {
+    "reports_participant_count": ("side",),
+}
+COMPARISON_PREDICATE_ALIASES: dict[str, tuple[str, dict[str, str]]] = {
+    "reports_expedition_logistics": (
+        "reports_participant_count",
+        {"side": "muslim"},
+    ),
+    "reports_event_date_variants": ("reports_event_date", {}),
+    "reports_angelic_reinforcement": (
+        "reports_angelic_reinforcement_count",
+        {},
+    ),
+    "reports_angelic_reinforcement_numbers": (
+        "reports_angelic_reinforcement_count",
+        {},
+    ),
+    "reports_angelic_assistance": (
+        "reports_angelic_participation",
+        {},
+    ),
+    "harmonizes_angelic_reinforcement_numbers": (
+        "reports_angelic_reinforcement_count",
+        {},
+    ),
+    "limits_badr_angel_count_to_explicit_quranic_number": (
+        "reports_angelic_reinforcement_count",
+        {},
+    ),
+}
+EXCLUDED_SIGNATURE_QUALIFIER_KEYS = {
+    "source_work",
+    "source_layer",
+    "source_family",
+    "collection",
+    "transmitter",
+    "material_type",
+    "variant",
+    "variant_cluster",
+    "source_boundary",
+    "provider",
+    "candidate_source_id",
+    "fixture_scope",
+    "extraction_method",
+    "review_status",
+}
+EXCLUDED_SIGNATURE_KEY_FRAGMENTS = {
+    "anchor",
+    "assertion",
+    "edition",
+    "hadith",
+    "passage",
+    "report_number",
+    "uri",
+    "url",
+    "verse",
+    "witness",
+}
+REPORTS_ONLY_CAP = 24
+ANALYSIS_ONLY_CAP = 8
+BOTH_REPORT_CAP = 18
+BOTH_ANALYSIS_CAP = 6
 REPORT_SCOPE_PHRASES = (
     "classical reports",
     "transmitted reports",
@@ -263,6 +325,10 @@ class EvidencePackage:
     direct_records: list[RetrievalEvidenceRecord] = field(default_factory=list)
     source_lead_records: list[RetrievalEvidenceRecord] = field(default_factory=list)
     variant_cluster_ids: list[str] = field(default_factory=list)
+    distinct_signatures_by_cluster: dict[
+        str,
+        tuple[tuple[object, ...], ...],
+    ] = field(default_factory=dict)
     candidates: list[RetrievalCandidate] = field(default_factory=list)
 
     @property
@@ -717,17 +783,20 @@ class QueryPlanner:
         query: str,
         source_scope: SourceScope | None = None,
     ) -> RetrievalPlan:
-        terms = sorted(_tokens(query))
-        expanded_terms = sorted(_expand_terms(terms, query))
+        resolved_scope = source_scope or _explicit_scope_from_query(query)
+        planning_query = _query_without_scope_phrases(query)
+        terms = sorted(_tokens(planning_query))
+        expanded_terms = sorted(_expand_terms(terms, planning_query))
         intent = _intent_for_terms(terms)
-        target_entity_ids = tuple(self._target_entity_ids(query, set(expanded_terms)))
+        target_entity_ids = tuple(
+            self._target_entity_ids(planning_query, set(expanded_terms))
+        )
         unknown_terms = tuple(sorted(set(terms) - self._known_corpus_terms() - COMPARE_TOKENS - DIRECT_EVIDENCE_TOKENS))
         source_boundary = bool(set(terms) & SOURCE_BOUNDARY_TOKENS)
-        count_query = _is_count_query(query, set(terms))
+        count_query = _is_count_query(planning_query, set(terms))
         ambiguous_metric = self._is_ambiguous_metric_query(set(terms), target_entity_ids, count_query)
         direct_evidence_query = bool(set(terms) & DIRECT_EVIDENCE_TOKENS)
         broad = self._is_broad_query(set(terms), target_entity_ids, intent)
-        resolved_scope = source_scope or _explicit_scope_from_query(query)
         clarification_required = (
             intent == "compare"
             and broad
@@ -1022,36 +1091,33 @@ class GraphExpander:
         seen_clusters: set[str] = set()
         for candidate in candidates:
             claim = self.corpus.claims.get(candidate.claim_id)
-            if claim is None:
+            if claim is None or _source_scope_for_claim(self.corpus, claim) is not SourceScope.REPORTS:
                 continue
-            for subject_id in claim.subject_ids:
-                qualifier_filters = _variant_qualifier_filters(claim)
-                for qualifier_filter in qualifier_filters:
-                    cluster_id = _cluster_id(subject_id, claim.predicate, qualifier_filter)
-                    if cluster_id in seen_clusters:
-                        continue
-                    seen_clusters.add(cluster_id)
-                    clustered_claims = self.graph.claims_for_subject_predicate(
-                        subject_id,
-                        claim.predicate,
-                        qualifier_filter,
-                    )
-                    support_backed = [
-                        clustered_claim
-                        for clustered_claim in clustered_claims
-                        if _support_records_for_claim(self.graph, clustered_claim.id)
-                    ]
-                    if len(support_backed) < 2:
-                        continue
-                    if not _should_expand_cluster(plan, claim, support_backed, self.corpus):
-                        continue
-                    expanded.extend(
-                        self._cluster_candidates(
-                            cluster_id,
-                            support_backed,
-                            score=2.2 if plan.intent == "compare" else 1.2,
-                        )
-                    )
+            cluster_key = _comparison_cluster_key(self.corpus, claim)
+            cluster_id = _cluster_id_from_key(cluster_key)
+            if cluster_id in seen_clusters:
+                continue
+            seen_clusters.add(cluster_id)
+            support_backed = [
+                clustered_claim
+                for clustered_claim in self.corpus.claims.values()
+                if _source_scope_for_claim(self.corpus, clustered_claim)
+                is SourceScope.REPORTS
+                and _comparison_cluster_key(self.corpus, clustered_claim)
+                == cluster_key
+                and _support_records_for_claim(self.graph, clustered_claim.id)
+            ]
+            if len({_contrast_signature(item) for item in support_backed}) < 2:
+                continue
+            if not _should_expand_cluster(plan, claim, support_backed, self.corpus):
+                continue
+            expanded.extend(
+                self._cluster_candidates(
+                    cluster_id,
+                    support_backed,
+                    score=2.2 if plan.intent == "compare" else 1.2,
+                )
+            )
         return expanded
 
     def _broad_event_variants(self, plan: RetrievalPlan) -> list[RetrievalCandidate]:
@@ -1069,19 +1135,22 @@ class GraphExpander:
                 claim
                 for claim in self.corpus.claims.values()
                 if event_id in claim.subject_ids
+                and _source_scope_for_claim(self.corpus, claim)
+                is SourceScope.REPORTS
             ]
-            grouped: dict[tuple[str, str], list[Claim]] = {}
+            grouped: dict[tuple[object, ...], list[Claim]] = {}
             for claim in claims:
-                discriminator = str(claim.qualifiers.get("side") or claim.qualifiers.get("variant_cluster") or "")
-                grouped.setdefault((claim.predicate, discriminator), []).append(claim)
-            for (predicate, discriminator), grouped_claims in grouped.items():
+                grouped.setdefault(
+                    _comparison_cluster_key(self.corpus, claim),
+                    [],
+                ).append(claim)
+            for cluster_key, grouped_claims in grouped.items():
                 support_backed = [
                     claim for claim in grouped_claims if _support_records_for_claim(self.graph, claim.id)
                 ]
-                if len(support_backed) < 2:
+                if len({_contrast_signature(item) for item in support_backed}) < 2:
                     continue
-                qualifier_filter = {"side": discriminator} if discriminator and predicate == "reports_participant_count" else {}
-                cluster_id = _cluster_id(event_id, predicate, qualifier_filter or {"group": discriminator} if discriminator else {})
+                cluster_id = _cluster_id_from_key(cluster_key)
                 if cluster_id in seen_clusters:
                     continue
                 seen_clusters.add(cluster_id)
@@ -1199,15 +1268,17 @@ class EvidencePackageBuilder:
                 return EvidencePackage(plan=plan, candidates=fused)
         direct_records = self._shape_direct_records(plan, direct_records, fused)
         source_lead_records = self._shape_source_lead_records(plan, source_lead_records, fused)
-        variant_cluster_ids = _selected_variant_cluster_ids(
+        distinct_signatures_by_cluster = _distinct_signatures_by_cluster(
+            self.corpus,
             [*direct_records, *source_lead_records],
-            fused,
         )
+        variant_cluster_ids = sorted(distinct_signatures_by_cluster)
         return EvidencePackage(
             plan=plan,
             direct_records=direct_records,
             source_lead_records=source_lead_records,
             variant_cluster_ids=variant_cluster_ids,
+            distinct_signatures_by_cluster=distinct_signatures_by_cluster,
             candidates=fused,
         )
 
@@ -1217,10 +1288,162 @@ class EvidencePackageBuilder:
         records: list[RetrievalEvidenceRecord],
         fused: list[RetrievalCandidate],
     ) -> list[RetrievalEvidenceRecord]:
-        cap = _direct_record_cap(plan)
-        if len(records) <= cap:
-            return _sort_records(records)
-        return _sort_records(self._shape_records(plan, records, fused, cap))
+        if plan.intent != "compare":
+            return _sort_records(
+                self._shape_records(
+                    plan,
+                    records,
+                    fused,
+                    DEFAULT_DIRECT_RECORD_CAP,
+                )
+            )
+        report_records = [
+            record for record in records
+            if record.source_scope is SourceScope.REPORTS
+        ]
+        analysis_records = [
+            record for record in records
+            if record.source_scope is SourceScope.ANALYSIS
+        ]
+        if plan.source_scope is SourceScope.BOTH:
+            report_cap = BOTH_REPORT_CAP
+            analysis_cap = BOTH_ANALYSIS_CAP
+        elif plan.source_scope is SourceScope.ANALYSIS:
+            report_cap = 0
+            analysis_cap = ANALYSIS_ONLY_CAP
+        else:
+            report_cap = REPORTS_ONLY_CAP
+            analysis_cap = 0
+        if plan.intent == "compare":
+            shaped_reports = self._shape_report_compare_records(
+                plan,
+                report_records,
+                fused,
+                report_cap,
+            )
+        else:
+            shaped_reports = self._shape_records(
+                plan,
+                report_records,
+                fused,
+                report_cap,
+            )
+        shaped_analysis = self._shape_records(
+            plan,
+            analysis_records,
+            fused,
+            analysis_cap,
+        )
+        return _sort_records([*shaped_reports, *shaped_analysis])
+
+    def _shape_report_compare_records(
+        self,
+        plan: RetrievalPlan,
+        records: list[RetrievalEvidenceRecord],
+        fused: list[RetrievalCandidate],
+        cap: int,
+    ) -> list[RetrievalEvidenceRecord]:
+        if cap <= 0:
+            return []
+        candidate_by_assertion = {
+            candidate.assertion_id: candidate
+            for candidate in fused
+        }
+        grouped: dict[str, list[RetrievalEvidenceRecord]] = {}
+        for record in records:
+            if record.variant_cluster_id:
+                grouped.setdefault(record.variant_cluster_id, []).append(record)
+        cluster_orders = []
+        for cluster_id, cluster_records in grouped.items():
+            ordered = self._representative_order(
+                plan,
+                cluster_records,
+                candidate_by_assertion,
+            )
+            distinct = []
+            seen_signatures: set[tuple[object, ...]] = set()
+            for record in ordered:
+                signature = _contrast_signature(self.corpus.claims[record.claim_id])
+                if signature in seen_signatures:
+                    continue
+                seen_signatures.add(signature)
+                distinct.append(record)
+            if len(distinct) < 2:
+                continue
+            cluster_orders.append(
+                (
+                    self._record_quality(
+                        plan,
+                        distinct[0],
+                        candidate_by_assertion,
+                    ),
+                    cluster_id,
+                    distinct,
+                    ordered,
+                )
+            )
+        selected: list[RetrievalEvidenceRecord] = []
+        remaining_object_distinct: list[RetrievalEvidenceRecord] = []
+        remaining_qualifier_distinct: list[RetrievalEvidenceRecord] = []
+        corroborating: list[RetrievalEvidenceRecord] = []
+        ordered_clusters = sorted(
+            cluster_orders,
+            key=lambda item: (-item[0], item[1]),
+        )
+        cluster_limit = max(1, cap // 3)
+        for _, _, distinct, ordered in ordered_clusters[:cluster_limit]:
+            if len(selected) + 2 > cap:
+                continue
+            selected.extend(distinct[:2])
+            selected_object_signatures = {
+                tuple(sorted(self.corpus.claims[record.claim_id].object_ids))
+                for record in distinct[:2]
+            }
+            for record in distinct[2:]:
+                object_signature = tuple(
+                    sorted(self.corpus.claims[record.claim_id].object_ids)
+                )
+                if object_signature in selected_object_signatures:
+                    remaining_qualifier_distinct.append(record)
+                else:
+                    remaining_object_distinct.append(record)
+                    selected_object_signatures.add(object_signature)
+            distinct_ids = {record.assertion_id for record in distinct}
+            corroborating.extend(
+                record for record in ordered
+                if record.assertion_id not in distinct_ids
+            )
+        remaining_object_distinct = sorted(
+            remaining_object_distinct,
+            key=lambda record: self._record_quality_key(
+                plan,
+                record,
+                candidate_by_assertion,
+            ),
+        )
+        remaining_qualifier_distinct = sorted(
+            remaining_qualifier_distinct,
+            key=lambda record: self._record_quality_key(
+                plan,
+                record,
+                candidate_by_assertion,
+            ),
+        )
+        corroborating = sorted(
+            corroborating,
+            key=lambda record: self._record_quality_key(
+                plan,
+                record,
+                candidate_by_assertion,
+            ),
+        )
+        remaining_slots = max(0, cap - len(selected))
+        selected.extend(remaining_object_distinct[:remaining_slots])
+        remaining_slots = max(0, cap - len(selected))
+        selected.extend(remaining_qualifier_distinct[:remaining_slots])
+        remaining_slots = max(0, cap - len(selected))
+        selected.extend(corroborating[:remaining_slots])
+        return selected
 
     def _shape_source_lead_records(
         self,
@@ -1254,7 +1477,12 @@ class EvidencePackageBuilder:
         }
         slots: list[tuple[float, int, str, str, RetrievalEvidenceRecord]] = []
         for cluster_id, group_records in ordered_groups.items():
-            signature_count = len({_variant_signature(self.corpus, record) for record in group_records})
+            signature_count = len(
+                {
+                    _contrast_signature(self.corpus.claims[record.claim_id])
+                    for record in group_records
+                }
+            )
             for representative_index, record in enumerate(group_records):
                 quality = (
                     self._record_quality(plan, record, candidate_by_assertion)
@@ -1275,23 +1503,47 @@ class EvidencePackageBuilder:
         records: list[RetrievalEvidenceRecord],
         candidate_by_assertion: dict[str, RetrievalCandidate],
     ) -> list[RetrievalEvidenceRecord]:
-        remaining = sorted(
-            records,
-            key=lambda record: self._record_quality_key(plan, record, candidate_by_assertion),
+        grouped: dict[
+            tuple[object, ...],
+            list[RetrievalEvidenceRecord],
+        ] = {}
+        for record in records:
+            grouped.setdefault(
+                _contrast_signature(self.corpus.claims[record.claim_id]),
+                [],
+            ).append(record)
+        representatives = []
+        corroborating = []
+        for signature_records in grouped.values():
+            ordered_signature_records = sorted(
+                signature_records,
+                key=lambda record: (
+                    -_review_status_bonus(record.review_status),
+                    -record.confidence,
+                    *self._record_quality_key(
+                        plan,
+                        record,
+                        candidate_by_assertion,
+                    ),
+                ),
+            )
+            representatives.append(ordered_signature_records[0])
+            corroborating.extend(ordered_signature_records[1:])
+        representatives.sort(
+            key=lambda record: self._record_quality_key(
+                plan,
+                record,
+                candidate_by_assertion,
+            )
         )
-        ordered: list[RetrievalEvidenceRecord] = []
-        seen_signatures: set[tuple[str, ...]] = set()
-        while remaining:
-            choice_index = 0
-            for index, record in enumerate(remaining):
-                signature = _variant_signature(self.corpus, record)
-                if signature not in seen_signatures:
-                    choice_index = index
-                    break
-            record = remaining.pop(choice_index)
-            ordered.append(record)
-            seen_signatures.add(_variant_signature(self.corpus, record))
-        return ordered
+        corroborating.sort(
+            key=lambda record: self._record_quality_key(
+                plan,
+                record,
+                candidate_by_assertion,
+            )
+        )
+        return [*representatives, *corroborating]
 
     def _record_quality_key(
         self,
@@ -1415,12 +1667,18 @@ class EvidencePackageBuilder:
         for candidate in fused:
             if candidate.variant_cluster_id:
                 assertion_to_clusters.setdefault(candidate.assertion_id, set()).add(candidate.variant_cluster_id)
-        cluster_to_claims: dict[str, set[str]] = {}
+        cluster_to_signatures: dict[str, set[tuple[object, ...]]] = {}
         for record in records:
             for cluster_id in assertion_to_clusters.get(record.assertion_id, set()):
-                cluster_to_claims.setdefault(cluster_id, set()).add(record.claim_id)
+                if not cluster_id.startswith("variant:"):
+                    continue
+                cluster_to_signatures.setdefault(cluster_id, set()).add(
+                    _contrast_signature(self.corpus.claims[record.claim_id])
+                )
         usable_clusters = {
-            cluster_id for cluster_id, claim_ids in cluster_to_claims.items() if len(claim_ids) >= 2
+            cluster_id
+            for cluster_id, signatures in cluster_to_signatures.items()
+            if len(signatures) >= 2
         }
         if not usable_clusters:
             return []
@@ -1585,6 +1843,23 @@ def _source_scope_for(
     return SourceScope.REPORTS
 
 
+def _source_scope_for_claim(corpus: Corpus, claim: Claim) -> SourceScope:
+    for assertion in corpus.assertions.values():
+        if assertion.claim_id != claim.id:
+            continue
+        passage = corpus.passages.get(assertion.passage_id)
+        if passage is None:
+            continue
+        witness = corpus.witnesses.get(passage.witness_id)
+        if witness is None:
+            continue
+        source_work = corpus.source_works.get(witness.source_work_id)
+        if source_work is None:
+            continue
+        return _source_scope_for(claim, passage, witness, source_work)
+    return SourceScope.REPORTS
+
+
 def _candidate_matches_scope(
     corpus: Corpus,
     candidate: RetrievalCandidate,
@@ -1626,6 +1901,27 @@ def _explicit_scope_from_query(query: str) -> SourceScope | None:
     if any(phrase in lowered for phrase in ANALYSIS_SCOPE_PHRASES):
         return SourceScope.ANALYSIS
     return None
+
+
+def _query_without_scope_phrases(query: str) -> str:
+    cleaned = query
+    phrases = sorted(
+        {
+            *REPORT_SCOPE_PHRASES,
+            *ANALYSIS_SCOPE_PHRASES,
+            *BOTH_SCOPE_PHRASES,
+        },
+        key=len,
+        reverse=True,
+    )
+    for phrase in phrases:
+        cleaned = re.sub(
+            re.escape(phrase),
+            " ",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+    return " ".join(cleaned.split())
 
 
 def _should_refuse_before_retrieval(plan: RetrievalPlan, corpus: Corpus) -> bool:
@@ -1922,17 +2218,123 @@ def _is_secondary_contextual_analysis(claim: Claim) -> bool:
     return "modern_academic_secondary_analysis_only" in text or "contextual_" in text
 
 
-def _variant_qualifier_filters(claim: Claim) -> list[dict[str, str]]:
-    filters: list[dict[str, str]] = [{}]
-    side = claim.qualifiers.get("side")
-    if isinstance(side, str) and side:
-        filters.append({"side": side})
-    return filters
+def _normalized_signature_value(value: object) -> object:
+    if isinstance(value, dict):
+        return tuple(
+            sorted(
+                (
+                    str(key),
+                    _normalized_signature_value(item),
+                )
+                for key, item in value.items()
+            )
+        )
+    if isinstance(value, (list, tuple, set)):
+        return tuple(
+            sorted(
+                (
+                    _normalized_signature_value(item)
+                    for item in value
+                ),
+                key=repr,
+            )
+        )
+    return str(value)
 
 
-def _cluster_id(subject_id: str, predicate: str, qualifiers: dict[str, str]) -> str:
-    qualifier_suffix = "".join(f":{key}={value}" for key, value in sorted(qualifiers.items()))
-    return f"variant:{subject_id}:{predicate}{qualifier_suffix}"
+def _comparison_subject_ids(corpus: Corpus, claim: Claim) -> tuple[str, ...]:
+    event_ids = tuple(
+        sorted(
+            entity_id
+            for entity_id in claim.subject_ids
+            if corpus.entities.get(entity_id)
+            and corpus.entities[entity_id].entity_type is EntityType.EVENT
+        )
+    )
+    if event_ids:
+        return event_ids
+    return tuple(
+        sorted(
+            entity_id
+            for entity_id in claim.subject_ids
+            if not entity_id.startswith(
+                ("work:", "source:", "witness:", "passage:", "verse:")
+            )
+        )
+    )
+
+
+def _normalized_comparison_predicate(
+    claim: Claim,
+) -> tuple[str, dict[str, str]]:
+    return COMPARISON_PREDICATE_ALIASES.get(
+        claim.predicate,
+        (claim.predicate, {}),
+    )
+
+
+def _comparison_cluster_key(
+    corpus: Corpus,
+    claim: Claim,
+) -> tuple[object, ...]:
+    predicate, inferred_dimensions = _normalized_comparison_predicate(claim)
+    dimensions = COMPARISON_DIMENSIONS_BY_PREDICATE.get(predicate, ())
+    return (
+        _comparison_subject_ids(corpus, claim),
+        predicate,
+        tuple(
+            sorted(
+                (
+                    key,
+                    _normalized_signature_value(
+                        claim.qualifiers.get(
+                            key,
+                            inferred_dimensions.get(key, ""),
+                        )
+                    ),
+                )
+                for key in dimensions
+            )
+        ),
+    )
+
+
+def _cluster_id_from_key(key: tuple[object, ...]) -> str:
+    subject_ids, predicate, dimensions = key
+    subject_part = "+".join(str(item) for item in subject_ids)
+    dimension_part = ":".join(
+        f"{name}={value}"
+        for name, value in dimensions
+    )
+    suffix = f":{dimension_part}" if dimension_part else ""
+    return f"variant:{subject_part}:{predicate}{suffix}"
+
+
+def _contrast_signature(claim: Claim) -> tuple[object, ...]:
+    qualifiers = []
+    for key, value in claim.qualifiers.items():
+        normalized_key = key.lower()
+        if normalized_key in EXCLUDED_SIGNATURE_QUALIFIER_KEYS:
+            continue
+        if "caution" in normalized_key or normalized_key.startswith("rights"):
+            continue
+        if normalized_key.endswith("_rights"):
+            continue
+        if any(
+            fragment in normalized_key
+            for fragment in EXCLUDED_SIGNATURE_KEY_FRAGMENTS
+        ):
+            continue
+        qualifiers.append(
+            (
+                normalized_key,
+                _normalized_signature_value(value),
+            )
+        )
+    return (
+        tuple(sorted(claim.object_ids)),
+        tuple(sorted(qualifiers)),
+    )
 
 
 def _support_records_for_claim(graph: ResearchGraph, claim_id: str):
@@ -2081,19 +2483,6 @@ def _compare_variant_representative_bonus(
     return 0.0
 
 
-def _variant_signature(corpus: Corpus, record: RetrievalEvidenceRecord) -> tuple[str, ...]:
-    claim = corpus.claims[record.claim_id]
-    if claim.object_ids:
-        return ("objects", *claim.object_ids)
-    variant = claim.qualifiers.get("variant")
-    if isinstance(variant, str) and variant:
-        return ("variant", variant)
-    side = claim.qualifiers.get("side")
-    if isinstance(side, str) and side:
-        return ("side", side)
-    return ("claim", claim.predicate, claim.text)
-
-
 def _review_status_bonus(review_status: ReviewStatus) -> float:
     if review_status is ReviewStatus.REVIEWED:
         return 0.3
@@ -2104,16 +2493,19 @@ def _review_status_bonus(review_status: ReviewStatus) -> float:
     return -1.0
 
 
-def _selected_variant_cluster_ids(
+def _distinct_signatures_by_cluster(
+    corpus: Corpus,
     records: list[RetrievalEvidenceRecord],
-    fused: list[RetrievalCandidate],
-) -> list[str]:
-    selected_assertion_ids = {record.assertion_id for record in records}
-    return sorted(
-        {
-            candidate.variant_cluster_id
-            for candidate in fused
-            if candidate.assertion_id in selected_assertion_ids
-            and candidate.variant_cluster_id
-        }
-    )
+) -> dict[str, tuple[tuple[object, ...], ...]]:
+    grouped: dict[str, set[tuple[object, ...]]] = {}
+    for record in records:
+        if not record.variant_cluster_id.startswith("variant:"):
+            continue
+        grouped.setdefault(record.variant_cluster_id, set()).add(
+            _contrast_signature(corpus.claims[record.claim_id])
+        )
+    return {
+        cluster_id: tuple(sorted(signatures, key=repr))
+        for cluster_id, signatures in sorted(grouped.items())
+        if len(signatures) >= 2
+    }
