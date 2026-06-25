@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping, Protocol
@@ -11,6 +12,13 @@ from urllib.request import Request, urlopen
 from .agent import AgentEvidenceRecord, AgentResponse
 from .models import Assertion, Claim, Passage, SourceWork, Witness
 from .repository import Corpus
+
+
+CITATION_RE = re.compile(
+    r"\[assertion:([A-Za-z0-9._:-]+); "
+    r"claim:([A-Za-z0-9._:-]+); "
+    r"passage:([A-Za-z0-9._:-]+)\]"
+)
 
 
 @dataclass(frozen=True)
@@ -41,6 +49,7 @@ class GroundedPromptPackage:
     question: str
     prompt: str
     evidence_items: list[GroundedEvidenceItem]
+    required_variant_cluster_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,6 +69,10 @@ class LLMRuntimeError(RuntimeError):
 
 class LLMTruncationError(LLMRuntimeError):
     """Raised when a provider stops because the output-token limit was reached."""
+
+
+class LLMGroundingValidationError(LLMRuntimeError):
+    """Raised when an LLM draft is not grounded in its prompt package."""
 
 
 class LLMClient(Protocol):
@@ -322,6 +335,7 @@ def build_grounded_prompt_package(
         question=question,
         prompt=prompt,
         evidence_items=evidence_items,
+        required_variant_cluster_ids=_required_variant_cluster_ids(response, evidence_items),
     )
 
 
@@ -338,9 +352,11 @@ def draft_grounded_answer(
             answer=summary,
         )
     package = build_grounded_prompt_package(question, response, corpus)
+    answer = client.complete(package)
+    validate_grounded_draft(answer, package)
     return LLMDraft(
         output_type="llm_draft",
-        answer=client.complete(package),
+        answer=answer,
         prompt_package=package,
     )
 
@@ -360,6 +376,39 @@ def render_llm_draft(draft: LLMDraft) -> str:
             )
         lines.append("")
     return "\n".join(lines)
+
+
+def validate_grounded_draft(
+    answer: str,
+    package: GroundedPromptPackage,
+) -> None:
+    citations = CITATION_RE.findall(answer)
+    if not citations:
+        raise LLMGroundingValidationError("draft contains no evidence citations")
+    uncited_remainder = CITATION_RE.sub("", answer)
+    if any(label in uncited_remainder for label in ("assertion:", "claim:", "passage:")):
+        raise LLMGroundingValidationError("draft contains malformed evidence citation")
+
+    by_assertion = {item.assertion_id: item for item in package.evidence_items}
+    cited_clusters: set[str] = set()
+    for assertion_id, claim_id, passage_id in citations:
+        item = by_assertion.get(assertion_id)
+        if item is None:
+            raise LLMGroundingValidationError(
+                f"draft cites unknown assertion ID: {assertion_id}"
+            )
+        if item.claim_id != claim_id or item.passage_id != passage_id:
+            raise LLMGroundingValidationError(
+                "draft cites mismatched assertion/claim/passage triple"
+            )
+        if item.variant_cluster_id:
+            cited_clusters.add(item.variant_cluster_id)
+
+    missing = set(package.required_variant_cluster_ids) - cited_clusters
+    if missing:
+        raise LLMGroundingValidationError(
+            "missing variant cluster citations: " + ", ".join(sorted(missing))
+        )
 
 
 def _evidence_item(record: AgentEvidenceRecord, corpus: Corpus) -> GroundedEvidenceItem:
@@ -390,6 +439,23 @@ def _evidence_item(record: AgentEvidenceRecord, corpus: Corpus) -> GroundedEvide
         witness_label=witness.label,
         cautions=cautions,
         notes=assertion.notes,
+    )
+
+
+def _required_variant_cluster_ids(
+    response: AgentResponse,
+    evidence_items: list[GroundedEvidenceItem],
+) -> tuple[str, ...]:
+    if response.output_type not in {"disagreement_map", "layered_comparison"}:
+        return ()
+    return tuple(
+        sorted(
+            {
+                item.variant_cluster_id
+                for item in evidence_items
+                if item.source_scope == "reports" and item.variant_cluster_id
+            }
+        )
     )
 
 

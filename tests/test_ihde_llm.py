@@ -185,7 +185,9 @@ class GroundedLLMTests(unittest.TestCase):
         client = FakeLLMClient(
             [
                 "The selected report gives the Muslim force as about 313 "
-                "[claim:badr-muslim-count-313; assertion:ibn-ishaq-count-313; passage:ibn-ishaq-badr-count]."
+                "[assertion:assertion:ibn-ishaq-count-313; "
+                "claim:claim:badr-muslim-count-313; "
+                "passage:passage:ibn-ishaq-badr-count]."
             ]
         )
 
@@ -203,6 +205,120 @@ class GroundedLLMTests(unittest.TestCase):
         self.assertIn("claim:badr-muslim-count-313", markdown)
         self.assertIn("assertion:ibn-ishaq-count-313", markdown)
         self.assertIn("passage:ibn-ishaq-badr-count", markdown)
+
+    def test_valid_fixed_grammar_citation_is_accepted(self):
+        response = _response_for_assertions(
+            self.corpus,
+            ["assertion:ibn-ishaq-count-313"],
+        )
+        client = FakeLLMClient(
+            [
+                "The report gives about 313 Muslims "
+                "[assertion:assertion:ibn-ishaq-count-313; "
+                "claim:claim:badr-muslim-count-313; "
+                "passage:passage:ibn-ishaq-badr-count]."
+            ]
+        )
+
+        draft = draft_grounded_answer(
+            "What was the Muslim force count at Badr?",
+            response,
+            self.corpus,
+            client,
+        )
+
+        self.assertEqual("llm_draft", draft.output_type)
+
+    def test_draft_without_citations_is_rejected(self):
+        response = _response_for_assertions(
+            self.corpus,
+            ["assertion:ibn-ishaq-count-313"],
+        )
+        client = FakeLLMClient(["Uncited answer."])
+
+        with self.assertRaises(ihde_llm.LLMGroundingValidationError):
+            draft_grounded_answer(
+                "What was the Muslim force count at Badr?",
+                response,
+                self.corpus,
+                client,
+            )
+
+    def test_alternate_order_or_combined_citation_is_rejected(self):
+        response = _response_for_assertions(
+            self.corpus,
+            ["assertion:ibn-ishaq-count-313"],
+        )
+        invalid = (
+            "[claim:claim:badr-muslim-count-313; "
+            "assertion:assertion:ibn-ishaq-count-313; "
+            "passage:passage:ibn-ishaq-badr-count]"
+        )
+
+        with self.assertRaises(ihde_llm.LLMGroundingValidationError):
+            draft_grounded_answer(
+                "What was the Muslim force count at Badr?",
+                response,
+                self.corpus,
+                FakeLLMClient([invalid]),
+            )
+
+    def test_unknown_ids_are_rejected(self):
+        response = _response_for_assertions(
+            self.corpus,
+            ["assertion:ibn-ishaq-count-313"],
+        )
+        invalid = "[assertion:assertion:missing; claim:claim:missing; passage:passage:missing]"
+
+        with self.assertRaises(ihde_llm.LLMGroundingValidationError):
+            draft_grounded_answer(
+                "What was the Muslim force count at Badr?",
+                response,
+                self.corpus,
+                FakeLLMClient([invalid]),
+            )
+
+    def test_mismatched_triple_is_rejected(self):
+        response = _response_for_assertions(
+            self.corpus,
+            ["assertion:ibn-ishaq-count-313"],
+        )
+        invalid = (
+            "[assertion:assertion:ibn-ishaq-count-313; "
+            "claim:claim:badr-muslim-count-rounded-larger; "
+            "passage:passage:waqidi-badr-count]"
+        )
+
+        with self.assertRaises(ihde_llm.LLMGroundingValidationError):
+            draft_grounded_answer(
+                "What was the Muslim force count at Badr?",
+                response,
+                self.corpus,
+                FakeLLMClient([invalid]),
+            )
+
+    def test_comparison_draft_must_cite_every_supplied_cluster(self):
+        agent = ResearchAgent.from_corpus(self.corpus)
+        response = agent.answer(
+            "Where do classical reports disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
+        first = response.evidence_records[0]
+        answer = (
+            f"[assertion:{first.assertion_id}; claim:{first.claim_id}; "
+            f"passage:{first.passage_id}]"
+        )
+
+        with self.assertRaisesRegex(
+            ihde_llm.LLMGroundingValidationError,
+            "missing variant cluster citations",
+        ):
+            draft_grounded_answer(
+                "Where do classical reports disagree or vary about Badr?",
+                response,
+                self.corpus,
+                FakeLLMClient([answer]),
+            )
 
     def test_insufficient_evidence_does_not_call_fake_client_and_renders_refusal(self):
         response = AgentResponse(
