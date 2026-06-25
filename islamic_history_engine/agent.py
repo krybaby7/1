@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .graph import SUPPORT_ASSERTION_TYPES, ResearchGraph
-from .models import Assertion, AssertionType, EntityType, ReviewStatus
+from .models import Assertion, AssertionType, EntityType, ReviewStatus, SourceScope
 from .repository import Corpus
 from .retrieval import EvidencePackage, RetrievalEvidenceRecord, RetrievalOrchestrator
 from .search import SearchEngine
@@ -55,6 +55,8 @@ class AgentResponse:
     hypothesis_ids: list[str] = field(default_factory=list)
     disagreement_first: bool = False
     evidence_records: list[AgentEvidenceRecord] = field(default_factory=list)
+    source_scope: SourceScope | None = None
+    clarification_options: list[SourceScope] = field(default_factory=list)
 
 
 class ResearchAgent:
@@ -85,16 +87,36 @@ class ResearchAgent:
             orchestrator=RetrievalOrchestrator.from_corpus(corpus),
         )
 
-    def answer(self, query: str) -> AgentResponse:
+    def answer(
+        self,
+        query: str,
+        source_scope: SourceScope | None = None,
+    ) -> AgentResponse:
         mode = classify_query(query)
         if mode is AgentMode.COMPARE:
-            return self._compare_counts(query)
+            package = self.orchestrator.retrieve(query, source_scope=source_scope)
+            if package.plan.clarification_required:
+                return AgentResponse(
+                    mode=AgentMode.COMPARE,
+                    output_type="clarification_required",
+                    summary="Choose which source layer to compare.",
+                    clarification_options=[
+                        SourceScope.REPORTS,
+                        SourceScope.ANALYSIS,
+                        SourceScope.BOTH,
+                    ],
+                )
+            return self._compare_package(package)
         if mode is AgentMode.DISCOVERY:
             return self._discover(query)
-        return self._answer(query)
+        return self._answer(query, source_scope=source_scope)
 
-    def _answer(self, query: str) -> AgentResponse:
-        package = self.orchestrator.retrieve(query)
+    def _answer(
+        self,
+        query: str,
+        source_scope: SourceScope | None = None,
+    ) -> AgentResponse:
+        package = self.orchestrator.retrieve(query, source_scope=source_scope)
         if not package.has_evidence:
             return _insufficient_response(AgentMode.ANSWER)
         evidence_records = _agent_evidence_records_from_package(package)
@@ -137,8 +159,7 @@ class ResearchAgent:
             key=lambda record: record.assertion_id,
         )
 
-    def _compare_counts(self, query: str) -> AgentResponse:
-        package = self.orchestrator.retrieve(query)
+    def _compare_package(self, package: EvidencePackage) -> AgentResponse:
         evidence_records = _agent_evidence_records_from_package(package)
         claim_ids = _claim_ids_from_evidence_records(evidence_records)
         if len(claim_ids) < 2 or not package.variant_cluster_ids:
@@ -158,6 +179,7 @@ class ResearchAgent:
             claim_ids=claim_ids,
             disagreement_first=True,
             evidence_records=evidence_records,
+            source_scope=package.plan.source_scope,
         )
 
     def _discover(self, query: str) -> AgentResponse:

@@ -10,6 +10,7 @@ from islamic_history_engine.models import (
     Passage,
     ReviewStatus,
     SourceFamily,
+    SourceScope,
     SourceWork,
     Witness,
 )
@@ -17,6 +18,11 @@ from islamic_history_engine.ids import stable_id
 
 
 class DomainModelTests(unittest.TestCase):
+    def test_source_scope_values_are_stable(self):
+        self.assertEqual("reports", SourceScope.REPORTS.value)
+        self.assertEqual("analysis", SourceScope.ANALYSIS.value)
+        self.assertEqual("both", SourceScope.BOTH.value)
+
     def test_assertion_keeps_claim_and_passage_traceable(self):
         source = SourceWork(
             id="work:ibn-ishaq",

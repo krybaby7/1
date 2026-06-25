@@ -1,11 +1,12 @@
 import os
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from islamic_history_engine.agent import AgentMode, ResearchAgent
 from islamic_history_engine.graph import ResearchGraph
 from islamic_history_engine.llm import build_grounded_prompt_package
+from islamic_history_engine.models import SourceScope
 from islamic_history_engine.repository import load_corpus
 from islamic_history_engine.retrieval import (
     EmbeddingVectorIndex,
@@ -31,7 +32,10 @@ class RetrievalOrchestratorTests(unittest.TestCase):
         self.orchestrator = RetrievalOrchestrator.from_corpus(self.corpus)
 
     def test_broad_disagreement_question_retrieves_multiple_variant_clusters(self):
-        package = self.orchestrator.retrieve("Where do sources disagree or vary about Badr?")
+        package = self.orchestrator.retrieve(
+            "Where do sources disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
 
         self.assertTrue(package.has_evidence)
         self.assertGreaterEqual(len(package.variant_cluster_ids), 2)
@@ -39,6 +43,60 @@ class RetrievalOrchestratorTests(unittest.TestCase):
         self.assertIn("claim:badr-muslim-count-313", package.claim_ids)
         self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", package.claim_ids)
         self.assertIn("claim:tabari-badr-date-19-ramadan", package.claim_ids)
+
+    def test_planner_resolves_explicit_scope_phrases(self):
+        planner = self.orchestrator.planner
+
+        self.assertIs(
+            SourceScope.REPORTS,
+            planner.plan("Compare classical reports about Badr").source_scope,
+        )
+        self.assertIs(
+            SourceScope.ANALYSIS,
+            planner.plan("Compare modern historians on Badr").source_scope,
+        )
+        self.assertIs(
+            SourceScope.BOTH,
+            planner.plan("Compare both reports and modern analysis of Badr").source_scope,
+        )
+
+    def test_explicit_scope_argument_precedes_query_wording(self):
+        plan = self.orchestrator.planner.plan(
+            "Compare modern historians on Badr",
+            source_scope=SourceScope.REPORTS,
+        )
+
+        self.assertIs(SourceScope.REPORTS, plan.source_scope)
+
+    def test_ambiguous_broad_comparison_stops_before_candidate_retrieval(self):
+        hybrid = Mock()
+        vector = Mock()
+        sparse = Mock()
+        orchestrator = RetrievalOrchestrator(
+            corpus=self.corpus,
+            search=self.orchestrator.search,
+            graph=self.orchestrator.graph,
+            vector_retriever=vector,
+            learned_sparse_retriever=sparse,
+        )
+        orchestrator.hybrid_retriever = hybrid
+
+        package = orchestrator.retrieve("Where do sources disagree or vary about Badr?")
+
+        self.assertTrue(package.plan.clarification_required)
+        self.assertFalse(package.has_evidence)
+        hybrid.retrieve.assert_not_called()
+        vector.retrieve.assert_not_called()
+        sparse.retrieve.assert_not_called()
+
+    def test_narrow_or_explicitly_scoped_questions_do_not_clarify(self):
+        narrow = self.orchestrator.retrieve("Compare the Muslim force counts at Badr")
+        explicit = self.orchestrator.retrieve(
+            "Where do classical reports vary about Badr?"
+        )
+
+        self.assertFalse(narrow.plan.clarification_required)
+        self.assertFalse(explicit.plan.clarification_required)
 
     def test_natural_angel_question_expands_to_source_diverse_evidence(self):
         package = self.orchestrator.retrieve("What evidence mentions angels at Badr?")
@@ -315,7 +373,10 @@ class RetrievalOrchestratorAgentIntegrationTests(unittest.TestCase):
         self.agent = ResearchAgent.from_corpus(self.corpus)
 
     def test_agent_uses_orchestrator_for_broad_disagreement_questions(self):
-        response = self.agent.answer("Where do sources disagree or vary about Badr?")
+        response = self.agent.answer(
+            "Where do sources disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
         self.assertEqual("disagreement_map", response.output_type)

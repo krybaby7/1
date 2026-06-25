@@ -5,6 +5,7 @@ from typing import Iterable
 
 from .agent import AgentEvidenceRecord, AgentMode, AgentResponse
 from .llm import GroundedPromptPackage, build_grounded_prompt_package
+from .models import SourceScope
 from .repository import Corpus
 from .retrieval import (
     EmbeddingProvider,
@@ -32,6 +33,7 @@ class RetrievalBenchmarkCase:
     expect_refusal: bool = False
     expected_cautioned_assertion_ids: tuple[str, ...] = field(default_factory=tuple)
     expect_no_direct_evidence: bool = False
+    source_scope: SourceScope | None = None
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,7 @@ def default_badr_retrieval_cases() -> list[RetrievalBenchmarkCase]:
         RetrievalBenchmarkCase(
             id="broad-disagreement",
             question="Where do sources disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
             expected_claim_ids=(
                 "claim:badr-muslim-count-313",
                 "claim:ibn-hisham-badr-date-17-ramadan",
@@ -381,7 +384,7 @@ def _evaluate_case(
     orchestrator: RetrievalOrchestrator,
     case: RetrievalBenchmarkCase,
 ) -> RetrievalCaseResult:
-    package = orchestrator.retrieve(case.question)
+    package = orchestrator.retrieve(case.question, source_scope=case.source_scope)
     prompt_package = _prompt_package_for_case(case, package, corpus)
     selected_claim_ids = package.claim_ids
     selected_assertion_ids = package.assertion_ids

@@ -9,7 +9,16 @@ from dataclasses import dataclass, field
 from typing import Iterable, Protocol
 
 from .graph import COUNTER_ASSERTION_TYPES, SUPPORT_ASSERTION_TYPES, ResearchGraph
-from .models import Assertion, AssertionType, Claim, Entity, EntityType, ReviewStatus, SourceFamily
+from .models import (
+    Assertion,
+    AssertionType,
+    Claim,
+    Entity,
+    EntityType,
+    ReviewStatus,
+    SourceFamily,
+    SourceScope,
+)
 from .repository import Corpus
 from .search import SearchEngine
 
@@ -86,6 +95,22 @@ SOURCE_BOUNDARY_TOKENS = {
     "transmission",
 }
 DIRECT_EVIDENCE_TOKENS = {"evidence", "mention", "report", "say"}
+REPORT_SCOPE_PHRASES = (
+    "classical reports",
+    "transmitted reports",
+    "premodern accounts",
+)
+ANALYSIS_SCOPE_PHRASES = (
+    "modern historians",
+    "modern analysis",
+    "modern scholarship",
+    "historiography",
+)
+BOTH_SCOPE_PHRASES = (
+    "both",
+    "reports and modern analysis",
+    "reports and modern historians",
+)
 OPPOSING_SIDE_TERMS = {"enemy", "meccan", "nonmuslim", "opposing", "pagan", "quraysh", "qurayshi"}
 WEAK_NAME_TOKENS = {"abu", "al", "b", "bin", "ibn"}
 SHAPING_TOPIC_STOPWORDS = {"frame", "framing", "source", "sources"}
@@ -160,6 +185,8 @@ class RetrievalPlan:
     ambiguous_metric: bool = False
     broad: bool = False
     direct_evidence_query: bool = False
+    source_scope: SourceScope | None = None
+    clarification_required: bool = False
 
 
 @dataclass(frozen=True)
@@ -673,7 +700,11 @@ class QueryPlanner:
     def __init__(self, corpus: Corpus):
         self.corpus = corpus
 
-    def plan(self, query: str) -> RetrievalPlan:
+    def plan(
+        self,
+        query: str,
+        source_scope: SourceScope | None = None,
+    ) -> RetrievalPlan:
         terms = sorted(_tokens(query))
         expanded_terms = sorted(_expand_terms(terms, query))
         intent = _intent_for_terms(terms)
@@ -684,6 +715,12 @@ class QueryPlanner:
         ambiguous_metric = self._is_ambiguous_metric_query(set(terms), target_entity_ids, count_query)
         direct_evidence_query = bool(set(terms) & DIRECT_EVIDENCE_TOKENS)
         broad = self._is_broad_query(set(terms), target_entity_ids, intent)
+        resolved_scope = source_scope or _explicit_scope_from_query(query)
+        clarification_required = (
+            intent == "compare"
+            and broad
+            and resolved_scope is None
+        )
         return RetrievalPlan(
             query=query,
             terms=tuple(terms),
@@ -696,6 +733,8 @@ class QueryPlanner:
             ambiguous_metric=ambiguous_metric,
             broad=broad,
             direct_evidence_query=direct_evidence_query,
+            source_scope=resolved_scope,
+            clarification_required=clarification_required,
         )
 
     def _known_corpus_terms(self) -> set[str]:
@@ -1422,9 +1461,13 @@ class RetrievalOrchestrator:
             ),
         )
 
-    def retrieve(self, query: str) -> EvidencePackage:
-        plan = self.planner.plan(query)
-        if _should_refuse_before_retrieval(plan, self.corpus):
+    def retrieve(
+        self,
+        query: str,
+        source_scope: SourceScope | None = None,
+    ) -> EvidencePackage:
+        plan = self.planner.plan(query, source_scope=source_scope)
+        if plan.clarification_required or _should_refuse_before_retrieval(plan, self.corpus):
             return EvidencePackage(plan=plan)
         candidates: list[RetrievalCandidate] = []
         candidates.extend(self.hybrid_retriever.retrieve(plan))
@@ -1486,6 +1529,17 @@ def _intent_for_terms(terms: list[str]) -> str:
     if term_set & COMPARE_TOKENS:
         return "compare"
     return "answer"
+
+
+def _explicit_scope_from_query(query: str) -> SourceScope | None:
+    lowered = " ".join(query.lower().split())
+    if any(phrase in lowered for phrase in BOTH_SCOPE_PHRASES):
+        return SourceScope.BOTH
+    if any(phrase in lowered for phrase in REPORT_SCOPE_PHRASES):
+        return SourceScope.REPORTS
+    if any(phrase in lowered for phrase in ANALYSIS_SCOPE_PHRASES):
+        return SourceScope.ANALYSIS
+    return None
 
 
 def _should_refuse_before_retrieval(plan: RetrievalPlan, corpus: Corpus) -> bool:

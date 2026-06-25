@@ -9,7 +9,13 @@ from islamic_history_engine.agent import (
     ResearchAgent,
     classify_query,
 )
-from islamic_history_engine.models import Assertion, AssertionType, Claim, ReviewStatus
+from islamic_history_engine.models import (
+    Assertion,
+    AssertionType,
+    Claim,
+    ReviewStatus,
+    SourceScope,
+)
 from islamic_history_engine.render import render_response
 from islamic_history_engine.repository import load_corpus
 
@@ -18,6 +24,20 @@ FIXTURE_ROOT = Path("data/badr")
 
 
 class ResearchAgentTests(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(FIXTURE_ROOT)
+        self.agent = ResearchAgent.from_corpus(self.corpus)
+
+    def test_unscoped_broad_comparison_returns_clarification_without_evidence(self):
+        response = self.agent.answer("Where do sources disagree or vary about Badr?")
+
+        self.assertEqual("clarification_required", response.output_type)
+        self.assertEqual([], response.evidence_records)
+        self.assertEqual(
+            [SourceScope.REPORTS, SourceScope.ANALYSIS, SourceScope.BOTH],
+            response.clarification_options,
+        )
+
     def test_answer_mode_retrieves_evidence_before_answering(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
@@ -391,7 +411,10 @@ class ResearchAgentTests(unittest.TestCase):
     def test_compare_mode_maps_broad_badr_disagreement_question(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
-        response = agent.answer("Where do sources disagree or vary about Badr?")
+        response = agent.answer(
+            "Where do sources disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+        )
 
         self.assertEqual(AgentMode.COMPARE, response.mode)
         self.assertEqual("disagreement_map", response.output_type)

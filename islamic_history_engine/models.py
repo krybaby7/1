@@ -21,6 +21,12 @@ class SourceFamily(str, Enum):
     DATASET = "dataset"
 
 
+class SourceScope(str, Enum):
+    REPORTS = "reports"
+    ANALYSIS = "analysis"
+    BOTH = "both"
+
+
 class EntityType(str, Enum):
     PERSON = "person"
     TRIBE = "tribe"

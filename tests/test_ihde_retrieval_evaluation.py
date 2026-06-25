@@ -2,6 +2,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
+from islamic_history_engine.models import SourceScope
 from islamic_history_engine.repository import load_corpus
 from islamic_history_engine.retrieval import FakeEmbeddingProvider
 from islamic_history_engine.retrieval_eval import (
@@ -36,6 +37,7 @@ class RetrievalEvaluationTests(unittest.TestCase):
             [case.id for case in cases],
         )
         broad = cases[0]
+        self.assertIs(SourceScope.REPORTS, broad.source_scope)
         self.assertIn("claim:badr-muslim-count-313", broad.expected_claim_ids)
         self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", broad.expected_claim_ids)
         self.assertGreaterEqual(broad.min_variant_cluster_count, 2)
