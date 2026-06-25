@@ -14,11 +14,14 @@ from urllib.parse import parse_qs, urlparse
 from .agent import ResearchAgent
 from .llm import (
     LLMConfigurationError,
+    LLMGroundingValidationError,
     LLMRuntimeError,
+    LLMTruncationError,
     configured_llm_client,
     draft_grounded_answer,
     render_llm_draft,
 )
+from .models import SourceScope
 from .render import render_response
 from .repository import Corpus, load_corpus
 
@@ -314,6 +317,11 @@ INDEX_HTML = """<!doctype html>
         <button id="ask" class="primary" type="button">Ask the agent</button>
         <span id="message" class="message">Ready</span>
       </div>
+      <div id="scope-actions" class="actions" hidden>
+        <button type="button" data-source-scope="reports">Transmitted reports</button>
+        <button type="button" data-source-scope="analysis">Modern analysis</button>
+        <button type="button" data-source-scope="both">Both layers</button>
+      </div>
     </section>
     <section class="output-grid">
       <div class="panel">
@@ -351,6 +359,7 @@ INDEX_HTML = """<!doctype html>
     const questionInput = document.getElementById("question");
     const useLlmInput = document.getElementById("use-llm");
     const askButton = document.getElementById("ask");
+    const scopeActions = document.getElementById("scope-actions");
     const message = document.getElementById("message");
     const summary = document.getElementById("summary");
     const answer = document.getElementById("answer");
@@ -402,7 +411,7 @@ INDEX_HTML = """<!doctype html>
       }
     }
 
-    async function askAgent() {
+    async function askAgent(selectedScope = null) {
       const question = questionInput.value;
       setMessage("Running...");
       askButton.disabled = true;
@@ -414,6 +423,7 @@ INDEX_HTML = """<!doctype html>
             corpus: corpusInput.value.trim() || "data/badr",
             question,
             use_llm: useLlmInput.checked,
+            source_scope: selectedScope,
           }),
         });
         const data = await response.json();
@@ -426,6 +436,7 @@ INDEX_HTML = """<!doctype html>
         }
         answer.textContent = data.markdown;
         renderEvidence(data.response.evidence_records);
+        scopeActions.hidden = data.response.output_type !== "clarification_required";
         if (data.llm && data.llm.requested && !data.llm.used && data.llm.reason && data.llm.reason !== "insufficient_evidence") {
           setMessage(`LLM unavailable: ${data.llm.reason}`, true);
         } else {
@@ -446,6 +457,10 @@ INDEX_HTML = """<!doctype html>
         questionInput.value = button.dataset.question;
         questionInput.focus();
       });
+    }
+
+    for (const button of document.querySelectorAll("[data-source-scope]")) {
+      button.addEventListener("click", () => askAgent(button.dataset.sourceScope));
     }
 
     askButton.addEventListener("click", askAgent);
@@ -471,17 +486,27 @@ def build_summary_payload(corpus: Corpus, corpus_path: str) -> dict[str, Any]:
     }
 
 
-def build_ask_payload(corpus: Corpus, question: str, use_llm: bool = False) -> dict[str, Any]:
+def build_ask_payload(
+    corpus: Corpus,
+    question: str,
+    use_llm: bool = False,
+    source_scope: str | SourceScope | None = None,
+) -> dict[str, Any]:
     if not question.strip():
         raise ValueError("question is required")
     agent = ResearchAgent.from_corpus(corpus)
-    response = agent.answer(question)
+    resolved_scope = _source_scope_value(source_scope)
+    response = agent.answer(question, source_scope=resolved_scope)
     payload = {
         "markdown": render_response(response, corpus),
         "response": _json_ready(response),
         "llm": {"requested": use_llm, "used": False},
     }
     if not use_llm:
+        return payload
+
+    if response.output_type == "clarification_required":
+        payload["llm"] = {"requested": True, "used": False, "reason": "clarification_required"}
         return payload
 
     if response.output_type == "insufficient_evidence" or not response.evidence_records:
@@ -504,6 +529,12 @@ def build_ask_payload(corpus: Corpus, question: str, use_llm: bool = False) -> d
 
     try:
         draft = draft_grounded_answer(question, response, corpus, client)
+    except LLMTruncationError:
+        payload["llm"] = {"requested": True, "used": False, "reason": "truncated"}
+        return payload
+    except LLMGroundingValidationError:
+        payload["llm"] = {"requested": True, "used": False, "reason": "invalid_grounding"}
+        return payload
     except LLMRuntimeError as exc:
         payload["llm"] = {
             "requested": True,
@@ -529,6 +560,17 @@ def _json_ready(value: Any) -> Any:
     if isinstance(value, list):
         return [_json_ready(item) for item in value]
     return value
+
+
+def _source_scope_value(value: str | SourceScope | None) -> SourceScope | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, SourceScope):
+        return value
+    try:
+        return SourceScope(value)
+    except ValueError as exc:
+        raise ValueError("source_scope must be one of: reports, analysis, both") from exc
 
 
 class _RequestBodyTooLarge(ValueError):
@@ -600,10 +642,11 @@ def create_handler(default_corpus_path: str = "data/badr") -> type[BaseHTTPReque
                 corpus_path = _optional_string_field(request, "corpus", default_corpus_path)
                 question = _required_string_field(request, "question")
                 use_llm = _optional_boolean_field(request, "use_llm", False)
+                source_scope = _optional_string_field(request, "source_scope", "") or None
             except ValueError as exc:
                 self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
                 return
-            self._handle_ask(corpus_path, question, use_llm)
+            self._handle_ask(corpus_path, question, use_llm, source_scope)
 
         def log_message(self, format: str, *args: Any) -> None:
             return
@@ -615,16 +658,32 @@ def create_handler(default_corpus_path: str = "data/badr") -> type[BaseHTTPReque
             except (OSError, ValueError) as exc:
                 self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
 
-        def _handle_ask(self, corpus_path: str, question: str, use_llm: bool) -> None:
+        def _handle_ask(
+            self,
+            corpus_path: str,
+            question: str,
+            use_llm: bool,
+            source_scope: str | None,
+        ) -> None:
             try:
                 corpus = load_corpus(Path(corpus_path))
             except (OSError, ValueError) as exc:
                 self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
                 return
             try:
-                self._send_json(HTTPStatus.OK, build_ask_payload(corpus, question, use_llm=use_llm))
+                payload = build_ask_payload(
+                    corpus,
+                    question,
+                    use_llm=use_llm,
+                    source_scope=source_scope,
+                )
+            except ValueError as exc:
+                self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
+                return
             except Exception as exc:
                 self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, f"agent response failed: {exc}")
+                return
+            self._send_json(HTTPStatus.OK, payload)
 
         def _read_json_body(self) -> dict[str, Any]:
             try:

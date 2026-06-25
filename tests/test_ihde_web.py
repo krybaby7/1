@@ -5,7 +5,12 @@ import unittest
 from http.server import ThreadingHTTPServer
 from unittest import mock
 
-from islamic_history_engine.llm import FakeLLMClient, LLMConfigurationError, LLMRuntimeError
+from islamic_history_engine.llm import (
+    FakeLLMClient,
+    LLMConfigurationError,
+    LLMRuntimeError,
+    LLMTruncationError,
+)
 from islamic_history_engine.repository import load_corpus
 from islamic_history_engine.web import (
     INDEX_HTML,
@@ -65,12 +70,49 @@ class WebPayloadTests(unittest.TestCase):
         )
         self.assertTrue(payload["response"]["evidence_records"])
 
+    def test_web_scope_is_optional_and_unscoped_broad_question_clarifies(self):
+        with mock.patch("islamic_history_engine.web.configured_llm_client") as configured:
+            payload = build_ask_payload(
+                self.corpus,
+                "Where do sources disagree or vary about Badr?",
+                use_llm=True,
+            )
+
+        self.assertEqual("clarification_required", payload["response"]["output_type"])
+        self.assertEqual([], payload["response"]["evidence_records"])
+        self.assertEqual(
+            {"requested": True, "used": False, "reason": "clarification_required"},
+            payload["llm"],
+        )
+        configured.assert_not_called()
+
+    def test_web_accepts_all_three_scope_values(self):
+        expected = {
+            "reports": "disagreement_map",
+            "analysis": "analysis_comparison",
+            "both": "layered_comparison",
+        }
+        for scope, output_type in expected.items():
+            with self.subTest(scope=scope):
+                payload = build_ask_payload(
+                    self.corpus,
+                    "Where do sources disagree or vary about Badr?",
+                    source_scope=scope,
+                )
+
+                self.assertEqual(output_type, payload["response"]["output_type"])
+
+    def test_web_rejects_invalid_scope(self):
+        with self.assertRaisesRegex(ValueError, "source_scope must be one of"):
+            build_ask_payload(self.corpus, "question", source_scope="future")
+
     def test_ask_payload_returns_llm_draft_when_configured(self):
         client = FakeLLMClient(
             [
                 "The selected evidence gives about 313 Muslims "
-                "[assertion:ibn-ishaq-count-313; claim:badr-muslim-count-313; "
-                "passage:ibn-ishaq-badr-count]."
+                "[assertion:assertion:ibn-ishaq-count-313; "
+                "claim:claim:badr-muslim-count-313; "
+                "passage:passage:ibn-ishaq-badr-count]."
             ]
         )
 
@@ -89,6 +131,45 @@ class WebPayloadTests(unittest.TestCase):
         self.assertEqual({"requested": True, "used": True}, payload["llm"])
         self.assertEqual(1, len(client.calls))
         self.assertTrue(payload["response"]["evidence_records"])
+
+    def test_web_falls_back_on_truncation(self):
+        client = mock.Mock()
+        client.complete.side_effect = LLMTruncationError("truncated")
+        with mock.patch(
+            "islamic_history_engine.web.configured_llm_client",
+            return_value=client,
+        ):
+            payload = build_ask_payload(
+                self.corpus,
+                "What classical reports say about the Muslim force count at Badr?",
+                use_llm=True,
+                source_scope="reports",
+            )
+
+        self.assertIn("# Research Response", payload["markdown"])
+        self.assertEqual(
+            {"requested": True, "used": False, "reason": "truncated"},
+            payload["llm"],
+        )
+
+    def test_web_falls_back_on_invalid_grounding(self):
+        client = FakeLLMClient(["No citation."])
+        with mock.patch(
+            "islamic_history_engine.web.configured_llm_client",
+            return_value=client,
+        ):
+            payload = build_ask_payload(
+                self.corpus,
+                "What classical reports say about the Muslim force count at Badr?",
+                use_llm=True,
+                source_scope="reports",
+            )
+
+        self.assertIn("# Research Response", payload["markdown"])
+        self.assertEqual(
+            {"requested": True, "used": False, "reason": "invalid_grounding"},
+            payload["llm"],
+        )
 
     def test_ask_payload_does_not_mark_llm_used_when_evidence_is_insufficient(self):
         client = FakeLLMClient(["This should not be used."])
@@ -161,6 +242,12 @@ class WebPayloadTests(unittest.TestCase):
     def test_index_html_has_llm_toggle_and_sends_use_llm(self):
         self.assertIn('id="use-llm"', INDEX_HTML)
         self.assertIn("use_llm: useLlmInput.checked", INDEX_HTML)
+
+    def test_index_html_renders_three_clarification_actions(self):
+        self.assertIn('data-source-scope="reports"', INDEX_HTML)
+        self.assertIn('data-source-scope="analysis"', INDEX_HTML)
+        self.assertIn('data-source-scope="both"', INDEX_HTML)
+        self.assertIn("source_scope: selectedScope", INDEX_HTML)
 
 
 class WebRouteTests(unittest.TestCase):
@@ -237,8 +324,9 @@ class WebRouteTests(unittest.TestCase):
         client = FakeLLMClient(
             [
                 "The selected evidence gives about 313 Muslims "
-                "[assertion:ibn-ishaq-count-313; claim:badr-muslim-count-313; "
-                "passage:ibn-ishaq-badr-count]."
+                "[assertion:assertion:ibn-ishaq-count-313; "
+                "claim:claim:badr-muslim-count-313; "
+                "passage:passage:ibn-ishaq-badr-count]."
             ]
         )
 
@@ -259,6 +347,45 @@ class WebRouteTests(unittest.TestCase):
         self.assertIn("# LLM Response", data["markdown"])
         self.assertEqual({"requested": True, "used": True}, data["llm"])
         self.assertTrue(data["response"]["evidence_records"])
+
+    def test_ask_endpoint_accepts_source_scope_values(self):
+        expected = {
+            "reports": "disagreement_map",
+            "analysis": "analysis_comparison",
+            "both": "layered_comparison",
+        }
+        for scope, output_type in expected.items():
+            with self.subTest(scope=scope):
+                status, content_type, payload = self.request(
+                    "POST",
+                    "/api/ask",
+                    {
+                        "corpus": "data/badr",
+                        "question": "Where do sources disagree or vary about Badr?",
+                        "source_scope": scope,
+                    },
+                )
+                data = json.loads(payload)
+
+                self.assertEqual(status, 200)
+                self.assertIn("application/json", content_type)
+                self.assertEqual(output_type, data["response"]["output_type"])
+
+    def test_ask_endpoint_rejects_invalid_source_scope(self):
+        status, content_type, payload = self.request(
+            "POST",
+            "/api/ask",
+            {
+                "corpus": "data/badr",
+                "question": "Where do sources disagree or vary about Badr?",
+                "source_scope": "future",
+            },
+        )
+        data = json.loads(payload)
+
+        self.assertEqual(status, 400)
+        self.assertIn("application/json", content_type)
+        self.assertIn("source_scope must be one of", data["error"])
 
     def test_ask_endpoint_rejects_non_boolean_use_llm(self):
         status, content_type, payload = self.request(
