@@ -1379,6 +1379,15 @@ class EvidencePackageBuilder:
             candidate.assertion_id: candidate.score
             for candidate in fused
         }
+        relation_terms = _analysis_relation_context_terms(self.corpus, records)
+
+        def analysis_score(record: RetrievalEvidenceRecord) -> float:
+            claim = self.corpus.claims[record.claim_id]
+            return (
+                score_by_assertion.get(record.assertion_id, 0.0)
+                + _analysis_relation_overlap_bonus(claim, relation_terms)
+            )
+
         by_work: dict[str, list[RetrievalEvidenceRecord]] = {}
         for record in records:
             work_id = _source_work_id_for_assertion(
@@ -1389,7 +1398,7 @@ class EvidencePackageBuilder:
         for work_records in by_work.values():
             work_records.sort(
                 key=lambda record: (
-                    -score_by_assertion.get(record.assertion_id, 0.0),
+                    -analysis_score(record),
                     record.assertion_id,
                 )
             )
@@ -1405,7 +1414,7 @@ class EvidencePackageBuilder:
                 for record in work_records
             ),
             key=lambda record: (
-                -score_by_assertion.get(record.assertion_id, 0.0),
+                -analysis_score(record),
                 record.assertion_id,
             ),
         )
@@ -2015,6 +2024,44 @@ def _analysis_relation_kind(assertion: Assertion, claim: Claim) -> str:
     if relation_kind and (claim.subject_ids or claim.object_ids):
         return relation_kind
     return ""
+
+
+def _analysis_relation_context_terms(
+    corpus: Corpus,
+    records: Iterable[RetrievalEvidenceRecord],
+) -> set[str]:
+    terms: set[str] = set()
+    for record in records:
+        if not record.analysis_relation_kind:
+            continue
+        claim = corpus.claims.get(record.claim_id)
+        if claim is None:
+            continue
+        terms.update(_analysis_relation_terms(claim))
+    return terms
+
+
+def _analysis_relation_terms(claim: Claim) -> set[str]:
+    return _tokens(
+        " ".join(
+            [
+                claim.text,
+                claim.predicate,
+                *claim.subject_ids,
+                *claim.object_ids,
+            ]
+        )
+    )
+
+
+def _analysis_relation_overlap_bonus(
+    claim: Claim,
+    relation_terms: set[str],
+) -> float:
+    if not relation_terms:
+        return 0.0
+    overlap_count = len(relation_terms & _analysis_relation_terms(claim))
+    return min(0.3, 0.05 * overlap_count)
 
 
 def _candidate_matches_scope(

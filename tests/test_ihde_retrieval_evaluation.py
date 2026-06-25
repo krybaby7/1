@@ -28,6 +28,9 @@ class RetrievalEvaluationTests(unittest.TestCase):
         self.assertEqual(
             [
                 "broad-disagreement",
+                "badr-report-variants",
+                "badr-analysis-comparison",
+                "badr-both-layers",
                 "natural-angels",
                 "theme-synthesis",
                 "source-boundaries",
@@ -36,13 +39,17 @@ class RetrievalEvaluationTests(unittest.TestCase):
             ],
             [case.id for case in cases],
         )
-        broad = cases[0]
-        self.assertIs(SourceScope.REPORTS, broad.source_scope)
-        self.assertIn("claim:badr-muslim-count-313", broad.expected_claim_ids)
-        self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", broad.expected_claim_ids)
-        self.assertGreaterEqual(broad.min_variant_cluster_count, 2)
-        self.assertEqual(24, broad.max_direct_assertion_count)
-        self.assertEqual(30000, broad.max_prompt_char_count)
+        broad = next(case for case in cases if case.id == "broad-disagreement")
+        self.assertTrue(broad.expect_clarification)
+        self.assertIsNone(broad.source_scope)
+        report_variants = next(case for case in cases if case.id == "badr-report-variants")
+        self.assertIs(SourceScope.REPORTS, report_variants.source_scope)
+        self.assertIn("assertion:muslim-1763-muslim-count-319", report_variants.expected_assertion_ids)
+        self.assertIn("assertion:ibn-abi-shayba-badr-date-variants", report_variants.expected_assertion_ids)
+        self.assertGreaterEqual(report_variants.min_variant_cluster_count, 3)
+        self.assertEqual(2, report_variants.min_distinct_signatures_per_cluster)
+        self.assertEqual(24, report_variants.max_direct_assertion_count)
+        self.assertEqual(30000, report_variants.max_prompt_char_count)
         angels = next(case for case in cases if case.id == "natural-angels")
         self.assertEqual(16, angels.max_direct_assertion_count)
         self.assertGreaterEqual(angels.min_source_family_count, 2)
@@ -56,6 +63,49 @@ class RetrievalEvaluationTests(unittest.TestCase):
         self.assertEqual(0, boundary.max_direct_assertion_count)
         out_of_corpus = next(case for case in cases if case.id == "out-of-corpus")
         self.assertTrue(out_of_corpus.expect_refusal)
+
+    def test_broad_unscoped_case_is_a_clarification_case(self):
+        case = next(c for c in default_badr_retrieval_cases() if c.id == "broad-disagreement")
+
+        self.assertTrue(case.expect_clarification)
+        self.assertIsNone(case.source_scope)
+
+    def test_scoped_badr_cases_define_scope_and_signature_coverage(self):
+        cases = {case.id: case for case in default_badr_retrieval_cases()}
+
+        self.assertIs(SourceScope.REPORTS, cases["badr-report-variants"].source_scope)
+        self.assertIs(SourceScope.ANALYSIS, cases["badr-analysis-comparison"].source_scope)
+        self.assertIs(SourceScope.BOTH, cases["badr-both-layers"].source_scope)
+        self.assertEqual(
+            2,
+            cases["badr-report-variants"].min_distinct_signatures_per_cluster,
+        )
+
+    def test_scoped_badr_cases_define_expected_fixture_coverage(self):
+        cases = {case.id: case for case in default_badr_retrieval_cases()}
+        report_case = cases["badr-report-variants"]
+
+        self.assertEqual(
+            (
+                "assertion:muslim-1763-muslim-count-319",
+                "assertion:ibn-sad-badr-logistics-and-shares",
+                "assertion:ibn-abi-shayba-badr-date-variants",
+                "assertion:muslim-1763-seventy-killed-captured",
+                "assertion:waqidi-badr-prisoner-count-variants",
+            ),
+            report_case.expected_assertion_ids,
+        )
+        self.assertEqual(3, report_case.min_variant_cluster_count)
+        self.assertEqual(2, report_case.min_distinct_signatures_per_cluster)
+        self.assertEqual(24, report_case.max_direct_assertion_count)
+
+        for case_id in ("badr-analysis-comparison", "badr-both-layers"):
+            with self.subTest(case_id=case_id):
+                expected = cases[case_id].expected_assertion_ids
+                self.assertIn("assertion:watt-badr-caravan-commercial-stakes", expected)
+                self.assertIn("assertion:crone-trade-explanation-critique-of-watt", expected)
+                self.assertIn("assertion:rubin-badr-furqan-chronological-pattern", expected)
+                self.assertIn("assertion:anthony-badr-in-urwa-letter-corpus", expected)
 
     def test_semantic_case_list_ids_and_expectations(self):
         cases = default_badr_semantic_stress_cases()
@@ -102,8 +152,8 @@ class RetrievalEvaluationTests(unittest.TestCase):
 
         self.assertTrue(report.passed)
         self.assertEqual("tfidf", report.vector_mode)
-        self.assertEqual(6, report.case_count)
-        self.assertEqual(6, report.passed_count)
+        self.assertEqual(9, report.case_count)
+        self.assertEqual(9, report.passed_count)
         self.assertEqual(0, report.failed_count)
         rendered = render_retrieval_eval_report(report)
         self.assertIn("# Retrieval Evaluation Report", rendered)
@@ -111,8 +161,15 @@ class RetrievalEvaluationTests(unittest.TestCase):
         self.assertIn("Overall: PASS", rendered)
         self.assertIn("broad-disagreement", rendered)
         broad_result = next(result for result in report.results if result.case_id == "broad-disagreement")
-        self.assertLessEqual(len(broad_result.direct_assertion_ids), 24)
+        self.assertTrue(broad_result.clarification_required)
+        self.assertIsNone(broad_result.resolved_source_scope)
+        report_result = next(result for result in report.results if result.case_id == "badr-report-variants")
+        self.assertEqual("reports", report_result.resolved_source_scope)
+        self.assertFalse(report_result.clarification_required)
+        self.assertLessEqual(len(report_result.direct_assertion_ids), 24)
         self.assertLessEqual(broad_result.prompt_char_count, 30000)
+        self.assertIn("distinct_signature_counts", report_result.to_dict())
+        self.assertTrue(report_result.distinct_signature_counts)
         self.assertIn("source_family_summary", broad_result.to_dict())
         self.assertIn("route_summary", broad_result.to_dict())
         self.assertIn("candidate_assertion_ids", broad_result.to_dict())
@@ -265,6 +322,21 @@ class RetrievalEvaluationTests(unittest.TestCase):
         )
         self.assertTrue(
             any("expected prompt package at most 200 characters" in failure for failure in result.failures)
+        )
+
+    def test_distinct_signature_requirement_is_reported_when_cluster_underfilled(self):
+        case = RetrievalBenchmarkCase(
+            id="signature-floor-too-high",
+            question="Where do classical reports disagree or vary about Badr?",
+            source_scope=SourceScope.REPORTS,
+            min_distinct_signatures_per_cluster=99,
+        )
+
+        result = evaluate_retrieval(self.corpus, cases=[case]).results[0]
+
+        self.assertFalse(result.passed)
+        self.assertTrue(
+            any("distinct signatures" in failure for failure in result.failures)
         )
 
     def test_forbidden_prompt_ids_do_not_appear_in_llm_prompt_package(self):

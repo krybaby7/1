@@ -31,9 +31,11 @@ class RetrievalBenchmarkCase:
     max_direct_assertion_count: int | None = None
     max_prompt_char_count: int | None = None
     expect_refusal: bool = False
+    expect_clarification: bool = False
     expected_cautioned_assertion_ids: tuple[str, ...] = field(default_factory=tuple)
     expect_no_direct_evidence: bool = False
     source_scope: SourceScope | None = None
+    min_distinct_signatures_per_cluster: int = 0
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,8 @@ class RetrievalCaseResult:
     question: str
     passed: bool
     failures: list[str]
+    resolved_source_scope: str | None
+    clarification_required: bool
     selected_claim_ids: list[str]
     selected_assertion_ids: list[str]
     direct_assertion_ids: list[str]
@@ -59,6 +63,7 @@ class RetrievalCaseResult:
     candidate_route_summary: dict[str, int]
     variant_cluster_ids: list[str]
     variant_cluster_count: int
+    distinct_signature_counts: dict[str, int]
     cautioned_assertion_ids: list[str]
     missing_cautioned_assertion_ids: list[str]
     prompt_ids: list[str]
@@ -72,6 +77,8 @@ class RetrievalCaseResult:
             "question": self.question,
             "passed": self.passed,
             "failures": self.failures,
+            "resolved_source_scope": self.resolved_source_scope,
+            "clarification_required": self.clarification_required,
             "selected_claim_ids": self.selected_claim_ids,
             "selected_assertion_ids": self.selected_assertion_ids,
             "direct_assertion_ids": self.direct_assertion_ids,
@@ -89,6 +96,7 @@ class RetrievalCaseResult:
             "candidate_route_summary": self.candidate_route_summary,
             "variant_cluster_ids": self.variant_cluster_ids,
             "variant_cluster_count": self.variant_cluster_count,
+            "distinct_signature_counts": self.distinct_signature_counts,
             "cautioned_assertion_ids": self.cautioned_assertion_ids,
             "missing_cautioned_assertion_ids": self.missing_cautioned_assertion_ids,
             "prompt_ids": self.prompt_ids,
@@ -135,19 +143,54 @@ def default_badr_retrieval_cases() -> list[RetrievalBenchmarkCase]:
         RetrievalBenchmarkCase(
             id="broad-disagreement",
             question="Where do sources disagree or vary about Badr?",
+            expect_clarification=True,
+            max_selected_assertion_count=0,
+            max_direct_assertion_count=0,
+            max_prompt_char_count=30000,
+        ),
+        RetrievalBenchmarkCase(
+            id="badr-report-variants",
+            question="Where do classical reports disagree or vary about Badr?",
             source_scope=SourceScope.REPORTS,
-            expected_claim_ids=(
-                "claim:badr-muslim-count-313",
-                "claim:ibn-hisham-badr-date-17-ramadan",
-                "claim:tabari-badr-date-19-ramadan",
-            ),
             expected_assertion_ids=(
-                "assertion:ibn-ishaq-count-313",
-                "assertion:ibn-hisham-badr-date-17-ramadan",
-                "assertion:tabari-badr-date-19-ramadan",
+                "assertion:muslim-1763-muslim-count-319",
+                "assertion:ibn-sad-badr-logistics-and-shares",
+                "assertion:ibn-abi-shayba-badr-date-variants",
+                "assertion:muslim-1763-seventy-killed-captured",
+                "assertion:waqidi-badr-prisoner-count-variants",
             ),
-            min_variant_cluster_count=2,
-            min_source_family_count=2,
+            min_variant_cluster_count=3,
+            min_distinct_signatures_per_cluster=2,
+            max_selected_assertion_count=24,
+            max_direct_assertion_count=24,
+            max_prompt_char_count=30000,
+        ),
+        RetrievalBenchmarkCase(
+            id="badr-analysis-comparison",
+            question="Where do modern historians disagree or vary about Badr?",
+            source_scope=SourceScope.ANALYSIS,
+            expected_assertion_ids=(
+                "assertion:watt-badr-caravan-commercial-stakes",
+                "assertion:crone-trade-explanation-critique-of-watt",
+                "assertion:rubin-badr-furqan-chronological-pattern",
+                "assertion:anthony-badr-in-urwa-letter-corpus",
+            ),
+            max_selected_assertion_count=8,
+            max_direct_assertion_count=8,
+            max_prompt_char_count=30000,
+        ),
+        RetrievalBenchmarkCase(
+            id="badr-both-layers",
+            question="Compare both reports and modern analysis of Badr",
+            source_scope=SourceScope.BOTH,
+            expected_assertion_ids=(
+                "assertion:watt-badr-caravan-commercial-stakes",
+                "assertion:crone-trade-explanation-critique-of-watt",
+                "assertion:rubin-badr-furqan-chronological-pattern",
+                "assertion:anthony-badr-in-urwa-letter-corpus",
+            ),
+            min_variant_cluster_count=3,
+            min_distinct_signatures_per_cluster=2,
             max_selected_assertion_count=24,
             max_direct_assertion_count=24,
             max_prompt_char_count=30000,
@@ -352,6 +395,8 @@ def render_retrieval_eval_report(report: RetrievalEvalReport) -> str:
             [
                 f"## {result.case_id}: {'PASS' if result.passed else 'FAIL'}",
                 f"Question: {result.question}",
+                f"Resolved source scope: {result.resolved_source_scope or 'none'}",
+                f"Clarification required: {result.clarification_required}",
                 f"Selected claims: {len(result.selected_claim_ids)}",
                 f"Selected assertions: {len(result.selected_assertion_ids)}",
                 f"Candidate assertions: {result.candidate_count}",
@@ -360,6 +405,7 @@ def render_retrieval_eval_report(report: RetrievalEvalReport) -> str:
                 f"Routes: {_format_summary(result.route_summary)}",
                 f"Candidate routes: {_format_summary(result.candidate_route_summary)}",
                 f"Variant clusters: {result.variant_cluster_count}",
+                f"Distinct signatures: {_format_summary(result.distinct_signature_counts)}",
                 f"Prompt characters: {result.prompt_char_count}",
             ]
         )
@@ -386,6 +432,8 @@ def _evaluate_case(
 ) -> RetrievalCaseResult:
     package = orchestrator.retrieve(case.question, source_scope=case.source_scope)
     prompt_package = _prompt_package_for_case(case, package, corpus)
+    resolved_source_scope = package.plan.source_scope.value if package.plan.source_scope is not None else None
+    clarification_required = package.plan.clarification_required
     selected_claim_ids = package.claim_ids
     selected_assertion_ids = package.assertion_ids
     direct_assertion_ids = [record.assertion_id for record in package.direct_records]
@@ -396,6 +444,10 @@ def _evaluate_case(
     candidate_assertion_ids = _candidate_assertion_ids(package)
     candidate_route_summary = _candidate_route_summary(package)
     variant_cluster_ids = package.variant_cluster_ids
+    distinct_signature_counts = {
+        cluster_id: len(signatures)
+        for cluster_id, signatures in package.distinct_signatures_by_cluster.items()
+    }
     prompt_ids = _prompt_ids(prompt_package)
     prompt_char_count = len(prompt_package.prompt)
     cautioned_assertion_ids = _cautioned_assertion_ids(prompt_package)
@@ -425,6 +477,8 @@ def _evaluate_case(
         source_family_summary=source_family_summary,
         route_summary=route_summary,
         variant_cluster_ids=variant_cluster_ids,
+        distinct_signature_counts=distinct_signature_counts,
+        clarification_required=clarification_required,
         prompt_char_count=prompt_char_count,
         missing_claim_ids=missing_claim_ids,
         missing_assertion_ids=missing_assertion_ids,
@@ -437,6 +491,8 @@ def _evaluate_case(
         question=case.question,
         passed=not failures,
         failures=failures,
+        resolved_source_scope=resolved_source_scope,
+        clarification_required=clarification_required,
         selected_claim_ids=selected_claim_ids,
         selected_assertion_ids=selected_assertion_ids,
         direct_assertion_ids=direct_assertion_ids,
@@ -454,6 +510,7 @@ def _evaluate_case(
         candidate_route_summary=candidate_route_summary,
         variant_cluster_ids=variant_cluster_ids,
         variant_cluster_count=len(variant_cluster_ids),
+        distinct_signature_counts=distinct_signature_counts,
         cautioned_assertion_ids=cautioned_assertion_ids,
         missing_cautioned_assertion_ids=missing_cautioned_assertion_ids,
         prompt_ids=prompt_ids,
@@ -473,6 +530,8 @@ def _case_failures(
     source_family_summary: dict[str, int],
     route_summary: dict[str, int],
     variant_cluster_ids: list[str],
+    distinct_signature_counts: dict[str, int],
+    clarification_required: bool,
     prompt_char_count: int,
     missing_claim_ids: list[str],
     missing_assertion_ids: list[str],
@@ -481,6 +540,10 @@ def _case_failures(
     forbidden_prompt_ids_present: list[str],
 ) -> list[str]:
     failures = []
+    if case.expect_clarification and not clarification_required:
+        failures.append("expected clarification, but retrieval continued")
+    if not case.expect_clarification and clarification_required:
+        failures.append("unexpected clarification for benchmark case")
     if case.expect_refusal and (selected_claim_ids or selected_assertion_ids):
         failures.append("expected refusal/no evidence, but retrieval selected evidence")
     if missing_claim_ids:
@@ -520,6 +583,23 @@ def _case_failures(
             f"expected at least {case.min_variant_cluster_count} variant clusters, "
             f"got {len(variant_cluster_ids)}"
         )
+    if case.min_distinct_signatures_per_cluster:
+        underfilled = {
+            cluster_id: distinct_signature_counts.get(cluster_id, 0)
+            for cluster_id in variant_cluster_ids
+            if distinct_signature_counts.get(cluster_id, 0)
+            < case.min_distinct_signatures_per_cluster
+        }
+        if underfilled:
+            details = ", ".join(
+                f"{cluster_id}={count}"
+                for cluster_id, count in sorted(underfilled.items())
+            )
+            failures.append(
+                "expected at least "
+                f"{case.min_distinct_signatures_per_cluster} distinct signatures "
+                f"per selected cluster, got {details}"
+            )
     if (
         case.max_selected_assertion_count is not None
         and len(selected_assertion_ids) > case.max_selected_assertion_count
@@ -561,7 +641,7 @@ def _prompt_package_for_case(
 ) -> GroundedPromptPackage:
     response = AgentResponse(
         mode=_agent_mode_for_package(package),
-        output_type="insufficient_evidence" if not package.has_evidence else "retrieval_eval",
+        output_type=_output_type_for_package(package),
         summary="Retrieval evaluation evidence package.",
         evidence_passage_ids=package.passage_ids,
         claim_ids=package.claim_ids,
@@ -574,11 +654,24 @@ def _prompt_package_for_case(
                 assertion_type=record.assertion_type,
                 confidence=record.confidence,
                 review_status=record.review_status,
+                evidence_role=record.evidence_role,
+                source_scope=record.source_scope,
+                variant_cluster_id=record.variant_cluster_id,
+                citation_anchors=dict(record.citation_anchors),
+                analysis_relation_kind=record.analysis_relation_kind,
             )
             for record in package.evidence_records
         ],
     )
     return build_grounded_prompt_package(case.question, response, corpus)
+
+
+def _output_type_for_package(package: EvidencePackage) -> str:
+    if package.plan.clarification_required:
+        return "clarification_required"
+    if not package.has_evidence:
+        return "insufficient_evidence"
+    return "retrieval_eval"
 
 
 def _agent_mode_for_package(package: EvidencePackage) -> AgentMode:
