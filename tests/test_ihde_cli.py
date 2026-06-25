@@ -4,6 +4,7 @@ import os
 import unittest
 from dataclasses import dataclass
 from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
 from unittest.mock import patch
 
 import islamic_history_engine.llm as ihde_llm
@@ -50,6 +51,51 @@ class CliTests(unittest.TestCase):
         self.assertIn("passage:ibn-ishaq-badr-count", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
 
+    def test_ask_cli_accepts_reports_analysis_and_both(self):
+        expected = {
+            "reports": "disagreement_map",
+            "analysis": "analysis_comparison",
+            "both": "layered_comparison",
+        }
+        for scope, output_type in expected.items():
+            with self.subTest(scope=scope):
+                stdout = io.StringIO()
+                with redirect_stdout(stdout):
+                    exit_code = main(
+                        [
+                            "ask",
+                            "--corpus",
+                            "data/badr",
+                            "--source-scope",
+                            scope,
+                            "Where do sources disagree or vary about Badr?",
+                        ]
+                    )
+
+                self.assertEqual(0, exit_code)
+                self.assertIn(f"Output type: `{output_type}`", stdout.getvalue())
+
+    def test_unscoped_broad_cli_question_renders_clarification(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            exit_code = main(
+                [
+                    "ask",
+                    "--corpus",
+                    "data/badr",
+                    "Where do sources disagree or vary about Badr?",
+                ]
+            )
+
+        self.assertEqual(0, exit_code)
+        self.assertIn("## Clarification Required", stdout.getvalue())
+        self.assertIn("`reports`", stdout.getvalue())
+        self.assertIn("`analysis`", stdout.getvalue())
+        self.assertIn("`both`", stdout.getvalue())
+        self.assertEqual("", stderr.getvalue())
+
     def test_ask_llm_without_configured_client_falls_back_to_deterministic_rendering(self):
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -79,7 +125,13 @@ class CliTests(unittest.TestCase):
         client = ihde_llm.FakeLLMClient(
             [
                 "The selected reports disagree on the Badr participant count "
-                "[claim:badr-muslim-count-313; assertion:ibn-ishaq-count-313; passage:ibn-ishaq-badr-count]."
+                "[assertion:assertion:ibn-ishaq-count-313; "
+                "claim:claim:badr-muslim-count-313; "
+                "passage:passage:ibn-ishaq-badr-count]. "
+                "They also include opposing-force counts "
+                "[assertion:assertion:muslim-1763-enemy-count-1000; "
+                "claim:claim:muslim-badr-enemy-count-1000; "
+                "passage:passage:muslim-1763-badr-counts-prisoners]."
             ]
         )
 
@@ -104,6 +156,53 @@ class CliTests(unittest.TestCase):
         self.assertIn("assertion:ibn-ishaq-count-313", stdout.getvalue())
         self.assertIn("passage:ibn-ishaq-badr-count", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
+
+    def test_cli_truncation_prints_deterministic_answer_and_returns_zero(self):
+        client = mock.Mock()
+        client.complete.side_effect = ihde_llm.LLMTruncationError("truncated")
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with patch("islamic_history_engine.cli.configured_llm_client", return_value=client):
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                exit_code = main(
+                    [
+                        "ask",
+                        "--llm",
+                        "--source-scope",
+                        "reports",
+                        "--corpus",
+                        "data/badr",
+                        "What classical reports say about the Muslim force count at Badr?",
+                    ]
+                )
+
+        self.assertEqual(0, exit_code)
+        self.assertIn("# Research Response", stdout.getvalue())
+        self.assertIn("LLM draft truncated", stderr.getvalue())
+
+    def test_cli_invalid_grounding_prints_deterministic_answer_and_returns_zero(self):
+        client = ihde_llm.FakeLLMClient(["Uncited answer."])
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with patch("islamic_history_engine.cli.configured_llm_client", return_value=client):
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                exit_code = main(
+                    [
+                        "ask",
+                        "--llm",
+                        "--source-scope",
+                        "reports",
+                        "--corpus",
+                        "data/badr",
+                        "What classical reports say about the Muslim force count at Badr?",
+                    ]
+                )
+
+        self.assertEqual(0, exit_code)
+        self.assertIn("# Research Response", stdout.getvalue())
+        self.assertIn("LLM draft failed grounding validation", stderr.getvalue())
 
     def test_ask_llm_reports_configuration_errors_without_traceback(self):
         stdout = io.StringIO()

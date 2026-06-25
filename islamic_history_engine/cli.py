@@ -9,11 +9,14 @@ from typing import Sequence
 from .agent import ResearchAgent
 from .llm import (
     LLMConfigurationError,
+    LLMGroundingValidationError,
     LLMRuntimeError,
+    LLMTruncationError,
     configured_llm_client,
     draft_grounded_answer,
     render_llm_draft,
 )
+from .models import SourceScope
 from .render import render_response
 from .repository import load_corpus
 from .retrieval import VectorRetrievalConfigurationError
@@ -31,6 +34,11 @@ def build_parser() -> argparse.ArgumentParser:
     ask = subparsers.add_parser("ask", help="Ask a grounded research question")
     ask.add_argument("--corpus", default="data/badr")
     ask.add_argument("--llm", action="store_true", help="Draft an optional LLM answer from selected evidence")
+    ask.add_argument(
+        "--source-scope",
+        choices=tuple(scope.value for scope in SourceScope),
+        default=None,
+    )
     ask.add_argument("question")
 
     eval_retrieval = subparsers.add_parser("eval-retrieval", help="Run deterministic retrieval benchmark cases")
@@ -95,8 +103,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         except VectorRetrievalConfigurationError as exc:
             print(str(exc), file=sys.stderr)
             return 1
-        response = agent.answer(args.question)
-        if args.llm:
+        source_scope = SourceScope(args.source_scope) if args.source_scope else None
+        response = agent.answer(args.question, source_scope=source_scope)
+        if args.llm and response.output_type != "clarification_required":
             try:
                 client = configured_llm_client()
             except LLMConfigurationError as exc:
@@ -106,6 +115,25 @@ def main(argv: Sequence[str] | None = None) -> int:
                 try:
                     draft = draft_grounded_answer(args.question, response, corpus, client)
                     print(render_llm_draft(draft))
+                except LLMTruncationError:
+                    try:
+                        print(render_response(response, corpus))
+                    except ValueError as exc:
+                        print(str(exc), file=sys.stderr)
+                        return 1
+                    print("LLM draft truncated; rendered deterministic response instead.", file=sys.stderr)
+                    return 0
+                except LLMGroundingValidationError:
+                    try:
+                        print(render_response(response, corpus))
+                    except ValueError as exc:
+                        print(str(exc), file=sys.stderr)
+                        return 1
+                    print(
+                        "LLM draft failed grounding validation; rendered deterministic response instead.",
+                        file=sys.stderr,
+                    )
+                    return 0
                 except (ValueError, LLMRuntimeError) as exc:
                     print(str(exc), file=sys.stderr)
                     return 1
