@@ -1,5 +1,8 @@
 import io
+import os
+import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -12,6 +15,7 @@ from islamic_history_engine.llm import (
     draft_grounded_answer,
     render_llm_draft,
 )
+from islamic_history_engine.models import SourceScope
 from islamic_history_engine.render import render_response
 from islamic_history_engine.repository import load_corpus
 
@@ -121,6 +125,28 @@ class GroundedLLMTests(unittest.TestCase):
         self.assertNotIn("passage:waqidi-badr-count", package.prompt)
         self.assertNotIn("larger rounded count", package.prompt)
 
+    def test_prompt_never_includes_unselected_sibling_fact_from_same_passage(self):
+        assertion = self.corpus.assertions["assertion:muslim-1763-muslim-count-319"]
+        passage = self.corpus.passages[assertion.passage_id]
+        self.corpus.passages[passage.id] = replace(
+            passage,
+            text=(
+                passage.text
+                + " SECRET_SIBLING_FACT: seventy prisoners were captured."
+            ),
+        )
+        response = _response_for_assertions(self.corpus, [assertion.id])
+
+        package = build_grounded_prompt_package(
+            "What was the Muslim force count at Badr?",
+            response,
+            self.corpus,
+        )
+
+        self.assertIn(self.corpus.claims[assertion.claim_id].text, package.prompt)
+        self.assertNotIn("SECRET_SIBLING_FACT", package.prompt)
+        self.assertFalse(hasattr(package.evidence_items[0], "passage_text"))
+
     def test_prompt_rejects_stale_evidence_record_with_mismatched_valid_ids(self):
         assertion = self.corpus.assertions["assertion:ibn-ishaq-count-313"]
         response = AgentResponse(
@@ -198,25 +224,58 @@ class GroundedLLMTests(unittest.TestCase):
         self.assertIn("## Insufficient Evidence", markdown)
         self.assertIn("Insufficient evidence", markdown)
 
-    def test_prompt_bars_musa_and_urwa_source_leads_as_direct_evidence(self):
-        response = _response_for_assertions(
+    def test_prompt_uses_propagated_evidence_role_without_name_heuristics(self):
+        agent = ResearchAgent.from_corpus(self.corpus)
+        direct = agent.answer(
+            "What classical reports describe Badr's trigger?",
+            source_scope=SourceScope.REPORTS,
+        )
+        package = build_grounded_prompt_package("question", direct, self.corpus)
+        urwa = next(
+            item
+            for item in package.evidence_items
+            if item.assertion_id == "assertion:tabari-badr-trigger-amr-hadrami"
+        )
+        self.assertEqual("direct", urwa.evidence_role)
+
+        leads = agent.answer(
+            "What source leads does the corpus preserve for Urwa?"
+        )
+        lead_package = build_grounded_prompt_package(
+            "question",
+            leads,
             self.corpus,
-            [
-                "assertion:ibn-sad-badri-source-dependency",
-                "assertion:tabari-badr-isnad-source-variant",
-            ],
+        )
+        transmission = next(
+            item
+            for item in lead_package.evidence_items
+            if item.assertion_id == "assertion:tabari-badr-isnad-source-variant"
+        )
+        self.assertEqual("source_lead", transmission.evidence_role)
+
+    def test_prompt_groups_by_scope_cluster_and_role_with_ready_citations(self):
+        agent = ResearchAgent.from_corpus(self.corpus)
+        response = agent.answer(
+            "Compare both reports and modern analysis of Badr",
+            source_scope=SourceScope.BOTH,
         )
 
-        package = build_grounded_prompt_package(
-            "What source leads does the corpus preserve for Badr?",
-            response,
-            self.corpus,
-        )
+        package = build_grounded_prompt_package("question", response, self.corpus)
 
-        self.assertIn("Never treat Musa ibn Uqba or Urwa source leads as direct answer evidence.", package.prompt)
-        self.assertIn("source_dependency_caution", package.prompt)
-        self.assertIn("source_boundary", package.prompt)
-        self.assertIn("transmission_variant_not_independent_direct_event_confirmation", package.prompt)
+        self.assertIn("## Reports", package.prompt)
+        self.assertIn("### Variant cluster:", package.prompt)
+        self.assertIn("## Analysis", package.prompt)
+        self.assertIn("### Analytical perspectives", package.prompt)
+        self.assertIn("#### Direct evidence", package.prompt)
+        self.assertIn("#### Source leads", package.prompt)
+        first = package.evidence_items[0]
+        self.assertIn(
+            (
+                f"[assertion:{first.assertion_id}; claim:{first.claim_id}; "
+                f"passage:{first.passage_id}]"
+            ),
+            package.prompt,
+        )
 
     def test_prompt_preserves_waqidi_caution_when_waqidi_evidence_is_selected(self):
         response = _response_for_assertions(self.corpus, ["assertion:waqidi-count-rounded"])
@@ -229,7 +288,6 @@ class GroundedLLMTests(unittest.TestCase):
 
         self.assertIn("assertion:waqidi-count-rounded", package.prompt)
         self.assertIn("waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof", package.prompt)
-        self.assertIn("Waqidi reliability caution", package.prompt)
         self.assertIn(
             "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof",
             package.evidence_items[0].cautions["claim_qualifiers"],
@@ -262,6 +320,50 @@ class GroundedLLMTests(unittest.TestCase):
         self.assertEqual("test-key", client.api_key)
         self.assertEqual("https://llm.example.test/v1", client.base_url)
         self.assertEqual(12.5, client.timeout_seconds)
+
+    def test_configured_llm_client_loads_dotenv_when_env_not_injected(self):
+        configured_client = getattr(ihde_llm, "configured_llm_client", None)
+        self.assertIsNotNone(configured_client, "configured_llm_client should exist")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            env_path = Path(tmpdir) / ".env"
+            env_path.write_text(
+                "\n".join(
+                    [
+                        "IHDE_LLM_PROVIDER=openai-compatible",
+                        "IHDE_LLM_MODEL=dotenv-model",
+                        "IHDE_LLM_API_KEY=dotenv-key",
+                        "IHDE_LLM_BASE_URL=https://dotenv.example.test/v1",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            with patch.dict(os.environ, {}, clear=True), patch("os.getcwd", return_value=tmpdir):
+                client = configured_client()
+
+        self.assertIsInstance(client, ihde_llm.OpenAICompatibleLLMClient)
+        self.assertEqual("dotenv-model", client.model)
+        self.assertEqual("dotenv-key", client.api_key)
+        self.assertEqual("https://dotenv.example.test/v1", client.base_url)
+
+    def test_configured_llm_client_constructs_anthropic_client_from_env(self):
+        configured_client = getattr(ihde_llm, "configured_llm_client", None)
+        self.assertIsNotNone(configured_client, "configured_llm_client should exist")
+
+        client = configured_client(
+            {
+                "IHDE_LLM_PROVIDER": "anthropic",
+                "IHDE_LLM_MODEL": "claude-test-model",
+                "ANTHROPIC_API_KEY": "anthropic-key",
+                "IHDE_LLM_TIMEOUT_SECONDS": "45",
+            }
+        )
+
+        self.assertIsInstance(client, ihde_llm.AnthropicLLMClient)
+        self.assertEqual("claude-test-model", client.model)
+        self.assertEqual("anthropic-key", client.api_key)
+        self.assertEqual("https://api.anthropic.com/v1", client.base_url)
+        self.assertEqual(45.0, client.timeout_seconds)
 
     def test_configured_llm_client_rejects_invalid_timeout(self):
         configured_client = getattr(ihde_llm, "configured_llm_client", None)
@@ -349,6 +451,38 @@ class GroundedLLMTests(unittest.TestCase):
         self.assertIn("provider detail", message)
         self.assertLess(len(message), 400)
         self.assertNotIn("SECRET_TAIL", message)
+
+    def test_anthropic_client_posts_messages_request_and_reads_text_response(self):
+        response = _response_for_assertions(self.corpus, ["assertion:ibn-ishaq-count-313"])
+        package = build_grounded_prompt_package(
+            "What is the Muslim force count at Badr?",
+            response,
+            self.corpus,
+        )
+        client = ihde_llm.AnthropicLLMClient(
+            model="claude-test-model",
+            api_key="anthropic-key",
+            base_url="https://anthropic.example.test/v1",
+        )
+        body = b'{"content":[{"type":"text","text":"Grounded answer."}]}'
+        captured = {}
+
+        def fake_urlopen(request, timeout):
+            captured["url"] = request.full_url
+            captured["timeout"] = timeout
+            captured["headers"] = dict(request.header_items())
+            captured["payload"] = request.data.decode("utf-8")
+            return FakeHTTPResponse(body)
+
+        with patch("islamic_history_engine.llm.urlopen", side_effect=fake_urlopen):
+            answer = client.complete(package)
+
+        self.assertEqual("Grounded answer.", answer)
+        self.assertEqual("https://anthropic.example.test/v1/messages", captured["url"])
+        self.assertEqual("anthropic-key", captured["headers"].get("X-api-key"))
+        self.assertEqual("2023-06-01", captured["headers"].get("Anthropic-version"))
+        self.assertIn('"model": "claude-test-model"', captured["payload"])
+        self.assertIn('"max_tokens"', captured["payload"])
 
 
 if __name__ == "__main__":

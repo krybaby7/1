@@ -150,7 +150,7 @@ def default_badr_retrieval_cases() -> list[RetrievalBenchmarkCase]:
             min_source_family_count=2,
             max_selected_assertion_count=24,
             max_direct_assertion_count=24,
-            max_prompt_char_count=40000,
+            max_prompt_char_count=30000,
         ),
         RetrievalBenchmarkCase(
             id="natural-angels",

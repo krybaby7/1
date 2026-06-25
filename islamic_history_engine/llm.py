@@ -3,12 +3,13 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Mapping, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .agent import AgentEvidenceRecord, AgentResponse
-from .models import Assertion, Claim, Passage, SourceFamily, SourceWork, Witness
+from .models import Assertion, Claim, Passage, SourceWork, Witness
 from .repository import Corpus
 
 
@@ -18,17 +19,19 @@ class GroundedEvidenceItem:
     claim_id: str
     passage_id: str
     claim_text: str
-    passage_text: str
+    citation_anchors: dict[str, str]
     assertion_type: str
     confidence: float
     review_status: str
+    evidence_role: str
+    source_scope: str
+    variant_cluster_id: str
+    analysis_relation_kind: str
     source_work_id: str
     source_work_title: str
     source_family: str
     witness_id: str
     witness_label: str
-    source_layer: str = ""
-    source_boundary: str = ""
     cautions: dict[str, str] = field(default_factory=dict)
     notes: str = ""
 
@@ -107,6 +110,63 @@ class OpenAICompatibleLLMClient:
             raise LLMRuntimeError("LLM response did not include choices[0].message.content") from exc
 
 
+@dataclass(frozen=True)
+class AnthropicLLMClient:
+    model: str
+    api_key: str
+    base_url: str = "https://api.anthropic.com/v1"
+    timeout_seconds: float = 30.0
+    max_tokens: int = 1200
+
+    def complete(self, package: GroundedPromptPackage) -> str:
+        endpoint = f"{self.base_url.rstrip('/')}/messages"
+        payload = {
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "system": "You draft grounded research answers only from supplied evidence.",
+            "messages": [
+                {"role": "user", "content": package.prompt},
+            ],
+        }
+        request = Request(
+            endpoint,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "x-api-key": self.api_key,
+                "anthropic-version": "2023-06-01",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=self.timeout_seconds) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            detail = _http_error_detail(exc)
+            raise LLMRuntimeError(f"LLM request failed with HTTP {exc.code}{detail}") from exc
+        except URLError as exc:
+            raise LLMRuntimeError(f"LLM request failed: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise LLMRuntimeError("LLM request timed out") from exc
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise LLMRuntimeError("LLM response was not valid JSON") from exc
+
+        try:
+            content = data["content"]
+        except KeyError as exc:
+            raise LLMRuntimeError("LLM response did not include content") from exc
+        if not isinstance(content, list):
+            raise LLMRuntimeError("LLM response content was not a list")
+        text_parts = [
+            str(item["text"])
+            for item in content
+            if isinstance(item, dict) and item.get("type") == "text" and "text" in item
+        ]
+        if not text_parts:
+            raise LLMRuntimeError("LLM response did not include text content")
+        return "\n".join(text_parts)
+
+
 class FakeLLMClient:
     def __init__(self, responses: list[str] | None = None):
         self.responses = list(responses or [])
@@ -120,28 +180,78 @@ class FakeLLMClient:
 
 
 def configured_llm_client(env: Mapping[str, str] | None = None) -> LLMClient | None:
+    if env is None:
+        load_env_file()
     values = os.environ if env is None else env
     provider = values.get("IHDE_LLM_PROVIDER", "").strip().lower()
     if not provider:
         return None
-    if provider not in {"openai", "openai-compatible"}:
+    if provider not in {"openai", "openai-compatible", "anthropic"}:
         raise LLMConfigurationError(f"unsupported IHDE_LLM_PROVIDER: {provider}")
 
     model = values.get("IHDE_LLM_MODEL", "").strip()
     if not model:
         raise LLMConfigurationError("IHDE_LLM_MODEL is required when IHDE_LLM_PROVIDER is set")
-    api_key = values.get("IHDE_LLM_API_KEY", "").strip()
+    api_key = _configured_api_key(values, provider)
     if not api_key:
         raise LLMConfigurationError("IHDE_LLM_API_KEY is required when IHDE_LLM_PROVIDER is set")
 
-    base_url = values.get("IHDE_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1"
     timeout_seconds = _configured_timeout(values)
+    if provider == "anthropic":
+        base_url = values.get("IHDE_LLM_BASE_URL", "").strip() or "https://api.anthropic.com/v1"
+        return AnthropicLLMClient(
+            model=model,
+            api_key=api_key,
+            base_url=base_url,
+            timeout_seconds=timeout_seconds,
+        )
+
+    base_url = values.get("IHDE_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1"
     return OpenAICompatibleLLMClient(
         model=model,
         api_key=api_key,
         base_url=base_url,
         timeout_seconds=timeout_seconds,
     )
+
+
+def load_env_file(path: str | os.PathLike[str] | None = None) -> None:
+    env_path = Path(path) if path is not None else Path(os.getcwd()) / ".env"
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        parsed = _parse_env_line(raw_line)
+        if parsed is None:
+            continue
+        key, value = parsed
+        os.environ.setdefault(key, value)
+
+
+def _parse_env_line(line: str) -> tuple[str, str] | None:
+    stripped = line.strip()
+    if not stripped or stripped.startswith("#"):
+        return None
+    if stripped.startswith("export "):
+        stripped = stripped[len("export ") :].strip()
+    if "=" not in stripped:
+        return None
+    key, value = stripped.split("=", 1)
+    key = key.strip()
+    value = value.strip()
+    if not key:
+        return None
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+        value = value[1:-1]
+    return key, value
+
+
+def _configured_api_key(values: Mapping[str, str], provider: str) -> str:
+    api_key = values.get("IHDE_LLM_API_KEY", "").strip()
+    if api_key:
+        return api_key
+    if provider == "anthropic":
+        return values.get("ANTHROPIC_API_KEY", "").strip()
+    return ""
 
 
 def _configured_timeout(values: Mapping[str, str]) -> float:
@@ -238,17 +348,19 @@ def _evidence_item(record: AgentEvidenceRecord, corpus: Corpus) -> GroundedEvide
         claim_id=record.claim_id,
         passage_id=record.passage_id,
         claim_text=claim.text,
-        passage_text=passage.text,
+        citation_anchors=dict(record.citation_anchors),
         assertion_type=record.assertion_type.value,
         confidence=record.confidence,
         review_status=record.review_status.value,
+        evidence_role=record.evidence_role,
+        source_scope=record.source_scope.value,
+        variant_cluster_id=record.variant_cluster_id,
+        analysis_relation_kind=record.analysis_relation_kind,
         source_work_id=source_work.id,
         source_work_title=source_work.title,
         source_family=source_work.family.value,
         witness_id=witness.id,
         witness_label=witness.label,
-        source_layer=str(claim.qualifiers.get("source_layer", "")),
-        source_boundary=_source_boundary(claim, passage),
         cautions=cautions,
         notes=assertion.notes,
     )
@@ -274,12 +386,12 @@ def _render_prompt(
         "You are drafting a grounded Islamic history research answer.",
         "",
         "Rules:",
-        "- Answer only from the supplied evidence items.",
-        "- Cite passage/assertion/claim IDs for every substantive claim.",
-        "- Separate primary reports, tafsir, modern analysis, and dataset/source leads.",
-        "- Mark disagreements and variants explicitly.",
+        "- Use only atomic claim_text as substantive evidence.",
+        "- Cite every substantive statement with [assertion:<id>; claim:<id>; passage:<id>].",
+        "- Cover every supplied report variant cluster.",
+        "- Keep report variants separate from analytical perspectives.",
+        "- Treat evidence_role=source_lead as a lead, never as independent direct confirmation.",
         "- Refuse or say insufficient evidence when supplied evidence is missing.",
-        "- Never treat Musa ibn Uqba or Urwa source leads as direct answer evidence.",
         "",
         f"User question: {question}",
         f"Deterministic response mode: {response.mode.value}",
@@ -287,23 +399,55 @@ def _render_prompt(
         "",
         "Supplied evidence items follow. Do not use any other corpus material.",
     ]
-    categories = [
-        ("Primary reports", "primary_reports"),
-        ("Tafsir", "tafsir"),
-        ("Modern analysis", "modern_analysis"),
-        ("Dataset/source leads", "dataset_source_leads"),
+    report_items = [
+        item
+        for item in evidence_items
+        if item.source_scope == "reports"
     ]
-    for heading, category in categories:
-        lines.extend(["", f"## {heading}"])
-        category_items = [
-            item for item in evidence_items if _evidence_category(item) == category
+    analysis_items = [
+        item
+        for item in evidence_items
+        if item.source_scope == "analysis"
+    ]
+    lines.extend(["", "## Reports"])
+    if not report_items:
+        lines.append("(none selected)")
+    else:
+        by_cluster: dict[str, list[GroundedEvidenceItem]] = {}
+        for item in report_items:
+            cluster_id = item.variant_cluster_id or "unclustered"
+            by_cluster.setdefault(cluster_id, []).append(item)
+        for cluster_id, cluster_items in sorted(by_cluster.items()):
+            lines.extend(["", f"### Variant cluster: {cluster_id}"])
+            _append_prompt_role_groups(lines, cluster_items)
+
+    lines.extend(["", "## Analysis", "", "### Analytical perspectives"])
+    if not analysis_items:
+        lines.append("(none selected)")
+    else:
+        _append_prompt_role_groups(lines, analysis_items)
+    return "\n".join(lines)
+
+
+def _append_prompt_role_groups(
+    lines: list[str],
+    evidence_items: list[GroundedEvidenceItem],
+) -> None:
+    for heading, role in (
+        ("#### Direct evidence", "direct"),
+        ("#### Source leads", "source_lead"),
+    ):
+        lines.extend(["", heading])
+        role_items = [
+            item
+            for item in evidence_items
+            if item.evidence_role == role
         ]
-        if not category_items:
+        if not role_items:
             lines.append("(none selected)")
             continue
-        for item in category_items:
+        for item in role_items:
             lines.append(_evidence_item_json(item))
-    return "\n".join(lines)
 
 
 def _evidence_item_json(item: GroundedEvidenceItem) -> str:
@@ -312,65 +456,30 @@ def _evidence_item_json(item: GroundedEvidenceItem) -> str:
         "assertion_id": item.assertion_id,
         "claim_id": item.claim_id,
         "claim_text": item.claim_text,
-        "passage_text": item.passage_text,
+        "citation": (
+            f"[assertion:{item.assertion_id}; "
+            f"claim:{item.claim_id}; passage:{item.passage_id}]"
+        ),
+        "citation_anchors": item.citation_anchors,
         "assertion_type": item.assertion_type,
         "confidence": item.confidence,
         "review_status": item.review_status,
-        "source_work": {
-            "id": item.source_work_id,
-            "title": item.source_work_title,
-            "family": item.source_family,
-        },
-        "witness": {
-            "id": item.witness_id,
-            "label": item.witness_label,
-        },
-        "source_layer": item.source_layer,
-        "source_boundary": item.source_boundary,
+        "evidence_role": item.evidence_role,
+        "source_scope": item.source_scope,
+        "variant_cluster_id": item.variant_cluster_id,
+        "analysis_relation_kind": item.analysis_relation_kind,
+        "source_work_id": item.source_work_id,
+        "source_work_title": item.source_work_title,
+        "source_family": item.source_family,
+        "witness_id": item.witness_id,
         "cautions": item.cautions,
-        "notes": item.notes,
     }
-    return json.dumps(payload, ensure_ascii=False, sort_keys=True)
-
-
-def _evidence_category(item: GroundedEvidenceItem) -> str:
-    if _is_dataset_or_source_lead(item):
-        return "dataset_source_leads"
-    if item.source_family in {SourceFamily.MODERN_ACADEMIC.value, SourceFamily.MODERN_MUSLIM.value}:
-        return "modern_analysis"
-    if "tafsir" in item.source_layer.lower() or "tafsir" in item.source_work_title.lower():
-        return "tafsir"
-    return "primary_reports"
-
-
-def _is_dataset_or_source_lead(item: GroundedEvidenceItem) -> bool:
-    source_text = " ".join(
-        [
-            item.claim_text,
-            item.source_layer,
-            item.source_boundary,
-            json.dumps(item.cautions, sort_keys=True),
-            item.notes,
-        ]
-    ).lower()
-    return (
-        item.source_family == SourceFamily.DATASET.value
-        or "source_lead" in source_text
-        or "source_dependency" in source_text
-        or "musa ibn uqba" in source_text
-        or "urwa" in source_text
-        or "not_independent_direct_event_confirmation" in source_text
+    return json.dumps(
+        payload,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
     )
-
-
-def _source_boundary(claim: Claim, passage: Passage) -> str:
-    values = []
-    for metadata in [claim.qualifiers, passage.metadata]:
-        for key in ["source_boundary", "source_anchor_scope", "source_anchor_note"]:
-            value = metadata.get(key)
-            if value:
-                values.append(f"{key}={value}")
-    return "; ".join(values)
 
 
 def _cautions(
@@ -381,26 +490,33 @@ def _cautions(
     source_work: SourceWork,
 ) -> dict[str, str]:
     cautions = {}
+    seen_cautions: set[tuple[str, str]] = set()
     for label, metadata in [
         ("claim_qualifiers", claim.qualifiers),
         ("passage_metadata", passage.metadata),
         ("witness_metadata", witness.metadata),
         ("source_work_metadata", source_work.metadata),
     ]:
-        caution_text = _caution_text(metadata)
+        caution_text = _caution_text(metadata, seen_cautions)
         if caution_text:
             cautions[label] = caution_text
-    if assertion.notes:
-        cautions["assertion_notes"] = assertion.notes
     return cautions
 
 
-def _caution_text(metadata: dict[str, object]) -> str:
-    return "; ".join(
-        f"{key}={value}"
-        for key, value in sorted(metadata.items())
-        if "caution" in key.lower() and value
-    )
+def _caution_text(
+    metadata: dict[str, object],
+    seen_cautions: set[tuple[str, str]],
+) -> str:
+    caution_pairs = []
+    for key, value in sorted(metadata.items()):
+        if "caution" not in key.lower() or not value:
+            continue
+        pair = (key, str(value))
+        if pair in seen_cautions:
+            continue
+        seen_cautions.add(pair)
+        caution_pairs.append(f"{key}={value}")
+    return "; ".join(caution_pairs)
 
 
 def _get_assertion(corpus: Corpus, assertion_id: str) -> Assertion:
