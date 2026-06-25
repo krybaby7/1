@@ -327,7 +327,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(0, exit_code)
         self.assertTrue(payload["passed"])
         self.assertEqual("tfidf", payload["vector_mode"])
-        self.assertEqual(6, payload["case_count"])
+        self.assertEqual(9, payload["case_count"])
         self.assertEqual("broad-disagreement", payload["results"][0]["case_id"])
         self.assertIn("selected_claim_ids", payload["results"][0])
         self.assertIn("candidate_assertion_ids", payload["results"][0])
@@ -343,7 +343,7 @@ class CliTests(unittest.TestCase):
             exit_code = main(["eval-retrieval", "--corpus", "data/badr", "--case-set", "all"])
 
         self.assertEqual(0, exit_code)
-        self.assertIn("Cases: 11/11 passed", stdout.getvalue())
+        self.assertIn("Cases: 14/14 passed", stdout.getvalue())
         self.assertIn("semantic-human-divine-agency", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
 
