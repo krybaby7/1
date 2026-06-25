@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from .agent import AgentEvidenceRecord, AgentMode, AgentResponse
-from .models import AssertionType, Claim, Passage
+from .models import AssertionType, Claim, Passage, SourceScope
 from .repository import Corpus
 
 SUPPORT_ASSERTION_TYPES = {
@@ -12,6 +12,7 @@ SUPPORT_ASSERTION_TYPES = {
 }
 COUNTER_ASSERTION_TYPES = {
     AssertionType.DENIES,
+    AssertionType.QUALIFIES,
     AssertionType.OMITS,
 }
 
@@ -22,10 +23,22 @@ def render_response(response: AgentResponse, corpus: Corpus) -> str:
     lines.append(f"Output type: `{response.output_type}`")
     lines.append("")
 
+    if response.output_type == "clarification_required":
+        lines.extend(["## Clarification Required", "", response.summary, ""])
+        for option in response.clarification_options:
+            lines.append(f"- `{option.value}`")
+        lines.append("")
+        return "\n".join(lines)
     if response.output_type == "insufficient_evidence":
         lines.extend(["## Insufficient Evidence", "", response.summary, ""])
-    elif response.mode is AgentMode.COMPARE:
-        lines.extend(["## Disagreement First", "", response.summary, ""])
+    elif response.output_type == "analysis_comparison":
+        lines.extend(["## Analytical Perspectives", "", response.summary, ""])
+        _append_claims(lines, response.claim_ids, corpus)
+    elif response.output_type == "layered_comparison":
+        lines.extend(["## Layered Comparison", "", response.summary, ""])
+        _append_claims(lines, response.claim_ids, corpus)
+    elif response.output_type == "disagreement_map":
+        lines.extend(["## Report Variants", "", response.summary, ""])
         _append_claims(lines, response.claim_ids, corpus)
     elif response.mode is AgentMode.DISCOVERY:
         lines.extend(
@@ -43,7 +56,29 @@ def render_response(response: AgentResponse, corpus: Corpus) -> str:
 
     lines.extend(["## Evidence", ""])
     if response.evidence_records:
-        _append_evidence_records(lines, response.evidence_records, corpus)
+        if response.output_type == "layered_comparison":
+            lines.extend(["### Report Variants", ""])
+            _append_evidence_records(
+                lines,
+                [
+                    record
+                    for record in response.evidence_records
+                    if record.source_scope is SourceScope.REPORTS
+                ],
+                corpus,
+            )
+            lines.extend(["", "### Analytical Perspectives", ""])
+            _append_evidence_records(
+                lines,
+                [
+                    record
+                    for record in response.evidence_records
+                    if record.source_scope is SourceScope.ANALYSIS
+                ],
+                corpus,
+            )
+        else:
+            _append_evidence_records(lines, response.evidence_records, corpus)
     elif not response.evidence_passage_ids:
         lines.append("No supporting passages were retrieved from the loaded corpus.")
     else:
@@ -120,6 +155,8 @@ def _append_evidence_record(
         f"claim: `{record.claim_id}`; type: `{assertion_type}`; "
         f"confidence: {record.confidence:.2f}; review: `{review_status}`"
     )
+    if record.analysis_relation_kind:
+        lines[-1] += f"; relation: `{record.analysis_relation_kind}`"
     _append_passage(lines, passage, corpus)
 
 

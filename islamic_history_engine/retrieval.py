@@ -103,6 +103,9 @@ SOURCE_LEAD_PREDICATE_FRAGMENTS = {
 SOURCE_LEAD_MATERIAL_TYPES = {"source_lead", "source_dependency"}
 NOT_INDEPENDENT_MARKER = "not_independent_direct_event_confirmation"
 ANALYSIS_FAMILIES = {SourceFamily.MODERN_ACADEMIC, SourceFamily.MODERN_MUSLIM}
+ANALYTICAL_RELATION_KINDS = {
+    "challenges_trade_based_rise_of_islam_explanation": "challenge",
+}
 COMPARISON_DIMENSIONS_BY_PREDICATE = {
     "reports_participant_count": ("side",),
 }
@@ -1216,11 +1219,29 @@ class EvidencePackageBuilder:
             claim = self.corpus.claims.get(candidate.claim_id)
             if assertion is None or claim is None:
                 continue
+            passage = self.corpus.passages[assertion.passage_id]
+            witness = self.corpus.witnesses[passage.witness_id]
+            source_work = self.corpus.source_works[witness.source_work_id]
+            record_scope = _source_scope_for(
+                claim,
+                passage,
+                witness,
+                source_work,
+            )
             allowed_assertion_types = (
                 SUPPORT_ASSERTION_TYPES | COUNTER_ASSERTION_TYPES
                 if plan.intent == "discovery"
                 else SUPPORT_ASSERTION_TYPES
             )
+            if (
+                plan.intent == "compare"
+                and plan.source_scope in {SourceScope.ANALYSIS, SourceScope.BOTH}
+                and record_scope is SourceScope.ANALYSIS
+            ):
+                allowed_assertion_types = (
+                    SUPPORT_ASSERTION_TYPES
+                    | {AssertionType.DENIES, AssertionType.QUALIFIES}
+                )
             if assertion.assertion_type not in allowed_assertion_types:
                 continue
             if plan.count_query and not self._claim_matches_count_query(plan, claim):
@@ -1230,9 +1251,6 @@ class EvidencePackageBuilder:
             if candidate.assertion_id in seen_assertions:
                 continue
             seen_assertions.add(candidate.assertion_id)
-            passage = self.corpus.passages[assertion.passage_id]
-            witness = self.corpus.witnesses[passage.witness_id]
-            source_work = self.corpus.source_works[witness.source_work_id]
             record = _evidence_record(
                 assertion,
                 evidence_role=(
@@ -1240,14 +1258,14 @@ class EvidencePackageBuilder:
                     if self._is_source_lead(claim, assertion)
                     else "direct"
                 ),
-                source_scope=_source_scope_for(
-                    claim,
-                    passage,
-                    witness,
-                    source_work,
-                ),
+                source_scope=record_scope,
                 variant_cluster_id=candidate.variant_cluster_id,
                 citation_anchors=passage.anchors,
+                analysis_relation_kind=(
+                    _analysis_relation_kind(assertion, claim)
+                    if record_scope is SourceScope.ANALYSIS
+                    else ""
+                ),
             )
             if record.evidence_role == "source_lead":
                 if plan.source_boundary:
@@ -1262,12 +1280,22 @@ class EvidencePackageBuilder:
                 continue
             direct_records.append(record)
 
-        if plan.intent == "compare" and plan.source_scope is not SourceScope.ANALYSIS:
-            direct_records = self._compare_records_with_cluster_support(direct_records, fused)
+        if plan.intent == "compare" and not plan.source_boundary:
+            direct_records, source_lead_records = self._shape_compare_evidence(
+                plan,
+                direct_records,
+                source_lead_records,
+                fused,
+            )
             if not direct_records and not source_lead_records:
                 return EvidencePackage(plan=plan, candidates=fused)
-        direct_records = self._shape_direct_records(plan, direct_records, fused)
-        source_lead_records = self._shape_source_lead_records(plan, source_lead_records, fused)
+        else:
+            direct_records = self._shape_direct_records(plan, direct_records, fused)
+            source_lead_records = self._shape_source_lead_records(
+                plan,
+                source_lead_records,
+                fused,
+            )
         distinct_signatures_by_cluster = _distinct_signatures_by_cluster(
             self.corpus,
             [*direct_records, *source_lead_records],
@@ -1281,6 +1309,110 @@ class EvidencePackageBuilder:
             distinct_signatures_by_cluster=distinct_signatures_by_cluster,
             candidates=fused,
         )
+
+    def _shape_compare_evidence(
+        self,
+        plan: RetrievalPlan,
+        direct_records: list[RetrievalEvidenceRecord],
+        source_lead_records: list[RetrievalEvidenceRecord],
+        fused: list[RetrievalCandidate],
+    ) -> tuple[list[RetrievalEvidenceRecord], list[RetrievalEvidenceRecord]]:
+        report_records = [
+            record
+            for record in direct_records
+            if record.source_scope is SourceScope.REPORTS
+        ]
+        analysis_records = [
+            record
+            for record in [*direct_records, *source_lead_records]
+            if record.source_scope is SourceScope.ANALYSIS
+        ]
+        if plan.source_scope is SourceScope.BOTH:
+            report_cap = BOTH_REPORT_CAP
+            analysis_cap = BOTH_ANALYSIS_CAP
+        elif plan.source_scope is SourceScope.ANALYSIS:
+            report_cap = 0
+            analysis_cap = ANALYSIS_ONLY_CAP
+        else:
+            report_cap = REPORTS_ONLY_CAP
+            analysis_cap = 0
+
+        report_records = self._compare_records_with_cluster_support(
+            report_records,
+            fused,
+        )
+        shaped_reports = self._shape_report_compare_records(
+            plan,
+            report_records,
+            fused,
+            report_cap,
+        )
+        shaped_analysis = self._shape_analysis_records(
+            analysis_records,
+            fused,
+            analysis_cap,
+        )
+        shaped_direct = [
+            *shaped_reports,
+            *(
+                record
+                for record in shaped_analysis
+                if record.evidence_role == "direct"
+            ),
+        ]
+        shaped_source_leads = [
+            record
+            for record in shaped_analysis
+            if record.evidence_role == "source_lead"
+        ]
+        return _sort_records(shaped_direct), _sort_records(shaped_source_leads)
+
+    def _shape_analysis_records(
+        self,
+        records: list[RetrievalEvidenceRecord],
+        fused: list[RetrievalCandidate],
+        cap: int,
+    ) -> list[RetrievalEvidenceRecord]:
+        if cap <= 0:
+            return []
+        score_by_assertion = {
+            candidate.assertion_id: candidate.score
+            for candidate in fused
+        }
+        by_work: dict[str, list[RetrievalEvidenceRecord]] = {}
+        for record in records:
+            work_id = _source_work_id_for_assertion(
+                self.corpus,
+                record.assertion_id,
+            )
+            by_work.setdefault(work_id, []).append(record)
+        for work_records in by_work.values():
+            work_records.sort(
+                key=lambda record: (
+                    -score_by_assertion.get(record.assertion_id, 0.0),
+                    record.assertion_id,
+                )
+            )
+        selected = [
+            work_records.pop(0)
+            for _, work_records in sorted(by_work.items())
+            if work_records
+        ][:cap]
+        remaining = sorted(
+            (
+                record
+                for work_records in by_work.values()
+                for record in work_records
+            ),
+            key=lambda record: (
+                -score_by_assertion.get(record.assertion_id, 0.0),
+                record.assertion_id,
+            ),
+        )
+        return [
+            *selected,
+            *remaining[: max(0, cap - len(selected))],
+        ]
 
     def _shape_direct_records(
         self,
@@ -1591,6 +1723,13 @@ class EvidencePackageBuilder:
     def _claim_matches_topic_when_needed(self, plan: RetrievalPlan, claim: Claim) -> bool:
         if plan.source_boundary:
             return True
+        if (
+            plan.intent == "compare"
+            and plan.broad
+            and plan.source_scope in {SourceScope.ANALYSIS, SourceScope.BOTH}
+            and _source_scope_for_claim(self.corpus, claim) is SourceScope.ANALYSIS
+        ):
+            return True
         event_targets = {
             entity_id for entity_id in plan.target_entity_ids if _is_event_entity(self.corpus, entity_id)
         }
@@ -1858,6 +1997,24 @@ def _source_scope_for_claim(corpus: Corpus, claim: Claim) -> SourceScope:
             continue
         return _source_scope_for(claim, passage, witness, source_work)
     return SourceScope.REPORTS
+
+
+def _source_work_id_for_assertion(corpus: Corpus, assertion_id: str) -> str:
+    assertion = corpus.assertions[assertion_id]
+    passage = corpus.passages[assertion.passage_id]
+    witness = corpus.witnesses[passage.witness_id]
+    return witness.source_work_id
+
+
+def _analysis_relation_kind(assertion: Assertion, claim: Claim) -> str:
+    if assertion.assertion_type is AssertionType.DENIES:
+        return "deny"
+    if assertion.assertion_type is AssertionType.QUALIFIES:
+        return "qualify"
+    relation_kind = ANALYTICAL_RELATION_KINDS.get(claim.predicate, "")
+    if relation_kind and (claim.subject_ids or claim.object_ids):
+        return relation_kind
+    return ""
 
 
 def _candidate_matches_scope(

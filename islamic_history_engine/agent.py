@@ -43,6 +43,11 @@ class AgentEvidenceRecord:
     assertion_type: AssertionType
     confidence: float
     review_status: ReviewStatus
+    evidence_role: str = "direct"
+    source_scope: SourceScope = SourceScope.REPORTS
+    variant_cluster_id: str = ""
+    citation_anchors: dict[str, str] = field(default_factory=dict)
+    analysis_relation_kind: str = ""
 
 
 @dataclass(frozen=True)
@@ -162,24 +167,65 @@ class ResearchAgent:
     def _compare_package(self, package: EvidencePackage) -> AgentResponse:
         evidence_records = _agent_evidence_records_from_package(package)
         claim_ids = _claim_ids_from_evidence_records(evidence_records)
-        if len(claim_ids) < 2 or not package.variant_cluster_ids:
+        report_records = [
+            record
+            for record in evidence_records
+            if record.source_scope is SourceScope.REPORTS
+        ]
+        analysis_records = [
+            record
+            for record in evidence_records
+            if record.source_scope is SourceScope.ANALYSIS
+        ]
+        scope = package.plan.source_scope or SourceScope.REPORTS
+        if scope is SourceScope.REPORTS and not package.variant_cluster_ids:
             return _insufficient_response(
                 AgentMode.COMPARE,
                 "Insufficient evidence in the loaded corpus to map a disagreement for this question.",
             )
+        if scope is SourceScope.ANALYSIS and not analysis_records:
+            return _insufficient_response(
+                AgentMode.COMPARE,
+                "Insufficient evidence in the loaded corpus to compare analytical perspectives for this question.",
+            )
+        if scope is SourceScope.BOTH and (
+            not package.variant_cluster_ids
+            or not report_records
+            or not analysis_records
+        ):
+            return _insufficient_response(
+                AgentMode.COMPARE,
+                "Insufficient evidence in the loaded corpus to support both report and analysis layers.",
+            )
+        if scope is SourceScope.ANALYSIS:
+            output_type = "analysis_comparison"
+            summary = (
+                f"Selected {len(analysis_records)} analytical perspective(s) from the "
+                "loaded corpus. Explicit challenges or qualifications are labeled only "
+                "when structured relation metadata is present."
+            )
+        elif scope is SourceScope.BOTH:
+            output_type = "layered_comparison"
+            summary = (
+                "Layered comparison: factual report variants and modern analytical "
+                "perspectives are presented separately."
+            )
+        else:
+            output_type = "disagreement_map"
+            summary = (
+                "Report variants first: the loaded corpus contains selected factual "
+                f"variants across {len(package.variant_cluster_ids)} cluster(s). "
+                "Ranking is withheld until criteria are selected."
+            )
         return AgentResponse(
             mode=AgentMode.COMPARE,
-            output_type="disagreement_map",
-            summary=(
-                "Disagreement map first: the loaded corpus contains selected variant "
-                f"or disagreement evidence across {len(package.variant_cluster_ids)} cluster(s). "
-                "Ranking is withheld until criteria are selected."
-            ),
+            output_type=output_type,
+            summary=summary,
             evidence_passage_ids=_passage_ids_from_evidence_records(evidence_records),
             claim_ids=claim_ids,
-            disagreement_first=True,
+            disagreement_first=output_type == "disagreement_map",
             evidence_records=evidence_records,
-            source_scope=package.plan.source_scope,
+            source_scope=scope,
         )
 
     def _discover(self, query: str) -> AgentResponse:
@@ -261,6 +307,11 @@ def _agent_evidence_record_from_retrieval(record: RetrievalEvidenceRecord) -> Ag
         assertion_type=record.assertion_type,
         confidence=record.confidence,
         review_status=record.review_status,
+        evidence_role=record.evidence_role,
+        source_scope=record.source_scope,
+        variant_cluster_id=record.variant_cluster_id,
+        citation_anchors=dict(record.citation_anchors),
+        analysis_relation_kind=record.analysis_relation_kind,
     )
 
 

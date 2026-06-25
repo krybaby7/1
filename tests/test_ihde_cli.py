@@ -44,7 +44,7 @@ class CliTests(unittest.TestCase):
         configured_client.assert_not_called()
         self.assertEqual(0, exit_code)
         self.assertIn("# Research Response", stdout.getvalue())
-        self.assertIn("## Disagreement First", stdout.getvalue())
+        self.assertIn("## Report Variants", stdout.getvalue())
         self.assertIn("## Evidence", stdout.getvalue())
         self.assertIn("claim:badr-muslim-count-313", stdout.getvalue())
         self.assertIn("passage:ibn-ishaq-badr-count", stdout.getvalue())
@@ -69,7 +69,7 @@ class CliTests(unittest.TestCase):
         configured_client.assert_called_once_with()
         self.assertEqual(0, exit_code)
         self.assertIn("# Research Response", stdout.getvalue())
-        self.assertIn("## Disagreement First", stdout.getvalue())
+        self.assertIn("## Report Variants", stdout.getvalue())
         self.assertNotIn("# LLM Response", stdout.getvalue())
         self.assertEqual("", stderr.getvalue())
 
@@ -159,7 +159,7 @@ class CliTests(unittest.TestCase):
 
         self.assertEqual(0, exit_code)
         self.assertIn("# Research Response", stdout.getvalue())
-        self.assertIn("## Disagreement First", stdout.getvalue())
+        self.assertIn("## Report Variants", stdout.getvalue())
         self.assertIn("## Evidence", stdout.getvalue())
         self.assertIn("claim:badr-muslim-count-313", stdout.getvalue())
         self.assertIn("passage:ibn-ishaq-badr-count", stdout.getvalue())

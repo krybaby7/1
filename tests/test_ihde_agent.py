@@ -423,6 +423,130 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("claim:ibn-hisham-badr-date-17-ramadan", response.claim_ids)
         self.assertIn("claim:tabari-badr-date-19-ramadan", response.claim_ids)
 
+    def test_analysis_scope_returns_heterogeneous_perspectives(self):
+        response = self.agent.answer(
+            "Compare modern historians on Badr",
+            source_scope=SourceScope.ANALYSIS,
+        )
+
+        self.assertEqual("analysis_comparison", response.output_type)
+        self.assertLessEqual(len(response.evidence_records), 8)
+        self.assertTrue(
+            all(
+                record.source_scope is SourceScope.ANALYSIS
+                for record in response.evidence_records
+            )
+        )
+        predicates = {
+            self.corpus.claims[record.claim_id].predicate
+            for record in response.evidence_records
+        }
+        self.assertGreaterEqual(len(predicates), 3)
+        self.assertTrue(
+            {
+                "assertion:anthony-badr-in-urwa-letter-corpus",
+                "assertion:crone-trade-explanation-critique-of-watt",
+                "assertion:rubin-badr-furqan-chronological-pattern",
+                "assertion:watt-badr-caravan-commercial-stakes",
+            }.issubset({record.assertion_id for record in response.evidence_records})
+        )
+
+    def test_analysis_scope_propagates_roles_anchors_and_structured_relations(self):
+        response = self.agent.answer(
+            "Compare modern historians on Badr",
+            source_scope=SourceScope.ANALYSIS,
+        )
+
+        anthony = next(
+            record
+            for record in response.evidence_records
+            if record.assertion_id == "assertion:anthony-badr-in-urwa-letter-corpus"
+        )
+        crone = next(
+            record
+            for record in response.evidence_records
+            if record.assertion_id == "assertion:crone-trade-explanation-critique-of-watt"
+        )
+        self.assertEqual("source_lead", anthony.evidence_role)
+        self.assertEqual(
+            self.corpus.passages[anthony.passage_id].anchors,
+            anthony.citation_anchors,
+        )
+        self.assertEqual("", anthony.variant_cluster_id)
+        self.assertEqual("challenge", crone.analysis_relation_kind)
+        self.assertEqual(
+            "",
+            next(
+                record.analysis_relation_kind
+                for record in response.evidence_records
+                if record.assertion_id == "assertion:watt-badr-caravan-commercial-stakes"
+            ),
+        )
+
+    def test_analysis_compare_allows_structured_denials_and_qualifications(self):
+        for assertion_id, assertion_type, expected_relation in (
+            (
+                "assertion:watt-badr-aftermath-total-war",
+                AssertionType.DENIES,
+                "deny",
+            ),
+            (
+                "assertion:rubin-badr-furqan-chronological-pattern",
+                AssertionType.QUALIFIES,
+                "qualify",
+            ),
+        ):
+            with self.subTest(assertion_type=assertion_type):
+                corpus = load_corpus(FIXTURE_ROOT)
+                assertion = corpus.assertions[assertion_id]
+                agent = ResearchAgent.from_corpus(
+                    replace(
+                        corpus,
+                        assertions={
+                            **corpus.assertions,
+                            assertion_id: replace(
+                                assertion,
+                                assertion_type=assertion_type,
+                            ),
+                        },
+                    )
+                )
+
+                response = agent.answer(
+                    "Compare modern historians on Badr",
+                    source_scope=SourceScope.ANALYSIS,
+                )
+
+                record = next(
+                    record
+                    for record in response.evidence_records
+                    if record.assertion_id == assertion_id
+                )
+                self.assertEqual(expected_relation, record.analysis_relation_kind)
+
+    def test_both_scope_returns_separate_layers(self):
+        response = self.agent.answer(
+            "Compare both reports and modern analysis of Badr",
+            source_scope=SourceScope.BOTH,
+        )
+
+        self.assertEqual("layered_comparison", response.output_type)
+        self.assertTrue(
+            any(
+                record.source_scope is SourceScope.REPORTS
+                for record in response.evidence_records
+            )
+        )
+        self.assertTrue(
+            any(
+                record.source_scope is SourceScope.ANALYSIS
+                for record in response.evidence_records
+            )
+        )
+        markdown = render_response(response, self.corpus)
+        self.assertIn("### Report Variants", markdown)
+        self.assertIn("### Analytical Perspectives", markdown)
+
     def test_compare_mode_maps_angel_number_comparison(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
 
@@ -573,10 +697,35 @@ class RenderResponseTests(unittest.TestCase):
 
         markdown = render_response(response, agent.corpus)
 
-        self.assertIn("## Disagreement First", markdown)
+        self.assertIn("## Report Variants", markdown)
         self.assertIn("## Evidence", markdown)
         self.assertIn("passage:ibn-ishaq-badr-count", markdown)
         self.assertIn("claim:badr-muslim-count-rounded-larger", markdown)
+
+    def test_rendered_analysis_comparison_labels_perspectives_and_explicit_challenge(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+        response = agent.answer(
+            "Compare modern historians on Badr",
+            source_scope=SourceScope.ANALYSIS,
+        )
+
+        markdown = render_response(response, agent.corpus)
+
+        self.assertIn("## Analytical Perspectives", markdown)
+        self.assertNotIn("## Disagreement First", markdown)
+        self.assertIn("relation: `challenge`", markdown)
+
+    def test_rendered_clarification_lists_all_scope_options_without_evidence(self):
+        agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
+        response = agent.answer("Where do sources disagree or vary about Badr?")
+
+        markdown = render_response(response, agent.corpus)
+
+        self.assertIn("## Clarification Required", markdown)
+        self.assertIn("- `reports`", markdown)
+        self.assertIn("- `analysis`", markdown)
+        self.assertIn("- `both`", markdown)
+        self.assertNotIn("## Evidence", markdown)
 
     def test_rendered_discovery_response_labels_hypothesis(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
@@ -623,6 +772,32 @@ class RenderResponseTests(unittest.TestCase):
         self.assertIn("type: `denies`", markdown)
         self.assertIn("confidence: 0.82", markdown)
         self.assertIn("review: `reviewed`", markdown)
+
+    def test_rendered_qualification_is_counter_evidence(self):
+        corpus = load_corpus(FIXTURE_ROOT)
+        response = AgentResponse(
+            mode=AgentMode.COMPARE,
+            output_type="analysis_comparison",
+            summary="Synthetic analytical comparison.",
+            evidence_records=[
+                AgentEvidenceRecord(
+                    assertion_id="assertion:rubin-badr-furqan-chronological-pattern",
+                    claim_id="claim:rubin-badr-furqan-chronological-pattern",
+                    passage_id="passage:rubin-badr-furqan-chronological-pattern",
+                    assertion_type=AssertionType.QUALIFIES,
+                    confidence=0.84,
+                    review_status=ReviewStatus.SEEDED,
+                    source_scope=SourceScope.ANALYSIS,
+                    analysis_relation_kind="qualify",
+                ),
+            ],
+        )
+
+        markdown = render_response(response, corpus)
+
+        self.assertIn("### Counter-Evidence", markdown)
+        self.assertNotIn("### Other Evidence", markdown)
+        self.assertIn("relation: `qualify`", markdown)
 
     def test_rendered_unsupported_compare_response_uses_insufficient_evidence_heading(self):
         agent = ResearchAgent.from_corpus(load_corpus(FIXTURE_ROOT))
