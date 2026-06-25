@@ -58,6 +58,10 @@ class LLMRuntimeError(RuntimeError):
     """Raised when a configured LLM client fails during completion."""
 
 
+class LLMTruncationError(LLMRuntimeError):
+    """Raised when a provider stops because the output-token limit was reached."""
+
+
 class LLMClient(Protocol):
     def complete(self, package: GroundedPromptPackage) -> str:
         """Return a drafted answer for a bounded prompt package."""
@@ -105,7 +109,12 @@ class OpenAICompatibleLLMClient:
             raise LLMRuntimeError("LLM response was not valid JSON") from exc
 
         try:
-            return str(data["choices"][0]["message"]["content"])
+            choice = data["choices"][0]
+            if choice.get("finish_reason") == "length":
+                raise LLMTruncationError("OpenAI-compatible response was truncated at length")
+            return str(choice["message"]["content"])
+        except LLMTruncationError:
+            raise
         except (KeyError, IndexError, TypeError) as exc:
             raise LLMRuntimeError("LLM response did not include choices[0].message.content") from exc
 
@@ -150,6 +159,9 @@ class AnthropicLLMClient:
             raise LLMRuntimeError("LLM request timed out") from exc
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             raise LLMRuntimeError("LLM response was not valid JSON") from exc
+
+        if data.get("stop_reason") == "max_tokens":
+            raise LLMTruncationError("Anthropic response was truncated at max_tokens")
 
         try:
             content = data["content"]
@@ -199,11 +211,13 @@ def configured_llm_client(env: Mapping[str, str] | None = None) -> LLMClient | N
     timeout_seconds = _configured_timeout(values)
     if provider == "anthropic":
         base_url = values.get("IHDE_LLM_BASE_URL", "").strip() or "https://api.anthropic.com/v1"
+        max_tokens = _configured_max_tokens(values)
         return AnthropicLLMClient(
             model=model,
             api_key=api_key,
             base_url=base_url,
             timeout_seconds=timeout_seconds,
+            max_tokens=max_tokens,
         )
 
     base_url = values.get("IHDE_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1"
@@ -265,6 +279,19 @@ def _configured_timeout(values: Mapping[str, str]) -> float:
     if timeout_seconds <= 0:
         raise LLMConfigurationError("IHDE_LLM_TIMEOUT_SECONDS must be a positive number")
     return timeout_seconds
+
+
+def _configured_max_tokens(values: Mapping[str, str]) -> int:
+    raw = values.get("IHDE_LLM_MAX_TOKENS", "").strip()
+    if not raw:
+        return 3500
+    try:
+        max_tokens = int(raw)
+    except ValueError as exc:
+        raise LLMConfigurationError("IHDE_LLM_MAX_TOKENS must be a positive integer") from exc
+    if max_tokens <= 0:
+        raise LLMConfigurationError("IHDE_LLM_MAX_TOKENS must be a positive integer")
+    return max_tokens
 
 
 def _http_error_detail(exc: HTTPError, limit: int = 240) -> str:

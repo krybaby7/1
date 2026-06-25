@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -365,6 +366,45 @@ class GroundedLLMTests(unittest.TestCase):
         self.assertEqual("https://api.anthropic.com/v1", client.base_url)
         self.assertEqual(45.0, client.timeout_seconds)
 
+    def test_anthropic_max_tokens_defaults_to_3500(self):
+        client = ihde_llm.configured_llm_client(
+            {
+                "IHDE_LLM_PROVIDER": "anthropic",
+                "IHDE_LLM_MODEL": "claude-test",
+                "ANTHROPIC_API_KEY": "key",
+            }
+        )
+
+        self.assertEqual(3500, client.max_tokens)
+
+    def test_anthropic_max_tokens_accepts_positive_integer(self):
+        client = ihde_llm.configured_llm_client(
+            {
+                "IHDE_LLM_PROVIDER": "anthropic",
+                "IHDE_LLM_MODEL": "claude-test",
+                "ANTHROPIC_API_KEY": "key",
+                "IHDE_LLM_MAX_TOKENS": "4096",
+            }
+        )
+
+        self.assertEqual(4096, client.max_tokens)
+
+    def test_anthropic_max_tokens_rejects_invalid_values(self):
+        for raw in ("0", "-1", "1.5", "many"):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(
+                    ihde_llm.LLMConfigurationError,
+                    "IHDE_LLM_MAX_TOKENS must be a positive integer",
+                ):
+                    ihde_llm.configured_llm_client(
+                        {
+                            "IHDE_LLM_PROVIDER": "anthropic",
+                            "IHDE_LLM_MODEL": "claude-test",
+                            "ANTHROPIC_API_KEY": "key",
+                            "IHDE_LLM_MAX_TOKENS": raw,
+                        }
+                    )
+
     def test_configured_llm_client_rejects_invalid_timeout(self):
         configured_client = getattr(ihde_llm, "configured_llm_client", None)
         self.assertIsNotNone(configured_client, "configured_llm_client should exist")
@@ -452,6 +492,31 @@ class GroundedLLMTests(unittest.TestCase):
         self.assertLess(len(message), 400)
         self.assertNotIn("SECRET_TAIL", message)
 
+    def test_openai_length_finish_reason_raises_without_returning_partial_text(self):
+        response = _response_for_assertions(
+            self.corpus,
+            ["assertion:ibn-ishaq-count-313"],
+        )
+        package = build_grounded_prompt_package("question", response, self.corpus)
+        client = ihde_llm.OpenAICompatibleLLMClient(
+            model="test-model",
+            api_key="key",
+        )
+        body = json.dumps(
+            {
+                "choices": [
+                    {
+                        "finish_reason": "length",
+                        "message": {"content": "PARTIAL_TEXT"},
+                    }
+                ],
+            }
+        ).encode()
+
+        with patch("islamic_history_engine.llm.urlopen", return_value=FakeHTTPResponse(body)):
+            with self.assertRaises(ihde_llm.LLMTruncationError):
+                client.complete(package)
+
     def test_anthropic_client_posts_messages_request_and_reads_text_response(self):
         response = _response_for_assertions(self.corpus, ["assertion:ibn-ishaq-count-313"])
         package = build_grounded_prompt_package(
@@ -483,6 +548,27 @@ class GroundedLLMTests(unittest.TestCase):
         self.assertEqual("2023-06-01", captured["headers"].get("Anthropic-version"))
         self.assertIn('"model": "claude-test-model"', captured["payload"])
         self.assertIn('"max_tokens"', captured["payload"])
+
+    def test_anthropic_max_tokens_stop_reason_raises_without_returning_partial_text(self):
+        response = _response_for_assertions(
+            self.corpus,
+            ["assertion:ibn-ishaq-count-313"],
+        )
+        package = build_grounded_prompt_package("question", response, self.corpus)
+        client = ihde_llm.AnthropicLLMClient(
+            model="claude-test",
+            api_key="key",
+        )
+        body = json.dumps(
+            {
+                "stop_reason": "max_tokens",
+                "content": [{"type": "text", "text": "PARTIAL_TEXT"}],
+            }
+        ).encode()
+
+        with patch("islamic_history_engine.llm.urlopen", return_value=FakeHTTPResponse(body)):
+            with self.assertRaises(ihde_llm.LLMTruncationError):
+                client.complete(package)
 
 
 if __name__ == "__main__":
