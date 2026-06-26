@@ -1,0 +1,1168 @@
+{
+  "id": "badr-ingestion-queue",
+  "research_origin": "perplexity_deep_research_user_supplied",
+  "candidate_only": true,
+  "notes": [
+    "Queue items identify what to verify and extract next.",
+    "A queued item is not evidence until a verified passage is entered into passages.jsonl and linked through assertions.jsonl.",
+    "Prefer small batches that add one source-family perspective at a time."
+  ],
+  "batches": [
+    {
+      "id": "batch:badr-01-foundational-texts",
+      "priority": 1,
+      "goal": "Add scripture, highest-authority hadith, core seerah, and variant-preserving tarikh anchors before expanding into later synthesis.",
+      "items": [
+        {
+          "source_id": "work:quran",
+          "target_sections": [
+            "Quran 8:1-19",
+            "Quran 8:41-44",
+            "Quran 3:123-127"
+          ],
+          "verification_steps": [
+            "Select a translation policy and record translation source.",
+            "Store verse references and Arabic text source metadata.",
+            "Extract claims only from the verse wording, not later tafsir."
+          ],
+          "expected_claim_clusters": [
+            "spoils ownership",
+            "angelic support",
+            "dust throwing",
+            "divine victory framing",
+            "khums"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:quran-3-123-badr-victory",
+            "passage:quran-3-124-127-angel-reassurance",
+            "passage:quran-8-1-spoils",
+            "passage:quran-8-9-angelic-reinforcement",
+            "passage:quran-8-11-rain-security",
+            "passage:quran-8-12-angelic-terror",
+            "passage:quran-8-17-dust-throwing",
+            "passage:quran-8-19-victory-judgment",
+            "passage:quran-8-41-42-spoils-caravan-position",
+            "passage:quran-8-43-44-mutual-underestimation",
+            "passage:quran-8-67-69-prisoners-ransom-warning"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:sahih-bukhari",
+          "target_sections": [
+            "Kitab al-Maghazi Book 64 Badr-related hadiths",
+            "Badr-related hadiths in Jihad and Tafsir books"
+          ],
+          "verification_steps": [
+            "Verify exact hadith numbers in the selected edition/provider.",
+            "Record Arabic and English provider metadata.",
+            "Extract reports with hadith numbers and chain/authority notes where available."
+          ],
+          "expected_claim_clusters": [
+            "Badr warrior merit",
+            "Abu Jahl death",
+            "wells and corpses",
+            "angels",
+            "prisoners"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:bukhari-3953-badr-supplication",
+            "passage:bukhari-3992-badr-warriors-angels",
+            "passage:bukhari-3995-gabriel-at-badr",
+            "passage:bukhari-badr-abu-jahl-death",
+            "passage:bukhari-badr-dead-cast-into-well",
+            "passage:bukhari-badr-hatib-badri-merit"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:sahih-muslim",
+          "target_sections": [
+            "Kitab al-Jihad wa'l-Siyar Badr-related hadiths"
+          ],
+          "verification_steps": [
+            "Verify exact hadith range in the selected numbering system.",
+            "Record provider and translation metadata.",
+            "Compare overlapping topics against Bukhari before asserting duplicates."
+          ],
+          "expected_claim_clusters": [
+            "seventy killed",
+            "seventy captured",
+            "spoils",
+            "angels",
+            "battle outcome"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:muslim-1763-badr-counts-prisoners"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:ibn-hisham-sira-guillaume",
+          "target_sections": [
+            "Guillaume pages 289-302",
+            "Guillaume pages 302-315",
+            "Guillaume pages 315-335",
+            "Guillaume pages 335-355"
+          ],
+          "verification_steps": [
+            "Verify page ranges against the specific PDF/print edition.",
+            "Enter only short passages or paraphrased claim records if rights are uncertain.",
+            "Record Ibn Hisham recension and Guillaume translation metadata separately."
+          ],
+          "expected_claim_clusters": [
+            "caravan motive",
+            "Muslim force size",
+            "Quraysh force size",
+            "well positioning",
+            "single combats",
+            "prisoner ransom debate"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:ibn-hisham-badr-caravan-cause",
+            "passage:ibn-hisham-badr-hubab-wells",
+            "passage:ibn-hisham-badr-date-17-ramadan",
+            "passage:ibn-hisham-badr-muslim-count-314",
+            "passage:ibn-hisham-badr-single-combat",
+            "passage:ibn-hisham-badr-prisoner-ransom-material",
+            "passage:ibn-hisham-badr-quraysh-casualties"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:tabari-history-vol-7",
+          "target_sections": [
+            "SUNY Volume 7 Badr narrative",
+            "Passages preserving variants with alternative transmissions"
+          ],
+          "verification_steps": [
+            "Verify volume, page range, and translator metadata.",
+            "Represent Tabari as a report collector/transmitter.",
+            "Preserve variant labels rather than harmonizing reports."
+          ],
+          "expected_claim_clusters": [
+            "variant reports",
+            "caravan motive",
+            "force sizes",
+            "prisoners",
+            "spoils",
+            "Quraysh casualties"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:tabari-badr-trigger-amr-hadrami",
+            "passage:tabari-badr-date-variants",
+            "passage:tabari-badr-count-variants",
+            "passage:tabari-badr-angels-white-turbans",
+            "passage:tabari-badr-prisoners-spoils-casualties",
+            "passage:tabari-badr-isnad-variant-source-chain"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        }
+      ]
+    },
+    {
+      "id": "batch:badr-02-classical-expansion",
+      "priority": 2,
+      "goal": "Add detailed maghazi, prosopography, and early/pre-canonical variants after the foundational anchors exist.",
+      "items": [
+        {
+          "source_id": "work:waqidi-maghazi-faizer",
+          "target_sections": [
+            "Badr chapter",
+            "Well control scene",
+            "Angelic support details",
+            "Prisoners and ransom debate",
+            "Poetry section"
+          ],
+          "verification_steps": [
+            "Verify translated page range and edition.",
+            "Mark al-Waqidi reliability cautions on every extracted assertion.",
+            "Compare overlapping claims against Ibn Hisham, Bukhari, Muslim, and Tabari."
+          ],
+          "expected_claim_clusters": [
+            "well control strategy",
+            "named angels",
+            "prisoner ransom debate",
+            "poetry",
+            "narrative expansion"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:waqidi-badr-date-17-ramadan",
+            "passage:waqidi-badr-caravan-economic-stakes",
+            "passage:waqidi-badr-quraysh-count-estimate",
+            "passage:waqidi-badr-hubab-wells",
+            "passage:waqidi-badr-named-angels",
+            "passage:waqidi-badr-prisoners-and-ransom",
+            "passage:waqidi-badr-scouting-water-carriers",
+            "passage:waqidi-badr-single-combat",
+            "passage:waqidi-badr-spoils-distribution"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:ibn-sad-tabaqat-badr",
+          "target_sections": [
+            "Companions of Badr participant list",
+            "Selected Badri biographies"
+          ],
+          "verification_steps": [
+            "Verify edition and translation coverage.",
+            "Extract participant entities separately from narrative claims.",
+            "Record dependency on al-Waqidi where visible."
+          ],
+          "expected_claim_clusters": [
+            "participant list",
+            "Badri status",
+            "prosopography",
+            "tribal affiliations"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:ibn-sad-badr-caravan-and-mobilization",
+            "passage:ibn-sad-badr-force-and-shares",
+            "passage:ibn-sad-badri-prosopography-section",
+            "passage:ibn-sad-badri-stipend-rank",
+            "passage:ibn-sad-badri-selected-tribal-prosopography"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:ibn-abi-shayba-musannaf",
+          "target_sections": [
+            "Kitab al-Maghazi Badr chapter",
+            "OpenITI reports 36653-36656 for Badr date variants",
+            "OpenITI reports 36658-36670 for angelic-support variants",
+            "OpenITI reports 36689-36690 for prisoner-policy variants"
+          ],
+          "verification_steps": [
+            "Keep OpenITI report numbering separate from other edition numbering.",
+            "Prefer Arabic text plus short translation notes if English is partial.",
+            "Separate legal-opinion material from event reports."
+          ],
+          "expected_claim_clusters": [
+            "pre-canonical variants",
+            "prisoners",
+            "legal opinions",
+            "execution reports"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:ibn-abi-shayba-badr-date-variants",
+            "passage:ibn-abi-shayba-badr-angels-and-markers",
+            "passage:ibn-abi-shayba-badr-spoils-and-prisoner-policy"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        }
+      ]
+    },
+    {
+      "id": "batch:badr-03-tafsir-framing",
+      "priority": 3,
+      "goal": "Add Quranic interpretation layers after the verse text is available.",
+      "items": [
+        {
+          "source_id": "work:tafsir-ibn-kathir",
+          "target_sections": [
+            "Commentary on Quran 8:1-19",
+            "Commentary on Quran 8:41-44",
+            "Commentary on Quran 3:123-127"
+          ],
+          "verification_steps": [
+            "Verify Arabic/translation source.",
+            "Link tafsir claims to the exact verse references.",
+            "Mark late classical synthesis and hadith-critical framing."
+          ],
+          "expected_claim_clusters": [
+            "asbab al-nuzul",
+            "spoils",
+            "angels",
+            "dust throwing",
+            "khums"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:ibn-kathir-anfal-spoils-badr",
+            "passage:ibn-kathir-badr-angel-reinforcement-harmonization",
+            "passage:ibn-kathir-badr-dust-throwing-divine-agency",
+            "passage:ibn-kathir-badr-day-of-furqan-geography"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://github.com/OpenITI/0775AH/tree/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran",
+            "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+            "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7.yml"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:tabari-tafsir-q8",
+          "target_sections": [
+            "Commentary on Quran 8:1",
+            "Commentary on Quran 8:9",
+            "Commentary on Quran 8:17",
+            "Commentary on Quran 8:41-44",
+            "Commentary on Quran 3:123-127"
+          ],
+          "verification_steps": [
+            "Verify OpenITI version or selected print edition.",
+            "Preserve variant interpretations as competing assertions.",
+            "Record Arabic text version metadata."
+          ],
+          "expected_claim_clusters": [
+            "variant tafsir",
+            "spoils ownership",
+            "angel request",
+            "dust throwing",
+            "khums"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:tabari-tafsir-anfal-spoils-variants",
+            "passage:tabari-tafsir-badr-angel-reinforcement-limit",
+            "passage:tabari-tafsir-badr-dust-throwing-divine-agency",
+            "passage:tabari-tafsir-badr-day-of-furqan-geography"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://github.com/OpenITI/0325AH/tree/master/data/0310Tabari/0310Tabari.JamicBayan",
+            "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1",
+            "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1.yml"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        }
+      ]
+    },
+    {
+      "id": "batch:badr-04-modern-analysis",
+      "priority": 4,
+      "goal": "Add secondary analytical perspectives once primary-source clusters exist.",
+      "items": [
+        {
+          "source_id": "work:watt-muhammad-at-medina",
+          "target_sections": [
+            "Badr analysis in early Medinan community chapters"
+          ],
+          "verification_steps": [
+            "Verify page range and edition.",
+            "Extract secondary analytical claims only.",
+            "Do not mix academic interpretation with primary event testimony."
+          ],
+          "expected_claim_clusters": [
+            "community formation",
+            "tribal politics",
+            "caravan motive"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:watt-badr-caravan-commercial-stakes",
+            "passage:watt-badr-aftermath-total-war"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://archive.org/details/muhammadatmedina029655mbp",
+            "https://archive.org/stream/muhammadatmedina029655mbp/muhammadatmedina029655mbp_djvu.txt"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:anthony-empires-of-faith",
+          "target_sections": [
+            "Source-critical methodology",
+            "Badr-relevant discussion if directly present"
+          ],
+          "verification_steps": [
+            "Verify whether Badr is directly discussed.",
+            "Extract method and historiography claims separately from event claims.",
+            "Use bibliography leads to improve source registry."
+          ],
+          "expected_claim_clusters": [
+            "source criticism",
+            "external source method",
+            "historiography"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:anthony-urwa-badr-letter-source-critical"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://www.ucpress.edu/books/muhammad-and-the-empires-of-faith/hardcover"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:crone-meccan-trade",
+          "target_sections": [
+            "Caravan and Meccan trade critique sections"
+          ],
+          "verification_steps": [
+            "Verify direct relevance to Badr.",
+            "Extract claims as revisionist secondary analysis.",
+            "Pair with counter-analysis or responses before user-facing synthesis."
+          ],
+          "expected_claim_clusters": [
+            "caravan motive skepticism",
+            "Meccan trade critique",
+            "economic revisionism"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:crone-meccan-trade-route-skepticism",
+            "passage:crone-meccan-trade-rise-of-islam-watt-critique"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://api.pageplace.de/preview/DT0400.9781463209933_A38591042/preview-9781463209933_A38591042.pdf",
+            "https://sourcebooks.web.fordham.edu/med/crone.asp"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        },
+        {
+          "source_id": "work:rubin-eye-of-beholder",
+          "target_sections": [
+            "Battle narrative construction sections"
+          ],
+          "verification_steps": [
+            "Verify Badr-specific sections.",
+            "Extract claims as narrative-analysis assertions.",
+            "Link motifs to primary source passages rather than treating them as event facts."
+          ],
+          "expected_claim_clusters": [
+            "narrative construction",
+            "typology",
+            "hagiographic framing"
+          ],
+          "status": "architecture_test_completed_with_selected_anchors",
+          "ingested_passage_ids": [
+            "passage:rubin-method-biographical-texts-as-literary-devotion",
+            "passage:rubin-badr-furqan-chronological-pattern"
+          ],
+          "verified_date": "2026-06-20",
+          "verified_urls": [
+            "https://www.urirubin.com/assets/docs/THE_EYE_OF_THE_BEHOLDER_-_SEARCHABLE.32644548.pdf"
+          ],
+          "exhaustive_badr_ingestion": false,
+          "architecture_test_completion_batch": "batch:badr-09-architecture-test-completion"
+        }
+      ]
+    },
+    {
+      "id": "batch:badr-05-datasets-and-dependencies",
+      "priority": 5,
+      "goal": "Investigate machine-readable corpora and Badr-specific datasets for scale and dependency modeling.",
+      "items": [
+        {
+          "source_id": "dataset:badr-project",
+          "target_sections": [
+            "TEI/XML schema and Badr text records if accessible",
+            "Named entity and motif annotations"
+          ],
+          "verification_steps": [
+            "Confirm repository, license, contact route, and schema.",
+            "Map fields to local SourceWork, Witness, Passage, Claim, Assertion, and Entity models.",
+            "Do not import until license and availability are confirmed."
+          ],
+          "expected_claim_clusters": [
+            "named entities",
+            "motifs",
+            "isnads",
+            "source dependencies"
+          ],
+          "status": "verified_for_mapping_no_direct_import",
+          "metadata_witness_id": "wit:badr-project-public-schema-snapshot",
+          "verified_urls": [
+            "https://digitalorientalist.com/2026/02/03/the-badr-project-7th-21st-c-a-tei-based-approach-to-premodern-islamic-texts/",
+            "https://geo-badr-bdd.unistra.fr/phpmyadmin/",
+            "https://hal.science/hal-05302156v1",
+            "https://hal.science/hal-05302214v1"
+          ],
+          "import_blockers": [
+            "dataset reuse license not found",
+            "direct data import requires project contact or explicit terms"
+          ]
+        },
+        {
+          "source_id": "dataset:openiti",
+          "target_sections": [
+            "Machine-readable Arabic versions of Badr-relevant classical texts"
+          ],
+          "verification_steps": [
+            "Verify text IDs, editions, and metadata.",
+            "Use Arabic search terms after encoding-cleanup.",
+            "Treat extracted passages as candidates until manually checked."
+          ],
+          "expected_claim_clusters": [
+            "bulk Arabic passage discovery",
+            "text reuse",
+            "source dependency"
+          ],
+          "status": "verified_for_mapping_no_direct_import",
+          "metadata_witness_id": "wit:openiti-release-2025-1-9-metadata",
+          "verified_urls": [
+            "https://openiti.org/documentation/",
+            "https://github.com/OpenITI/RELEASE",
+            "https://zenodo.org/records/17767721",
+            "https://zenodo.org/records/18613982"
+          ],
+          "import_blockers": [
+            "no bulk corpus import in MVP",
+            "selected texts require URI, release, version, and edition verification"
+          ]
+        }
+      ]
+    }
+  ],
+  "graph_modeling_targets": {
+    "disagreements": [
+      {
+        "id": "disagreement:muslim-force-size",
+        "question": "How many Muslims fought at Badr?",
+        "expected_variants": [
+          "313",
+          "310",
+          "314"
+        ],
+        "candidate_sources": [
+          "work:sahih-bukhari",
+          "work:ibn-hisham-sira-guillaume",
+          "work:tabari-history-vol-7"
+        ],
+        "status": "supported_by_batch_eight_entity_graph",
+        "entity_ids": [
+          "event:badr",
+          "count:313"
+        ],
+        "evidence_claim_ids": [
+          "claim:badr-muslim-count-313",
+          "claim:badr-muslim-count-rounded-larger",
+          "claim:ibn-hisham-badr-muslim-count-314",
+          "claim:muslim-badr-muslim-count-319",
+          "claim:tabari-badr-muslim-count-307",
+          "claim:tabari-badr-muslim-count-313",
+          "claim:tabari-badr-muslim-count-314",
+          "claim:tabari-badr-muslim-count-318"
+        ],
+        "evidence_note": "Batch 8 groups already-ingested Muslim participant-count claims under the Badr event/count entity cluster; synthetic fixture claims remain marked by their qualifiers."
+      },
+      {
+        "id": "disagreement:quraysh-force-size",
+        "question": "How many Quraysh fighters were at Badr?",
+        "expected_variants": [
+          "about 950-1000",
+          "about 700"
+        ],
+        "candidate_sources": [
+          "work:ibn-hisham-sira-guillaume",
+          "work:waqidi-maghazi-faizer",
+          "work:tabari-history-vol-7"
+        ],
+        "status": "partially_supported_by_batch_eight_entity_graph",
+        "entity_ids": [
+          "event:badr",
+          "group:quraysh"
+        ],
+        "evidence_claim_ids": [
+          "claim:muslim-badr-enemy-count-1000",
+          "claim:waqidi-badr-quraysh-count-900-1000",
+          "claim:watt-badr-caravan-commercial-stakes"
+        ],
+        "evidence_note": "Batch 8 links the loaded Quraysh/opposing-force count claims. Watt's 950 reference is secondary analysis, not primary event testimony."
+      },
+      {
+        "id": "disagreement:well-control-strategy",
+        "question": "Who proposed or directed the well-control strategy at Badr?",
+        "expected_variants": [
+          "Prophetic strategic decision",
+          "al-Hubab ibn al-Mundhir proposed it",
+          "scouting and water-carrier intelligence as contextual battlefield decision evidence"
+        ],
+        "candidate_sources": [
+          "work:ibn-hisham-sira-guillaume",
+          "work:waqidi-maghazi-faizer",
+          "work:tabari-history-vol-7"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors",
+        "entity_ids": [
+          "event:badr",
+          "person:al_hubab_ibn_al_mundhir",
+          "place:badr_wells",
+          "subevent:badr_scouting"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-hisham-badr-well-control-hubab",
+          "claim:waqidi-badr-well-control-hubab",
+          "claim:waqidi-badr-scouting-water-carriers"
+        ],
+        "evidence_assertion_ids": [
+          "assertion:ibn-hisham-badr-well-control-hubab",
+          "assertion:waqidi-badr-well-control-hubab",
+          "assertion:waqidi-badr-scouting-water-carriers"
+        ],
+        "evidence_note": "Hubab-specific claims remain the direct well-control evidence; Waqidi's water-carrier scouting report is contextual battlefield-decision evidence."
+      },
+      {
+        "id": "disagreement:angels-at-badr",
+        "question": "How do sources reconcile the number and role of angels at Badr?",
+        "expected_variants": [
+          "1000",
+          "3000",
+          "5000",
+          "angelic battle command",
+          "named angel participation",
+          "sequential reinforcement harmonization"
+        ],
+        "candidate_sources": [
+          "work:quran",
+          "work:sahih-bukhari",
+          "work:sahih-muslim",
+          "work:waqidi-maghazi-faizer",
+          "work:tafsir-ibn-kathir",
+          "work:tabari-tafsir-q8"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors",
+        "evidence_claim_ids": [
+          "claim:quran-badr-angelic-reinforcement-1000",
+          "claim:quran-badr-angelic-reinforcement-3000-5000",
+          "claim:quran-badr-angels-strike-terror",
+          "claim:bukhari-angels-participated-at-badr",
+          "claim:bukhari-gabriel-equipped-at-badr",
+          "claim:muslim-badr-angelic-assistance",
+          "claim:waqidi-badr-named-angels",
+          "claim:tabari-tafsir-badr-angel-count-limited-to-1000",
+          "claim:ibn-kathir-badr-angel-numbers-harmonized"
+        ],
+        "evidence_assertion_ids": [
+          "assertion:quran-8-9-angels-1000",
+          "assertion:quran-badr-angelic-reinforcement-3000-5000",
+          "assertion:quran-badr-angels-strike-terror",
+          "assertion:bukhari-3992-angels-participated",
+          "assertion:bukhari-3995-gabriel-equipped",
+          "assertion:muslim-badr-angelic-assistance",
+          "assertion:waqidi-badr-named-angels",
+          "assertion:tabari-tafsir-badr-angel-count-limited-to-1000",
+          "assertion:ibn-kathir-badr-angel-numbers-harmonized"
+        ],
+        "evidence_note": "Architecture completion keeps Quranic, hadith, maghazi, and tafsir angel anchors together while preserving their genre layers and number harmonization differences.",
+        "entity_ids": [
+          "event:badr",
+          "entity:angels",
+          "angel:gabriel",
+          "motif:angelic_support",
+          "concept:divine_terror"
+        ]
+      },
+      {
+        "id": "disagreement:prisoner-ransom-policy",
+        "question": "How do sources frame the prisoner ransom decision after Badr?",
+        "expected_variants": [
+          "ransom preference",
+          "execution preference",
+          "Quranic criticism",
+          "legal policy derivation"
+        ],
+        "candidate_sources": [
+          "work:quran",
+          "work:ibn-hisham-sira-guillaume",
+          "work:sahih-muslim",
+          "work:waqidi-maghazi-faizer",
+          "work:ibn-abi-shayba-musannaf"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors",
+        "entity_ids": [
+          "event:badr",
+          "group:badr_prisoners",
+          "person:abu_bakr",
+          "person:umar",
+          "policy:ransom",
+          "policy:execution",
+          "concept:quranic_prisoner_warning"
+        ],
+        "evidence_claim_ids": [
+          "claim:quran-badr-prisoners-ransom-warning",
+          "claim:muslim-badr-prisoner-ransom-debate",
+          "claim:waqidi-badr-prisoner-ransom-choice",
+          "claim:ibn-hisham-badr-prisoner-ransom-material",
+          "claim:ibn-abi-shayba-badr-captive-policy-legal-anchor"
+        ],
+        "evidence_note": "Architecture completion links Quranic warning, hadith debate, maghazi ransom choice, Ibn Hisham ransom material, and Ibn Abi Shayba legal captive-policy anchoring.",
+        "evidence_assertion_ids": [
+          "assertion:quran-badr-prisoners-ransom-warning",
+          "assertion:muslim-1763-prisoner-ransom-debate",
+          "assertion:waqidi-badr-prisoner-ransom-choice",
+          "assertion:ibn-hisham-badr-prisoner-ransom-material",
+          "assertion:ibn-abi-shayba-badr-captive-policy-legal-anchor"
+        ]
+      },
+      {
+        "id": "disagreement:caravan-cause",
+        "question": "How should the Abu Sufyan caravan be weighed as a cause of Badr?",
+        "expected_variants": [
+          "traditional caravan interception frame",
+          "defensive-retaliatory frame",
+          "modern economic skepticism"
+        ],
+        "candidate_sources": [
+          "work:ibn-hisham-sira-guillaume",
+          "work:tabari-history-vol-7",
+          "work:watt-muhammad-at-medina",
+          "work:crone-meccan-trade"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors",
+        "evidence_claim_ids": [
+          "claim:ibn-hisham-badr-caravan-cause",
+          "claim:tabari-badr-trigger-amr-hadrami",
+          "claim:watt-badr-caravan-commercial-stakes",
+          "claim:crone-trade-explanation-critique-of-watt"
+        ],
+        "evidence_assertion_ids": [
+          "assertion:ibn-hisham-badr-caravan-cause",
+          "assertion:tabari-badr-trigger-amr-hadrami",
+          "assertion:watt-badr-caravan-commercial-stakes",
+          "assertion:crone-trade-explanation-critique-of-watt"
+        ],
+        "evidence_note": "Architecture completion links the traditional caravan frame, Tabari's Nakhla-trigger variant, Watt's commercial analysis, and Crone's trade-explanation critique as selected anchors rather than exhaustive cause modeling.",
+        "entity_ids": [
+          "event:badr",
+          "object:abu_sufyan_caravan",
+          "event:nakhla_killing",
+          "concept:meccan_commercial_investment"
+        ]
+      },
+      {
+        "id": "disagreement:battle-casualties",
+        "question": "How do sources count those killed and captured at Badr?",
+        "expected_variants": [
+          "seventy killed and seventy captured",
+          "more-than-seventy formulations",
+          "seventy-four captives variant"
+        ],
+        "candidate_sources": [
+          "work:sahih-muslim",
+          "work:ibn-hisham-sira-guillaume",
+          "work:tabari-history-vol-7",
+          "work:waqidi-maghazi-faizer"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors",
+        "entity_ids": [
+          "event:badr",
+          "group:quraysh",
+          "group:badr_prisoners",
+          "count:killed_70",
+          "count:captured_70"
+        ],
+        "evidence_claim_ids": [
+          "claim:muslim-badr-seventy-killed-seventy-captured",
+          "claim:ibn-hisham-badr-quraysh-casualties",
+          "claim:tabari-badr-casualty-variant",
+          "claim:waqidi-badr-prisoner-count-variants"
+        ],
+        "evidence_assertion_ids": [
+          "assertion:muslim-1763-seventy-killed-captured",
+          "assertion:ibn-hisham-badr-quraysh-casualties",
+          "assertion:tabari-badr-casualty-variant",
+          "assertion:waqidi-badr-prisoner-count-variants"
+        ],
+        "evidence_note": "Architecture completion adds selected killed/captured count anchors across Muslim, Ibn Hisham, Tabari, and Waqidi."
+      },
+      {
+        "id": "disagreement:spoils-and-khums",
+        "question": "How do sources frame Badr spoils, anfal, and the one-fifth share?",
+        "expected_variants": [
+          "spoils authority belongs to Allah and the Messenger",
+          "one-fifth khums allocation",
+          "tafsir variant interpretation",
+          "maghazi distribution narrative",
+          "legal musannaf anchoring"
+        ],
+        "candidate_sources": [
+          "work:quran",
+          "work:tafsir-ibn-kathir",
+          "work:tabari-tafsir-q8",
+          "work:waqidi-maghazi-faizer",
+          "work:ibn-abi-shayba-musannaf"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors",
+        "entity_ids": [
+          "event:badr",
+          "authority:allah",
+          "authority:messenger",
+          "share:one_fifth",
+          "concept:anfal",
+          "concept:booty_distribution",
+          "subevent:badr_spoils_distribution"
+        ],
+        "evidence_claim_ids": [
+          "claim:quran-anfal-spoils-assigned-to-allah-and-messenger",
+          "claim:quran-badr-spoils-one-fifth",
+          "claim:ibn-kathir-anfal-badr-spoils",
+          "claim:tabari-tafsir-anfal-spoils-variants",
+          "claim:waqidi-badr-spoils-distribution",
+          "claim:ibn-abi-shayba-badr-legal-spoils-anchor"
+        ],
+        "evidence_assertion_ids": [
+          "assertion:quran-8-1-spoils",
+          "assertion:quran-8-41-khums",
+          "assertion:ibn-kathir-anfal-badr-spoils",
+          "assertion:tabari-tafsir-anfal-spoils-variants",
+          "assertion:waqidi-badr-spoils-distribution",
+          "assertion:ibn-abi-shayba-badr-legal-spoils-anchor"
+        ],
+        "evidence_note": "Architecture completion joins Quranic spoils/khums anchors with tafsir interpretation, Waqidi distribution narrative, and Ibn Abi Shayba legal anchoring."
+      }
+    ],
+    "source_dependencies": [
+      {
+        "id": "dependency:musa-zuhri-ibn-ishaq",
+        "claim": "Musa ibn Uqba and Ibn Ishaq should be modeled as early maghazi descendants of earlier Medinan transmission lines.",
+        "candidate_sources": [
+          "work:musa-ibn-uqba-maghazi",
+          "work:ibn-hisham-sira-guillaume",
+          "dataset:badr-project"
+        ],
+        "status": "source_lead_supported_by_batch_eight_internal_dependency_map",
+        "entity_ids": [
+          "source:musa_ibn_uqba"
+        ],
+        "evidence_passage_ids": [
+          "passage:ibn-sad-badri-prosopography-section"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-sad-badri-source-dependency"
+        ],
+        "usable_as_answer_evidence": false,
+        "evidence_note": "Batch 8 models Musa ibn Uqba as an internal source-dependency lead because Ibn Sa'd's dependency note names him. This does not ingest Musa's Maghazi text.",
+        "direct_text_status": "source_lead_only_needs_direct_text"
+      },
+      {
+        "id": "dependency:waqidi-to-ibn-sad",
+        "claim": "Ibn Sa'd depends significantly on al-Waqidi and should not be treated as fully independent where that dependency is visible.",
+        "candidate_sources": [
+          "work:waqidi-maghazi-faizer",
+          "work:ibn-sad-tabaqat-badr"
+        ],
+        "status": "partially_supported_by_batch_four_ibn_sad_anchor",
+        "evidence_passage_ids": [
+          "passage:ibn-sad-badri-prosopography-section"
+        ]
+      },
+      {
+        "id": "dependency:tabari-transmission-hub",
+        "claim": "al-Tabari should be modeled as a transmission hub preserving multiple earlier reports rather than a single harmonized authorial account.",
+        "candidate_sources": [
+          "work:tabari-history-vol-7",
+          "work:tabari-tafsir-q8"
+        ],
+        "status": "partially_supported_by_batch_six_tafsir_anchors",
+        "evidence_passage_ids": [
+          "passage:tabari-tafsir-anfal-spoils-variants",
+          "passage:tabari-tafsir-badr-angel-reinforcement-limit",
+          "passage:tabari-tafsir-badr-day-of-furqan-geography"
+        ]
+      },
+      {
+        "id": "dependency:later-synthesis-tabari-ibn-kathir",
+        "claim": "Ibn Kathir synthesizes earlier hadith, tafsir, and tarikh material and should be modeled as later synthesis.",
+        "candidate_sources": [
+          "work:tafsir-ibn-kathir",
+          "work:tabari-tafsir-q8",
+          "work:tabari-history-vol-7",
+          "work:sahih-bukhari",
+          "work:sahih-muslim"
+        ],
+        "status": "partially_supported_by_batch_six_tafsir_anchors",
+        "evidence_passage_ids": [
+          "passage:ibn-kathir-anfal-spoils-badr",
+          "passage:ibn-kathir-badr-angel-reinforcement-harmonization",
+          "passage:ibn-kathir-badr-dust-throwing-divine-agency",
+          "passage:ibn-kathir-badr-day-of-furqan-geography"
+        ]
+      },
+      {
+        "id": "dependency:urwa-letters-sira-maghazi",
+        "claim": "The letter corpus attributed to Urwa ibn al-Zubayr should be modeled as an early source-transmission layer for Badr rather than as undifferentiated modern summary.",
+        "candidate_sources": [
+          "work:anthony-empires-of-faith"
+        ],
+        "status": "partially_supported_by_batch_seven_anthony_anchor",
+        "evidence_passage_ids": [
+          "passage:anthony-urwa-badr-letter-source-critical"
+        ],
+        "evidence_claim_ids": [
+          "claim:anthony-badr-in-urwa-letter-corpus"
+        ],
+        "evidence_note": "UC Press metadata and table of contents verify Anthony's Badr chapter under Urwa letters; this is a source-critical lead, not imported book prose.",
+        "usable_as_answer_evidence": false,
+        "direct_text_status": "source_lead_only_needs_direct_text"
+      }
+    ],
+    "dataset_dependency_leads": [
+      {
+        "id": "dataset-lead:badr-project-early-authorities",
+        "source_id": "dataset:badr-project",
+        "lead": "BADR Project summaries suggest its database can test the relative weight of early Badr authorities, including Musa ibn Uqba, Ikrima, Urwa, Ibn Ishaq, and al-Tabari.",
+        "status": "external_summary_only_needs_direct_database_review",
+        "usable_as_answer_evidence": false,
+        "verified_url": "https://digitalorientalist.com/2026/02/03/the-badr-project-7th-21st-c-a-tei-based-approach-to-premodern-islamic-texts/",
+        "local_graph_use": [
+          "source_authority entities",
+          "isnad authority edges",
+          "source-dependency hypotheses"
+        ]
+      },
+      {
+        "id": "dataset-lead:openiti-text-reuse",
+        "source_id": "dataset:openiti",
+        "lead": "OpenITI can support Badr passage discovery and text-reuse/source-dependency leads through versioned mARkdown texts, YAML metadata, release metadata, and downstream passim workflows.",
+        "status": "tooling_candidate_no_claim_ingestion",
+        "usable_as_answer_evidence": false,
+        "verified_url": "https://openiti.org/documentation/",
+        "local_graph_use": [
+          "work and witness normalization",
+          "passage candidate discovery",
+          "text-reuse assertion candidates"
+        ]
+      }
+    ],
+    "entity_modeling_targets": [
+      {
+        "id": "entity-cluster:badr-core-actors-and-objects",
+        "description": "Core Badr entities used to connect event reports, geography, campaign triggers, prisoner policy, and motifs.",
+        "status": "seeded_from_verified_claim_ids",
+        "entity_ids": [
+          "event:badr",
+          "object:abu_sufyan_caravan",
+          "place:badr_wells",
+          "place:badr_valley",
+          "person:prophet_muhammad",
+          "person:al_hubab_ibn_al_mundhir",
+          "group:badr_prisoners",
+          "motif:angelic_support",
+          "motif:dust_throwing"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-hisham-badr-caravan-cause",
+          "claim:ibn-hisham-badr-well-control-hubab",
+          "claim:muslim-badr-prisoner-ransom-debate",
+          "claim:quran-badr-angelic-reinforcement-1000",
+          "claim:tabari-tafsir-badr-dust-divine-agency"
+        ]
+      },
+      {
+        "id": "entity-cluster:badr-source-authorities",
+        "description": "Source-authority entities used to keep source dependency leads distinct from direct event evidence.",
+        "status": "seeded_from_verified_claim_ids",
+        "entity_ids": [
+          "source:al_waqidi",
+          "source:ibn_ishaq",
+          "source:musa_ibn_uqba",
+          "source:medinan_akhbar",
+          "source:urwa_ibn_al_zubayr_letters"
+        ],
+        "evidence_claim_ids": [
+          "claim:ibn-sad-badri-source-dependency",
+          "claim:anthony-badr-in-urwa-letter-corpus"
+        ],
+        "source_boundary_note": "Musa and Urwa are modeled as dependency/source-critical leads unless direct source text is verified."
+      },
+      {
+        "id": "entity-cluster:badr-variant-counts",
+        "description": "Count entities and count-claim clusters for Muslim and opposing-force size disagreements.",
+        "status": "seeded_from_verified_claim_ids",
+        "entity_ids": [
+          "event:badr",
+          "count:313",
+          "group:quraysh"
+        ],
+        "evidence_claim_ids": [
+          "claim:badr-muslim-count-313",
+          "claim:ibn-hisham-badr-muslim-count-314",
+          "claim:muslim-badr-muslim-count-319",
+          "claim:muslim-badr-enemy-count-1000",
+          "claim:waqidi-badr-quraysh-count-900-1000"
+        ]
+      },
+      {
+        "id": "entity-cluster:badr-quranic-verse-layer",
+        "description": "Quranic verse entities and claims used to keep verse-level Badr framing distinct from tafsir and narrative expansion.",
+        "entity_ids": [
+          "event:badr",
+          "verse:quran_3_124_127",
+          "verse:quran_8_11",
+          "verse:quran_8_12",
+          "verse:quran_8_17",
+          "verse:quran_8_19",
+          "verse:quran_8_43_44",
+          "verse:quran_8_67_69",
+          "entity:angels",
+          "motif:angelic_support",
+          "motif:dust_throwing",
+          "concept:rain_reassurance",
+          "concept:battlefield_sleep",
+          "concept:divine_terror",
+          "concept:divine_agency",
+          "concept:human_instrumentality",
+          "concept:mutual_underestimation",
+          "concept:providential_encounter",
+          "concept:quranic_prisoner_warning"
+        ],
+        "evidence_claim_ids": [
+          "claim:quran-badr-angelic-reinforcement-1000",
+          "claim:quran-badr-angelic-reinforcement-3000-5000",
+          "claim:quran-badr-rain-security",
+          "claim:quran-badr-angels-strike-terror",
+          "claim:quran-badr-dust-throwing-divine-agency",
+          "claim:quran-badr-victory-judgment",
+          "claim:quran-badr-mutual-underestimation",
+          "claim:quran-badr-prisoners-ransom-warning",
+          "claim:quran-anfal-spoils-assigned-to-allah-and-messenger",
+          "claim:quran-badr-spoils-one-fifth"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors"
+      },
+      {
+        "id": "entity-cluster:badr-sub-events",
+        "description": "Selected Badr sub-event entities that connect scouting, single combat, wells counsel, prisoner ransom, and spoils distribution anchors.",
+        "entity_ids": [
+          "event:badr",
+          "subevent:badr_scouting",
+          "subevent:badr_single_combat",
+          "subevent:badr_wells_counsel",
+          "subevent:badr_prisoner_ransom",
+          "subevent:badr_spoils_distribution",
+          "place:badr_wells",
+          "group:quraysh",
+          "group:badr_prisoners"
+        ],
+        "evidence_claim_ids": [
+          "claim:waqidi-badr-scouting-water-carriers",
+          "claim:ibn-hisham-badr-single-combat",
+          "claim:waqidi-badr-single-combat",
+          "claim:ibn-hisham-badr-well-control-hubab",
+          "claim:waqidi-badr-well-control-hubab",
+          "claim:ibn-hisham-badr-prisoner-ransom-material",
+          "claim:tabari-badr-prisoners-spoils-variant",
+          "claim:waqidi-badr-spoils-distribution"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors"
+      },
+      {
+        "id": "entity-cluster:badr-count-and-casualty-variants",
+        "description": "Count and casualty entities used to compare participant, opposing-force, killed, and captured variants across source layers.",
+        "entity_ids": [
+          "event:badr",
+          "count:313",
+          "count:307",
+          "count:314",
+          "count:318",
+          "count:319",
+          "count:900_1000_range",
+          "count:950_meccan_force",
+          "count:killed_70",
+          "count:captured_70",
+          "group:quraysh",
+          "group:badr_prisoners"
+        ],
+        "evidence_claim_ids": [
+          "claim:badr-muslim-count-313",
+          "claim:ibn-hisham-badr-muslim-count-314",
+          "claim:muslim-badr-muslim-count-319",
+          "claim:tabari-badr-muslim-count-307",
+          "claim:tabari-badr-muslim-count-313",
+          "claim:tabari-badr-muslim-count-314",
+          "claim:tabari-badr-muslim-count-318",
+          "claim:muslim-badr-enemy-count-1000",
+          "claim:waqidi-badr-quraysh-count-900-1000",
+          "claim:watt-badr-caravan-commercial-stakes",
+          "claim:muslim-badr-seventy-killed-seventy-captured",
+          "claim:ibn-hisham-badr-quraysh-casualties",
+          "claim:tabari-badr-casualty-variant",
+          "claim:waqidi-badr-prisoner-count-variants"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors"
+      },
+      {
+        "id": "entity-cluster:badr-policy-and-spoils",
+        "description": "Policy, prisoner, spoils, and khums entities that link Quranic, hadith, maghazi, tafsir, and legal anchors.",
+        "entity_ids": [
+          "event:badr",
+          "group:badr_prisoners",
+          "policy:ransom",
+          "policy:execution",
+          "share:one_fifth",
+          "authority:allah",
+          "authority:messenger",
+          "concept:quranic_prisoner_warning",
+          "concept:anfal",
+          "concept:booty_distribution",
+          "subevent:badr_prisoner_ransom",
+          "subevent:badr_spoils_distribution"
+        ],
+        "evidence_claim_ids": [
+          "claim:quran-anfal-spoils-assigned-to-allah-and-messenger",
+          "claim:quran-badr-spoils-one-fifth",
+          "claim:quran-badr-prisoners-ransom-warning",
+          "claim:muslim-badr-prisoner-ransom-debate",
+          "claim:waqidi-badr-prisoner-ransom-choice",
+          "claim:ibn-hisham-badr-prisoner-ransom-material",
+          "claim:tabari-badr-prisoners-spoils-variant",
+          "claim:ibn-kathir-anfal-badr-spoils",
+          "claim:tabari-tafsir-anfal-spoils-variants",
+          "claim:waqidi-badr-spoils-distribution",
+          "claim:ibn-abi-shayba-badr-legal-spoils-anchor",
+          "claim:ibn-abi-shayba-badr-captive-policy-legal-anchor"
+        ],
+        "status": "architecture_test_completed_with_selected_anchors"
+      }
+    ],
+    "genre_framings": [
+      {
+        "id": "framing:hadith-legal-merit",
+        "description": "Hadith sources often frame Badr through legal rulings, merit of participants, spoils, prisoners, and specific reports."
+      },
+      {
+        "id": "framing:seerah-narrative",
+        "description": "Seerah and maghazi sources frame Badr as narrative sequence with named actors, scouting, single combats, poetry, and battle drama."
+      },
+      {
+        "id": "framing:tafsir-quranic",
+        "description": "Tafsir sources frame Badr through the occasion and interpretation of Quranic verses."
+      },
+      {
+        "id": "framing:tarikh-variant-preservation",
+        "description": "Tarikh sources such as al-Tabari often preserve variant reports and chains."
+      },
+      {
+        "id": "framing:modern-academic-source-critical",
+        "description": "Modern academic sources frame Badr through source criticism, community formation, economics, and historiography.",
+        "evidence_claim_ids": [
+          "claim:watt-badr-caravan-commercial-stakes",
+          "claim:watt-badr-aftermath-total-war",
+          "claim:crone-meccan-trade-route-skepticism",
+          "claim:crone-trade-explanation-critique-of-watt",
+          "claim:anthony-badr-in-urwa-letter-corpus",
+          "claim:rubin-biography-literary-devotion-method",
+          "claim:rubin-badr-furqan-chronological-pattern"
+        ]
+      }
+    ]
+  }
+}

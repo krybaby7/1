@@ -1,6 +1,8 @@
 .pytest_cache/
 __pycache__/
 *.py[cod]
+.runtime/
+.env
 
 .superpowers/
 .worktrees/

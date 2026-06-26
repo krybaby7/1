@@ -1,0 +1,555 @@
+[
+  {
+    "id": "work:ibn-ishaq-sira",
+    "title": "Sirat Rasul Allah",
+    "author": "Ibn Ishaq / Ibn Hisham recension",
+    "author_date": "2nd-3rd century AH",
+    "language": "ar",
+    "genre": "sira",
+    "family": "classical_muslim",
+    "metadata": {
+      "sample_role": "early sira witness",
+      "note": "MVP fixture uses short paraphrased sample text for system testing."
+    }
+  },
+  {
+    "id": "work:al-waqidi-maghazi",
+    "title": "Kitab al-Maghazi",
+    "author": "al-Waqidi",
+    "author_date": "207 AH / 823 CE",
+    "language": "ar",
+    "genre": "maghazi",
+    "family": "classical_muslim",
+    "metadata": {
+      "sample_role": "maghazi narrative witness",
+      "note": "MVP fixture uses short paraphrased sample text for system testing.",
+      "fixture_scope": "synthetic_fixture_not_verified_source_ingestion",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof"
+    }
+  },
+  {
+    "id": "work:waqidi-maghazi-faizer",
+    "title": "Kitab al-Maghazi",
+    "author": "al-Waqidi",
+    "author_date": "207 AH / 823 CE source; 21st century CE English translation reference",
+    "language": "ar",
+    "genre": "maghazi",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:waqidi-maghazi-faizer",
+      "ingestion_batch": "batch:badr-03-waqidi-classical-expansion",
+      "provider": "OpenITI",
+      "openiti_uri": "0207Waqidi.Maghazi.Shamela0023680-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or Faizer translation import",
+      "queued_translation_note": "Faizer translation target remains a cross-reference; this batch uses OpenITI Arabic to preserve rights-safe source anchoring.",
+      "translation_reference": "Rizwi Faizer, Amal Ismail, and AbdulKader Tayob English translation cross-reference; not imported.",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof",
+      "verified_urls": [
+        "https://github.com/OpenITI/0225AH/tree/master/data/0207Waqidi/0207Waqidi.Maghazi",
+        "https://raw.githubusercontent.com/OpenITI/0225AH/master/data/0207Waqidi/0207Waqidi.Maghazi/0207Waqidi.Maghazi.Shamela0023680-ara1.mARkdown",
+        "https://raw.githubusercontent.com/OpenITI/0225AH/master/data/0207Waqidi/0207Waqidi.Maghazi/0207Waqidi.Maghazi.Shamela0023680-ara1.yml",
+        "https://archive.org/details/Maghazi_Waghidi"
+      ]
+    }
+  },
+  {
+    "id": "work:modern-academic-badr",
+    "title": "Modern Academic Summary Of Badr",
+    "author": "Sample Academic Author",
+    "author_date": "21st century CE",
+    "language": "en",
+    "genre": "academic_summary",
+    "family": "modern_academic",
+    "metadata": {
+      "sample_role": "modern comparative witness",
+      "note": "Synthetic fixture used to test source-family comparison."
+    }
+  },
+  {
+    "id": "work:watt-muhammad-at-medina",
+    "title": "Muhammad at Medina",
+    "author": "W. Montgomery Watt",
+    "author_date": "1956 CE",
+    "language": "en",
+    "genre": "academic_monograph",
+    "family": "modern_academic",
+    "metadata": {
+      "candidate_source_id": "work:watt-muhammad-at-medina",
+      "ingestion_batch": "batch:badr-04-modern-analysis",
+      "prototype_ingestion_wave": "conversation_batch_7",
+      "provider": "Internet Archive / Oxford at the Clarendon Press",
+      "verified_date": "2026-06-20",
+      "source_text_policy": "copyrighted modern academic work represented through verified metadata and claim-level rights-safe paraphrase only; no bulk text import",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_family_role": "secondary_analysis",
+      "edition_metadata": {
+        "publisher": "Oxford at the Clarendon Press",
+        "internet_archive_identifier": "muhammadatmedina029655mbp",
+        "internet_archive_publication_date": "1956",
+        "internet_archive_pages": 447
+      },
+      "verified_urls": [
+        "https://archive.org/details/muhammadatmedina029655mbp",
+        "https://archive.org/stream/muhammadatmedina029655mbp/muhammadatmedina029655mbp_djvu.txt"
+      ]
+    }
+  },
+  {
+    "id": "work:anthony-empires-of-faith",
+    "title": "Muhammad and the Empires of Faith",
+    "author": "Sean W. Anthony",
+    "author_date": "2020 CE",
+    "language": "en",
+    "genre": "academic_monograph",
+    "family": "modern_academic",
+    "metadata": {
+      "candidate_source_id": "work:anthony-empires-of-faith",
+      "ingestion_batch": "batch:badr-04-modern-analysis",
+      "prototype_ingestion_wave": "conversation_batch_7",
+      "provider": "University of California Press",
+      "verified_date": "2026-06-20",
+      "source_text_scope": "publisher metadata and table of contents only",
+      "source_text_policy": "copyrighted modern academic work represented through verified publisher metadata and claim-level rights-safe paraphrase only; no bulk text import",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_family_role": "secondary_analysis",
+      "verified_urls": [
+        "https://www.ucpress.edu/books/muhammad-and-the-empires-of-faith/hardcover"
+      ]
+    }
+  },
+  {
+    "id": "work:crone-meccan-trade",
+    "title": "Meccan Trade and the Rise of Islam",
+    "author": "Patricia Crone",
+    "author_date": "1987 CE",
+    "language": "en",
+    "genre": "academic_monograph",
+    "family": "modern_academic",
+    "metadata": {
+      "candidate_source_id": "work:crone-meccan-trade",
+      "ingestion_batch": "batch:badr-04-modern-analysis",
+      "prototype_ingestion_wave": "conversation_batch_7",
+      "provider": "PagePlace preview / Fordham Internet Medieval Sourcebook excerpt",
+      "verified_date": "2026-06-20",
+      "source_text_policy": "copyrighted modern academic work represented through public preview/excerpt anchors and claim-level rights-safe paraphrase only; no bulk text import",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_family_role": "secondary_analysis",
+      "verified_urls": [
+        "https://api.pageplace.de/preview/DT0400.9781463209933_A38591042/preview-9781463209933_A38591042.pdf",
+        "https://sourcebooks.web.fordham.edu/med/crone.asp"
+      ]
+    }
+  },
+  {
+    "id": "work:rubin-eye-of-beholder",
+    "title": "The Eye of the Beholder",
+    "author": "Uri Rubin",
+    "author_date": "1995 CE",
+    "language": "en",
+    "genre": "academic_monograph",
+    "family": "modern_academic",
+    "metadata": {
+      "candidate_source_id": "work:rubin-eye-of-beholder",
+      "ingestion_batch": "batch:badr-04-modern-analysis",
+      "prototype_ingestion_wave": "conversation_batch_7",
+      "provider": "UriRubin.com author PDF",
+      "verified_date": "2026-06-20",
+      "source_text_policy": "copyrighted modern academic work represented through author-hosted PDF anchors and claim-level rights-safe paraphrase only; no bulk text import",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import",
+      "source_family_role": "secondary_analysis",
+      "verified_urls": [
+        "https://www.urirubin.com/assets/docs/THE_EYE_OF_THE_BEHOLDER_-_SEARCHABLE.32644548.pdf"
+      ]
+    }
+  },
+  {
+    "id": "work:ibn-hisham-sira-guillaume",
+    "title": "Sirat Rasul Allah via Ibn Hisham recension",
+    "author": "Ibn Ishaq / Ibn Hisham",
+    "author_date": "2nd-3rd century AH / 8th-9th century CE",
+    "language": "ar",
+    "genre": "seerah_maghazi",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:ibn-hisham-sira-guillaume",
+      "ingestion_batch": "batch:badr-02-classical-narrative-anchors",
+      "provider": "OpenITI",
+      "openiti_uri": "0213IbnHisham.SiraNabawiyya.Masaha003361Vols-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or Guillaume translation import",
+      "queued_translation_note": "Guillaume page targets remain useful cross-references but were not imported in this rights-safe batch.",
+      "verified_urls": [
+        "https://github.com/OpenITI/0225AH/tree/master/data/0213IbnHisham/0213IbnHisham.SiraNabawiyya",
+        "https://raw.githubusercontent.com/OpenITI/0225AH/master/data/0213IbnHisham/0213IbnHisham.SiraNabawiyya/0213IbnHisham.SiraNabawiyya.Masaha003361Vols-ara1",
+        "https://raw.githubusercontent.com/OpenITI/0225AH/master/data/0213IbnHisham/0213IbnHisham.SiraNabawiyya/0213IbnHisham.SiraNabawiyya.Masaha003361Vols-ara1.yml"
+      ]
+    }
+  },
+  {
+    "id": "work:tabari-history-vol-7",
+    "title": "Tarikh al-Rusul wa'l-Muluk",
+    "author": "al-Tabari",
+    "author_date": "310 AH / 923 CE",
+    "language": "ar",
+    "genre": "tarikh",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:tabari-history-vol-7",
+      "ingestion_batch": "batch:badr-02-classical-narrative-anchors",
+      "provider": "OpenITI",
+      "openiti_uri": "0310Tabari.Tarikh.Shamela0009783BK1-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or SUNY translation import",
+      "queued_translation_note": "SUNY Volume 7 target remains a cross-reference; this batch uses OpenITI Arabic to preserve rights-safe source anchoring.",
+      "verified_urls": [
+        "https://github.com/OpenITI/0325AH/tree/master/data/0310Tabari/0310Tabari.Tarikh",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.Tarikh/0310Tabari.Tarikh.Shamela0009783BK1-ara1.mARkdown",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.Tarikh/0310Tabari.Tarikh.Shamela0009783BK1-ara1.yml"
+      ]
+    }
+  },
+  {
+    "id": "work:quran",
+    "title": "Quran",
+    "author": "Revealed text",
+    "author_date": "1st century AH / 7th century CE",
+    "language": "ar",
+    "genre": "quran",
+    "family": "scripture",
+    "metadata": {
+      "candidate_source_id": "work:quran",
+      "ingestion_batch": "batch:badr-01-foundational-texts",
+      "source_text_policy": "citation-verified paraphrase; no bulk translation import",
+      "verified_urls": [
+        "https://quran.com/en/ali-imran/123-127",
+        "https://quran.com/en/al-anfal/1",
+        "https://quran.com/en/al-anfal/9",
+        "https://quran.com/en/al-anfal/11",
+        "https://quran.com/en/al-anfal/12",
+        "https://quran.com/en/al-anfal/17",
+        "https://quran.com/en/al-anfal/19",
+        "https://quran.com/en/al-anfal/41",
+        "https://quran.com/en/al-anfal/42",
+        "https://quran.com/en/al-anfal/43-44",
+        "https://quran.com/en/al-anfal/67-69"
+      ]
+    }
+  },
+  {
+    "id": "work:sahih-bukhari",
+    "title": "Sahih al-Bukhari",
+    "author": "al-Bukhari",
+    "author_date": "256 AH / 870 CE",
+    "language": "ar",
+    "genre": "hadith",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:sahih-bukhari",
+      "ingestion_batch": "batch:badr-01-foundational-texts",
+      "source_text_policy": "citation-verified paraphrase; no bulk translation import",
+      "provider": "Sunnah.com",
+      "verified_urls": [
+        "https://sunnah.com/bukhari:3953",
+        "https://sunnah.com/bukhari:3961",
+        "https://sunnah.com/bukhari:3976",
+        "https://sunnah.com/bukhari:3983",
+        "https://sunnah.com/bukhari:3992",
+        "https://sunnah.com/bukhari:3995"
+      ]
+    }
+  },
+  {
+    "id": "work:sahih-muslim",
+    "title": "Sahih Muslim",
+    "author": "Muslim ibn al-Hajjaj",
+    "author_date": "261 AH / 875 CE",
+    "language": "ar",
+    "genre": "hadith",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:sahih-muslim",
+      "ingestion_batch": "batch:badr-01-foundational-texts",
+      "source_text_policy": "citation-verified paraphrase; no bulk translation import",
+      "provider": "Sunnah.com",
+      "verified_urls": [
+        "https://sunnah.com/muslim:1763"
+      ]
+    }
+  },
+  {
+    "id": "work:ibn-sad-tabaqat-badr",
+    "title": "Kitab al-Tabaqat al-Kubra",
+    "author": "Ibn Sa'd",
+    "author_date": "230 AH / 845 CE source; modern translation references not imported",
+    "language": "ar",
+    "genre": "tabaqat",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:ibn-sad-tabaqat-badr",
+      "ingestion_batch": "batch:badr-02-classical-expansion",
+      "prototype_ingestion_wave": "conversation_batch_4",
+      "provider": "OpenITI",
+      "openiti_uri": "0230IbnSacd.TabaqatKubra.ShamAY0035884-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or Bewley translation import",
+      "queued_translation_note": "Bewley English selection remains a cross-reference; this batch uses OpenITI Arabic to preserve rights-safe source anchoring.",
+      "source_dependency_caution": "ibn_sad_tabaqat_dependency_on_waqidi_requires_source_dependency_tracking",
+      "verified_urls": [
+        "https://github.com/OpenITI/0250AH/tree/master/data/0230IbnSacd/0230IbnSacd.TabaqatKubra",
+        "https://raw.githubusercontent.com/OpenITI/0250AH/master/data/0230IbnSacd/0230IbnSacd.TabaqatKubra/0230IbnSacd.TabaqatKubra.ShamAY0035884-ara1.mARkdown",
+        "https://raw.githubusercontent.com/OpenITI/0250AH/master/data/0230IbnSacd/0230IbnSacd.TabaqatKubra/0230IbnSacd.TabaqatKubra.ShamAY0035884-ara1.yml"
+      ]
+    }
+  },
+  {
+    "id": "work:ibn-abi-shayba-musannaf",
+    "title": "Musannaf Ibn Abi Shayba",
+    "author": "Ibn Abi Shayba",
+    "author_date": "235 AH / 849 CE",
+    "language": "ar",
+    "genre": "musannaf_hadith",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:ibn-abi-shayba-musannaf",
+      "ingestion_batch": "batch:badr-02-classical-expansion",
+      "prototype_ingestion_wave": "conversation_batch_4",
+      "provider": "OpenITI",
+      "openiti_uri": "0235IbnAbiShayba.Musannaf.JK000786-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or translation import",
+      "method_caution": "musannaf_reports_may_blend_event_reports_with_legal_opinion_keep_claim_types_separate",
+      "verified_urls": [
+        "https://github.com/OpenITI/0250AH/tree/master/data/0235IbnAbiShayba/0235IbnAbiShayba.Musannaf",
+        "https://raw.githubusercontent.com/OpenITI/0250AH/master/data/0235IbnAbiShayba/0235IbnAbiShayba.Musannaf/0235IbnAbiShayba.Musannaf.JK000786-ara1.completed",
+        "https://raw.githubusercontent.com/OpenITI/0250AH/master/data/0235IbnAbiShayba/0235IbnAbiShayba.Musannaf/0235IbnAbiShayba.Musannaf.JK000786-ara1.yml",
+        "https://waqfeya.com/book.php?bid=7092"
+      ]
+    }
+  },
+  {
+    "id": "work:tafsir-ibn-kathir",
+    "title": "Tafsir al-Quran al-Azim",
+    "author": "Ibn Kathir",
+    "author_date": "774 AH / 1373 CE",
+    "language": "ar",
+    "genre": "tafsir",
+    "family": "later_muslim",
+    "metadata": {
+      "candidate_source_id": "work:tafsir-ibn-kathir",
+      "ingestion_batch": "batch:badr-03-tafsir-framing",
+      "prototype_ingestion_wave": "conversation_batch_6",
+      "provider": "OpenITI",
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or translation import",
+      "tafsir_method_caution": "late_classical_tafsir_synthesis_links_verses_hadith_and_sira_reports",
+      "version_metadata": {
+        "version_uri": "0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+        "openiti_version_tags": [
+          "INCOMPLETE_VERSION",
+          "PAGINATION"
+        ],
+        "source_note": "Altafsir-derived OpenITI version with explicit Quran passage milestones; incomplete-version flag requires caution before bulk reuse."
+      },
+      "verified_urls": [
+        "https://github.com/OpenITI/0775AH/tree/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran",
+        "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+        "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Tafsir01007-ara7.yml",
+        "https://raw.githubusercontent.com/OpenITI/0775AH/master/data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.yml"
+      ]
+    }
+  },
+  {
+    "id": "work:tabari-tafsir-q8",
+    "title": "Jami al-Bayan fi Tafsir al-Quran",
+    "author": "al-Tabari",
+    "author_date": "310 AH / 923 CE",
+    "language": "ar",
+    "genre": "tafsir",
+    "family": "classical_muslim",
+    "metadata": {
+      "candidate_source_id": "work:tabari-tafsir-q8",
+      "ingestion_batch": "batch:badr-03-tafsir-framing",
+      "prototype_ingestion_wave": "conversation_batch_6",
+      "provider": "OpenITI",
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0310Tabari.JamicBayan.Tafsir01001-ara1",
+      "source_text_policy": "citation-verified paraphrase from OpenITI Arabic; no bulk Arabic or translation import",
+      "tafsir_method_caution": "classical_tafsir_variant_compilation_preserve_competing_reports",
+      "version_metadata": {
+        "version_uri": "0310Tabari.JamicBayan.Tafsir01001-ara1",
+        "openiti_version_tags": [
+          "INCOMPLETE_VERSION",
+          "PAGINATION"
+        ],
+        "source_note": "Altafsir-derived OpenITI version with explicit Quran passage milestones; incomplete-version flag requires caution before bulk reuse."
+      },
+      "verified_urls": [
+        "https://github.com/OpenITI/0325AH/tree/master/data/0310Tabari/0310Tabari.JamicBayan",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Tafsir01001-ara1.yml",
+        "https://raw.githubusercontent.com/OpenITI/0325AH/master/data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.yml"
+      ]
+    }
+  },
+  {
+    "id": "dataset:badr-project",
+    "title": "BADR Project TEI/XML Database",
+    "author": "Adrien de Jarmy; Clarck Junior Membourou Moimecheme; Maxime Antonio; BADR Project team",
+    "author_date": "21st century CE; public database and project article verified 2026-06-20",
+    "language": "mixed",
+    "genre": "digital_humanities_dataset",
+    "family": "dataset",
+    "metadata": {
+      "candidate_source_id": "dataset:badr-project",
+      "ingestion_batch": "batch:badr-05-datasets-and-dependencies",
+      "provider": "University of Strasbourg / BADR Project",
+      "verified_date": "2026-06-20",
+      "access_status": "public_phpmyadmin_structure_accessible",
+      "license_status": "license_not_found_reuse_requires_contact",
+      "contact": "projetbadr2025@gmail.com",
+      "direct_import_allowed": false,
+      "source_text_policy": "schema and public project metadata verified; no table export/import or Badr text import until dataset license and reuse terms are explicit",
+      "public_schema_tables": [
+        "analyzed_text",
+        "edition",
+        "edition_metadata",
+        "edition_optionnal_metadata",
+        "poetry",
+        "reusable_text",
+        "tag",
+        "tag_attribute",
+        "tag_object",
+        "tag_orgname",
+        "tag_persname",
+        "tag_placename",
+        "tag_ref",
+        "tag_section",
+        "tag_text",
+        "tag_type",
+        "text_quran",
+        "text_reused",
+        "volume_infos"
+      ],
+      "public_schema_counts": {
+        "analyzed_text": 2213,
+        "edition": 43,
+        "tag": 4080,
+        "tag_persname": 2035,
+        "tag_placename": 252,
+        "tag_ref": 974,
+        "tag_text_approx": 135750,
+        "text_reused": 589,
+        "total_tables": 19
+      },
+      "local_model_mapping": {
+        "source_work": [
+          "edition",
+          "edition_metadata",
+          "volume_infos"
+        ],
+        "witness": [
+          "edition",
+          "edition_metadata",
+          "edition_optionnal_metadata"
+        ],
+        "passage": [
+          "analyzed_text",
+          "tag_text",
+          "tag_section"
+        ],
+        "claim": [
+          "tag_ref",
+          "tag_type",
+          "reusable_text"
+        ],
+        "assertion": [
+          "text_reused",
+          "tag_attribute",
+          "tag_object"
+        ],
+        "entity": [
+          "tag_persname",
+          "tag_placename",
+          "tag_orgname",
+          "tag_object"
+        ]
+      },
+      "research_value": [
+        "Badr-specific TEI/XML and relational database model",
+        "named entities for persons, places, groups, objects, and Quranic references",
+        "public summary discusses isnad authorities and text reuse",
+        "use as schema/mapping lead until direct data reuse is licensed"
+      ],
+      "verified_urls": [
+        "https://digitalorientalist.com/2026/02/03/the-badr-project-7th-21st-c-a-tei-based-approach-to-premodern-islamic-texts/",
+        "https://geo-badr-bdd.unistra.fr/phpmyadmin/",
+        "https://hal.science/hal-05302156v1",
+        "https://hal.science/hal-05302214v1",
+        "https://islamologie.unistra.fr/actualites/appel-a-contributions-pour-le-colloque-international-badr-ecriture-et-memoire-de-la-bataille-de-badr-viie-xxie-siecle/"
+      ]
+    }
+  },
+  {
+    "id": "dataset:openiti",
+    "title": "OpenITI Corpus",
+    "author": "Open Islamicate Texts Initiative",
+    "author_date": "21st century CE; release and documentation verified 2026-06-20",
+    "language": "ar",
+    "genre": "machine_readable_text_corpus",
+    "family": "dataset",
+    "metadata": {
+      "candidate_source_id": "dataset:openiti",
+      "ingestion_batch": "batch:badr-05-datasets-and-dependencies",
+      "provider": "OpenITI",
+      "verified_date": "2026-06-20",
+      "access_status": "public_github_and_zenodo_releases",
+      "license_status": "cc-by-nc-sa-4.0",
+      "latest_verified_full_release": "2025.1.9",
+      "latest_verified_primary_release": "2025.1.9",
+      "direct_import_allowed": false,
+      "requires_edition_level_verification": true,
+      "source_text_policy": "OpenITI corpus is open under CC BY-NC-SA 4.0, but no bulk corpus import; use selected citation-verified passages with URI, version, and edition metadata",
+      "local_model_mapping": {
+        "source_work": [
+          "YAML version metadata",
+          "release metadata TSV",
+          "author/work URI hierarchy"
+        ],
+        "witness": [
+          "OpenITI URI",
+          "primary/secondary version flag",
+          "version-level edition metadata"
+        ],
+        "passage": [
+          "mARkdown sections and milestones",
+          "page markers",
+          "structural headings"
+        ],
+        "claim": [
+          "manual extraction from verified passage anchors",
+          "variant report labels"
+        ],
+        "assertion": [
+          "passim/text-reuse workflow candidate",
+          "manual source-guided assertion review"
+        ],
+        "entity": [
+          "URI-derived author/work entities",
+          "manual named-entity extraction from selected passages"
+        ]
+      },
+      "research_value": [
+        "machine-readable Arabic and Persian Islamicate corpus",
+        "GitHub working corpus plus citable Zenodo snapshots",
+        "mARkdown files paired with YAML metadata",
+        "use for Arabic passage discovery, version comparison, and text reuse leads"
+      ],
+      "verified_urls": [
+        "https://openiti.org/documentation/",
+        "https://openiti.org/projects/OpenITI%20Corpus.html",
+        "https://github.com/OpenITI",
+        "https://github.com/OpenITI/RELEASE",
+        "https://zenodo.org/records/17767721",
+        "https://zenodo.org/records/18613982",
+        "https://openiti.org/2021IslamicateWorldCourse/openiti-markdown.html"
+      ]
+    }
+  }
+]

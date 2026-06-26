@@ -1,0 +1,278 @@
+[
+  {
+    "id": "wit:ibn-ishaq-sira-en-sample",
+    "source_work_id": "work:ibn-ishaq-sira",
+    "label": "English sample witness",
+    "language": "en",
+    "version": "mvp-sample",
+    "metadata": {
+      "rights": "synthetic paraphrase for testing"
+    }
+  },
+  {
+    "id": "wit:al-waqidi-maghazi-en-sample",
+    "source_work_id": "work:al-waqidi-maghazi",
+    "label": "English sample witness",
+    "language": "en",
+    "version": "mvp-sample",
+    "metadata": {
+      "rights": "synthetic paraphrase for testing",
+      "fixture_scope": "synthetic_fixture_not_verified_source_ingestion",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof"
+    }
+  },
+  {
+    "id": "wit:waqidi-openiti-arabic-paraphrase",
+    "source_work_id": "work:waqidi-maghazi-faizer",
+    "label": "OpenITI al-Waqidi Maghazi Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0207Waqidi.Maghazi.Shamela0023680-ara1",
+      "reliability_caution": "waqidi_heavily_criticized_use_for_variant_mapping_not_standalone_proof"
+    }
+  },
+  {
+    "id": "wit:modern-academic-badr-en-sample",
+    "source_work_id": "work:modern-academic-badr",
+    "label": "English synthetic academic witness",
+    "language": "en",
+    "version": "mvp-sample",
+    "metadata": {
+      "rights": "synthetic fixture"
+    }
+  },
+  {
+    "id": "wit:watt-muhammad-at-medina-ia-ocr-paraphrase",
+    "source_work_id": "work:watt-muhammad-at-medina",
+    "label": "Internet Archive OCR verified claim-level paraphrase",
+    "language": "en",
+    "version": "verified-claim-level-paraphrase",
+    "metadata": {
+      "provider": "Internet Archive",
+      "rights": "copyrighted_claims_only",
+      "source_text_status": "rights_safe_analytical_paraphrase",
+      "direct_quote": false,
+      "usable_as_primary_event_evidence": false,
+      "verified_date": "2026-06-20",
+      "verified_url": "https://archive.org/stream/muhammadatmedina029655mbp/muhammadatmedina029655mbp_djvu.txt",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import"
+    }
+  },
+  {
+    "id": "wit:anthony-empires-ucpress-metadata-paraphrase",
+    "source_work_id": "work:anthony-empires-of-faith",
+    "label": "UC Press metadata and contents verified claim-level paraphrase",
+    "language": "en",
+    "version": "verified-claim-level-paraphrase",
+    "metadata": {
+      "provider": "University of California Press",
+      "rights": "copyrighted_claims_only",
+      "source_text_status": "rights_safe_analytical_paraphrase",
+      "direct_quote": false,
+      "usable_as_primary_event_evidence": false,
+      "verified_date": "2026-06-20",
+      "verified_url": "https://www.ucpress.edu/books/muhammad-and-the-empires-of-faith/hardcover",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import"
+    }
+  },
+  {
+    "id": "wit:crone-meccan-trade-public-excerpt-paraphrase",
+    "source_work_id": "work:crone-meccan-trade",
+    "label": "Public preview and sourcebook excerpt verified claim-level paraphrase",
+    "language": "en",
+    "version": "verified-claim-level-paraphrase",
+    "metadata": {
+      "provider": "PagePlace preview / Fordham Internet Medieval Sourcebook",
+      "rights": "copyrighted_claims_only",
+      "source_text_status": "rights_safe_analytical_paraphrase",
+      "direct_quote": false,
+      "usable_as_primary_event_evidence": false,
+      "verified_date": "2026-06-20",
+      "verified_url": "https://sourcebooks.web.fordham.edu/med/crone.asp",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import"
+    }
+  },
+  {
+    "id": "wit:rubin-eye-of-beholder-author-pdf-paraphrase",
+    "source_work_id": "work:rubin-eye-of-beholder",
+    "label": "Author PDF verified claim-level paraphrase",
+    "language": "en",
+    "version": "verified-claim-level-paraphrase",
+    "metadata": {
+      "provider": "UriRubin.com author PDF",
+      "rights": "copyrighted_claims_only",
+      "source_text_status": "rights_safe_analytical_paraphrase",
+      "direct_quote": false,
+      "usable_as_primary_event_evidence": false,
+      "verified_date": "2026-06-20",
+      "verified_url": "https://www.urirubin.com/assets/docs/THE_EYE_OF_THE_BEHOLDER_-_SEARCHABLE.32644548.pdf",
+      "rights_caution": "copyrighted_modern_academic_claims_only_no_bulk_text_import"
+    }
+  },
+  {
+    "id": "wit:ibn-hisham-openiti-arabic-paraphrase",
+    "source_work_id": "work:ibn-hisham-sira-guillaume",
+    "label": "OpenITI Ibn Hisham Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0213IbnHisham.SiraNabawiyya.Masaha003361Vols-ara1"
+    }
+  },
+  {
+    "id": "wit:tabari-openiti-arabic-paraphrase",
+    "source_work_id": "work:tabari-history-vol-7",
+    "label": "OpenITI al-Tabari Tarikh Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0310Tabari.Tarikh.Shamela0009783BK1-ara1"
+    }
+  },
+  {
+    "id": "wit:quran-com-verified-paraphrase",
+    "source_work_id": "work:quran",
+    "label": "Quran.com verified citation paraphrase",
+    "language": "en",
+    "version": "verified-citation-paraphrase",
+    "metadata": {
+      "provider": "Quran.com",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20"
+    }
+  },
+  {
+    "id": "wit:sunnah-bukhari-verified-paraphrase",
+    "source_work_id": "work:sahih-bukhari",
+    "label": "Sunnah.com Sahih al-Bukhari verified citation paraphrase",
+    "language": "en",
+    "version": "verified-citation-paraphrase",
+    "metadata": {
+      "provider": "Sunnah.com",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20"
+    }
+  },
+  {
+    "id": "wit:sunnah-muslim-verified-paraphrase",
+    "source_work_id": "work:sahih-muslim",
+    "label": "Sunnah.com Sahih Muslim verified citation paraphrase",
+    "language": "en",
+    "version": "verified-citation-paraphrase",
+    "metadata": {
+      "provider": "Sunnah.com",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20"
+    }
+  },
+  {
+    "id": "wit:ibn-sad-openiti-arabic-paraphrase",
+    "source_work_id": "work:ibn-sad-tabaqat-badr",
+    "label": "OpenITI Ibn Sa'd Tabaqat Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0230IbnSacd.TabaqatKubra.ShamAY0035884-ara1",
+      "source_dependency_caution": "ibn_sad_tabaqat_dependency_on_waqidi_requires_source_dependency_tracking"
+    }
+  },
+  {
+    "id": "wit:ibn-abi-shayba-openiti-arabic-paraphrase",
+    "source_work_id": "work:ibn-abi-shayba-musannaf",
+    "label": "OpenITI Ibn Abi Shayba Musannaf Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0235IbnAbiShayba.Musannaf.JK000786-ara1",
+      "method_caution": "musannaf_reports_may_blend_event_reports_with_legal_opinion_keep_claim_types_separate"
+    }
+  },
+  {
+    "id": "wit:ibn-kathir-openiti-arabic-paraphrase",
+    "source_work_id": "work:tafsir-ibn-kathir",
+    "label": "OpenITI Ibn Kathir Tafsir Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0774IbnKathir.TafsirQuran.Tafsir01007-ara7",
+      "tafsir_method_caution": "late_classical_tafsir_synthesis_links_verses_hadith_and_sira_reports",
+      "version_caution": "openiti_incomplete_version_with_explicit_quran_milestones"
+    }
+  },
+  {
+    "id": "wit:tabari-tafsir-openiti-arabic-paraphrase",
+    "source_work_id": "work:tabari-tafsir-q8",
+    "label": "OpenITI al-Tabari Jami al-Bayan Arabic verified citation paraphrase",
+    "language": "ar",
+    "version": "openiti-arabic-verified-citation-paraphrase",
+    "metadata": {
+      "provider": "OpenITI",
+      "rights": "rights_safe_paraphrase",
+      "direct_quote": false,
+      "verified_date": "2026-06-20",
+      "openiti_uri": "0310Tabari.JamicBayan.Tafsir01001-ara1",
+      "tafsir_method_caution": "classical_tafsir_variant_compilation_preserve_competing_reports",
+      "version_caution": "openiti_incomplete_version_with_explicit_quran_milestones"
+    }
+  },
+  {
+    "id": "wit:badr-project-public-schema-snapshot",
+    "source_work_id": "dataset:badr-project",
+    "label": "BADR Project public phpMyAdmin schema snapshot",
+    "language": "mixed",
+    "version": "schema-snapshot-2026-06-20",
+    "metadata": {
+      "provider": "University of Strasbourg / BADR Project",
+      "rights": "metadata_only_license_unclear_no_direct_import",
+      "ingestion_scope": "metadata_only_no_event_passages",
+      "direct_import_allowed": false,
+      "verified_date": "2026-06-20",
+      "verified_url": "https://geo-badr-bdd.unistra.fr/phpmyadmin/",
+      "license_status": "license_not_found_reuse_requires_contact"
+    }
+  },
+  {
+    "id": "wit:openiti-release-2025-1-9-metadata",
+    "source_work_id": "dataset:openiti",
+    "label": "OpenITI 2025.1.9 release metadata and documentation snapshot",
+    "language": "mixed",
+    "version": "release-2025.1.9-metadata-2026-06-20",
+    "metadata": {
+      "provider": "OpenITI / Zenodo",
+      "rights": "cc_by_nc_sa_4_0_metadata_only_no_bulk_import",
+      "ingestion_scope": "metadata_only_no_event_passages",
+      "direct_import_allowed": false,
+      "verified_date": "2026-06-20",
+      "verified_url": "https://zenodo.org/records/17767721",
+      "license_status": "cc-by-nc-sa-4.0"
+    }
+  }
+]
